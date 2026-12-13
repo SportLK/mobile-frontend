@@ -1,126 +1,121 @@
 import React from 'react';
 import {
-  Dimensions,
   Image,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { COLORS } from '../constants/colors';
 
 interface IntroScreenProps {
   onGetStarted: () => void;
   onSignIn: () => void;
 }
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
-// Local high-resolution real sports image with online CDN fallback
 const SPORTS_BG_IMAGE = require('../../assets/images/onboarding-sports.jpg');
 const LOGO_IMAGE = require('../../assets/logo.jpeg');
-const REMOTE_FALLBACK_URL =
-  'https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=1080&h=1920&fit=crop';
 
 export default function IntroScreen({ onGetStarted, onSignIn }: IntroScreenProps) {
+  const { width, height } = useWindowDimensions();
+  const isCompactHeight = height < 680;
+  const isNarrow = width < 380;
+
   return (
     <View style={s.root}>
-      {/* Translucent light status bar so background flows underneath */}
       <StatusBar style="light" />
 
-      {/* 100% Full-Screen Real Sports Photography (No AI, Zero Gaps/Blue) */}
+      {/* Full-Screen Blurred Real Sports Arena Photography */}
       <Image
-        source={SPORTS_BG_IMAGE || { uri: REMOTE_FALLBACK_URL }}
+        source={SPORTS_BG_IMAGE}
         style={s.bgImage}
         resizeMode="cover"
+        blurRadius={Platform.select({ ios: 6, android: 4, default: 5 })}
       />
 
-      {/* Neutral Dark Scrim Layers (Black/Charcoal, Zero Blue Tint) */}
-      <View style={s.scrimTop} />
-      <View style={s.scrimBottom} />
+      {/* Moody Dark Atmospheric Overlays */}
 
-      {/* Foreground Content */}
+      <View style={s.scrimBottom} pointerEvents="none" />
+
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-        <View style={s.container}>
-          {/* Top spacer (top bar removed per user request) */}
-          <View style={s.topSpacer} />
-
-          {/* Bottom Content Card */}
-          <View style={s.bottomContent}>
-            {/* SportLK Brand Badge with Official Logo */}
-            <View style={s.brandBadge}>
-              <View style={s.brandMark}>
-                <Image
-                  source={LOGO_IMAGE}
-                  style={s.brandLogoImg}
-                  resizeMode="contain"
-                />
-              </View>
-              <View>
-                <Text style={s.brandTitle}>
-                  Sport<Text style={s.brandGold}>LK</Text>
-                </Text>
-                <Text style={s.brandTag}>PERFORMANCE · UNITY · EXCELLENCE</Text>
-              </View>
-            </View>
-
-            {/* Main Headline */}
-            <Text style={s.headline}>
-              Your Game.{'\n'}Your Team.{'\n'}
-              <Text style={s.headlineHighlight}>Your Arena.</Text>
-            </Text>
-
-            {/* Clear App Description */}
-            <Text style={s.description}>
-              Discover tournaments, reserve top sports venues, build your squad,
-              and follow live match scores in real time across Sri Lanka.
-            </Text>
-
-            {/* Fixed & Clean Feature Badges (Tournaments, Venues, Live Scores) */}
-            <View style={s.featuresRow}>
-              <View style={s.featureChip}>
-                <Text style={s.featureIcon}>🏆</Text>
-                <Text style={s.featureLabel}>Tournaments</Text>
-              </View>
-
-              <View style={s.featureChip}>
-                <Text style={s.featureIcon}>🏟️</Text>
-                <Text style={s.featureLabel}>Venues</Text>
-              </View>
-
-              <View style={s.featureChip}>
-                <Text style={s.featureIcon}>⚡</Text>
-                <Text style={s.featureLabel}>Live Scores</Text>
+        <ScrollView
+          style={s.scroll}
+          contentContainerStyle={[
+            s.scrollContent,
+            isCompactHeight && s.scrollContentCompact,
+          ]}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          <View style={s.container}>
+            {/* Top Brand Identity */}
+            <View style={s.topSection}>
+              <View style={s.brandRow}>
+                <View style={s.brandMark}>
+                  <Image
+                    source={LOGO_IMAGE}
+                    style={s.brandLogoImg}
+                    resizeMode="contain"
+                  />
+                </View>
+                <View>
+                  <Text style={s.brandTitle}>
+                    Sport<Text style={s.brandGold}>LK</Text>
+                  </Text>
+                  <Text style={s.brandTag}>PERFORMANCE · UNITY · EXCELLENCE</Text>
+                </View>
               </View>
             </View>
 
-            {/* Action Buttons */}
-            <View style={s.actionsWrapper}>
-              <Pressable
-                onPress={onGetStarted}
-                style={({ pressed }) => [
-                  s.getStartedBtn,
-                  pressed && s.getStartedBtnPressed,
+            {/* Simple Centered Words */}
+            <View style={s.centerSection}>
+              <Text
+                style={[
+                  s.centerTitle,
+                  isNarrow && s.centerTitleNarrow,
+                  isCompactHeight && s.centerTitleCompact,
                 ]}
               >
-                <Text style={s.getStartedText}>Get Started →</Text>
-              </Pressable>
+                Your Game.{'\n'}
+                <Text style={s.centerTitleAccent}>Your People.</Text>
+              </Text>
+              <Text style={s.centerSubtitle}>
+                Tournaments, squads, venues & live scores in one place.
+              </Text>
+            </View>
 
-              <Pressable
-                onPress={onSignIn}
-                style={({ pressed }) => [s.secondaryBtn, pressed && s.btnPressed]}
-                hitSlop={10}
-              >
-                <Text style={s.secondaryText}>
-                  Already have an account?{' '}
-                  <Text style={s.secondaryTextBold}>Sign In</Text>
-                </Text>
-              </Pressable>
+            {/* Primary Actions */}
+            <View style={s.bottomSection}>
+              <View style={s.actionsWrapper}>
+                <Pressable
+                  onPress={onGetStarted}
+                  style={({ pressed }) => [
+                    s.getStartedBtn,
+                    pressed && s.getStartedBtnPressed,
+                  ]}
+                >
+                  <Text style={s.getStartedText}>Get Started →</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={onSignIn}
+                  style={({ pressed }) => [s.secondaryBtn, pressed && s.btnPressed]}
+                  hitSlop={10}
+                >
+                  <Text style={s.secondaryText}>
+                    Already have an account?{' '}
+                    <Text style={s.secondaryTextBold}>Sign In</Text>
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     </View>
   );
@@ -129,7 +124,7 @@ export default function IntroScreen({ onGetStarted, onSignIn }: IntroScreenProps
 const s = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: '#071316',
     position: 'relative',
     overflow: 'hidden',
   },
@@ -141,63 +136,64 @@ const s = StyleSheet.create({
     bottom: 0,
     width: '100%',
     height: '100%',
-    ...(Platform.OS === 'web' ? { objectFit: 'cover' as any } : {}),
-  },
-  scrimTop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: '35%',
-    backgroundColor: 'rgba(0, 0, 0, 0.28)',
+    transform: [{ scale: 1.06 }],
   },
   scrimBottom: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: '80%',
-    backgroundColor: 'rgba(0, 0, 0, 0.88)',
+    height: '100%',
+    backgroundColor: 'rgba(5, 11, 16, 0.72)',
   },
   safe: {
     flex: 1,
-    alignItems: 'center',
     zIndex: 10,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 22,
+    paddingTop: 14,
+    paddingBottom: Platform.OS === 'ios' ? 14 : 24,
+  },
+  scrollContentCompact: {
+    paddingTop: 10,
+    paddingBottom: 16,
   },
   container: {
     flex: 1,
     width: '100%',
-    maxWidth: 520,
-    paddingHorizontal: 22,
+    maxWidth: 480,
     justifyContent: 'space-between',
   },
-  topSpacer: {
-    flex: 1,
+  topSection: {
+    paddingTop: 4,
   },
-  bottomContent: {
-    paddingBottom: Platform.OS === 'ios' ? 12 : 24,
-  },
-  brandBadge: {
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginBottom: 16,
+    gap: 11,
   },
   brandMark: {
-    width: 46,
-    height: 46,
+    width: 44,
+    height: 44,
     borderWidth: 1.5,
-    borderColor: '#D4B568',
+    borderColor: COLORS.gold,
     borderRadius: 13,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   brandLogoImg: {
     width: '100%',
@@ -207,64 +203,64 @@ const s = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 20,
     fontWeight: '900',
-    letterSpacing: -0.5,
+    letterSpacing: -0.6,
   },
   brandGold: {
-    color: '#D4B568',
+    color: COLORS.gold,
   },
   brandTag: {
     color: '#D1D5DB',
-    fontSize: 8,
-    letterSpacing: 1.6,
+    fontSize: 7.5,
+    letterSpacing: 1.5,
     marginTop: 2,
     fontWeight: '800',
   },
-  headline: {
-    color: '#FFFFFF',
-    fontSize: SCREEN_WIDTH < 380 ? 30 : 36,
-    fontWeight: '900',
-    lineHeight: SCREEN_WIDTH < 380 ? 36 : 42,
-    letterSpacing: -0.8,
-    marginBottom: 10,
-  },
-  headlineHighlight: {
-    color: '#10B981',
-  },
-  description: {
-    color: '#CBD5E1',
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: '400',
-    marginBottom: 18,
-  },
-  featuresRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 24,
-  },
-  featureChip: {
+  centerSection: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 6,
+    paddingHorizontal: 12,
   },
-  featureIcon: {
+  centerTitle: {
+    color: '#FFFDF6',
+    fontSize: 44,
+    fontWeight: '900',
+    fontStyle: 'italic',
+    lineHeight: 50,
+    letterSpacing: -1,
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowOffset: { width: 0, height: 4 },
+    textShadowRadius: 16,
+  },
+  centerTitleNarrow: {
+    fontSize: 38,
+    lineHeight: 44,
+  },
+  centerTitleCompact: {
+    fontSize: 34,
+    lineHeight: 40,
+  },
+  centerTitleAccent: {
+    color: '#10B981',
+  },
+  centerSubtitle: {
+    marginTop: 12,
+    color: '#E2E8F0',
     fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '500',
+    textAlign: 'center',
+    maxWidth: 300,
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 8,
   },
-  featureLabel: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
+  bottomSection: {
+    paddingTop: 12,
   },
   actionsWrapper: {
-    gap: 12,
+    gap: 11,
   },
   getStartedBtn: {
     backgroundColor: '#059669',
@@ -274,8 +270,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     shadowColor: '#059669',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
+    shadowOpacity: 0.38,
+    shadowRadius: 12,
     elevation: 4,
   },
   getStartedBtnPressed: {
@@ -294,13 +290,13 @@ const s = StyleSheet.create({
     paddingVertical: 6,
   },
   secondaryText: {
-    color: '#94A3B8',
+    color: '#CBD5E1',
     fontSize: 13,
     fontWeight: '500',
   },
   secondaryTextBold: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    color: COLORS.gold,
+    fontWeight: '800',
     textDecorationLine: 'underline',
   },
   btnPressed: {
