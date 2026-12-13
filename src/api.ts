@@ -12,6 +12,10 @@ export function getApiBaseUrl(): string {
     return `http://${hostAddress}:3000/api/v1`;
   }
 
+  if (Platform.OS === 'web' && typeof globalThis !== 'undefined' && (globalThis as any).location?.hostname) {
+    return `http://${(globalThis as any).location.hostname}:3000/api/v1`;
+  }
+
   if (process.env.EXPO_PUBLIC_API_URL) {
     return process.env.EXPO_PUBLIC_API_URL;
   }
