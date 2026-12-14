@@ -36,6 +36,7 @@ import TournamentDetailScreen from './tournaments/TournamentDetailScreen';
 import BracketTreeScreen from './tournaments/BracketTreeScreen';
 import SchedulesScreen from './tournaments/SchedulesScreen';
 import TeamsScreen from './teams/TeamsScreen';
+import RoleApplicationModal, { RoleApplicationSubmitPayload } from '../components/RoleApplicationModal';
 import { Tournament } from '../types/tournament.types';
 import {
   HomeIcon,
@@ -58,7 +59,6 @@ import {
   ExternalArrowIcon,
   FlagIcon,
   HeartIcon,
-  InfoIcon,
   LocationPinIcon,
   LockIcon,
   MoreDotsIcon,
@@ -117,12 +117,9 @@ export default function MainApp() {
   const [newPost, setNewPost] = useState('');
   const [commentText, setCommentText] = useState('');
   const [roleChoice, setRoleChoice] = useState<Exclude<Workspace, 'player'>>('team_manager');
-  const [organization, setOrganization] = useState('');
-  const [selectedOrganizerId, setSelectedOrganizerId] = useState('');
   const [availableOrganizers, setAvailableOrganizers] = useState<Array<{ id: string; organization: string; name: string }>>([]);
   const [loadingOrganizers, setLoadingOrganizers] = useState(false);
   const [organizerLoadError, setOrganizerLoadError] = useState('');
-  const [experience, setExperience] = useState('');
   const [profileEditOpen, setProfileEditOpen] = useState(false);
   const [profileNameDraft, setProfileNameDraft] = useState('');
   const [profileCityDraft, setProfileCityDraft] = useState('');
@@ -157,7 +154,6 @@ export default function MainApp() {
     try {
       const items = await apiRequest<Array<{ id: string; organization: string; name: string }>>('/role-applications/organizers', {}, accessToken);
       setAvailableOrganizers(items);
-      setSelectedOrganizerId((current) => items.some((item) => item.id === current) ? current : items[0]?.id || '');
     } catch (error) {
       setAvailableOrganizers([]);
       setOrganizerLoadError(error instanceof Error ? error.message : 'Could not load organizers.');
@@ -340,44 +336,32 @@ export default function MainApp() {
     setReportingPost(null);
   }
 
-  async function submitApplication() {
+  async function submitApplication(payload: RoleApplicationSubmitPayload): Promise<boolean> {
     if (!accessToken) {
       Alert.alert('Sign in required', 'Sign in before sending an application.');
-      return;
-    }
-    if ((roleChoice === 'team_manager' && !selectedOrganizerId) || (roleChoice === 'organizer' && !organization.trim()) || experience.trim().length < 20) {
-      Alert.alert('More information needed', roleChoice === 'team_manager' && !selectedOrganizerId
-        ? 'Select the tournament organizer you want to apply to.'
-        : 'Add your organization and at least 20 characters about your experience.');
-      return;
+      return false;
     }
     setApplicationSubmitting(true);
     try {
       await apiRequest('/role-applications', {
         method: 'POST',
-        body: JSON.stringify({
-          requestedRole: roleChoice,
-          ...(roleChoice === 'team_manager' ? { organizerId: selectedOrganizerId } : { organization: organization.trim() }),
-          experience: experience.trim(),
-        }),
+        body: JSON.stringify(payload),
       }, accessToken);
     } catch (error) {
       Alert.alert('Application not sent', error instanceof Error ? error.message : 'The application could not sync yet.');
-      return;
+      return false;
     } finally {
       setApplicationSubmitting(false);
     }
-    setApplications((items) => [{ role: roleChoice, status: 'Pending' }, ...items.filter((i) => i.role !== roleChoice)]);
-    setOrganization('');
-    setExperience('');
-    setSelectedOrganizerId('');
+    setApplications((items) => [{ role: payload.requestedRole, status: 'Pending' }, ...items.filter((i) => i.role !== payload.requestedRole)]);
     Alert.alert(
       'Application Submitted',
-      roleChoice === 'team_manager'
-        ? 'Your application was sent to the selected organizer for approval.'
-        : 'Your organizer application is under review by the SportLK administrative team.',
+      payload.requestedRole === 'team_manager'
+        ? 'Your Team Manager application was sent to the selected organizer for approval.'
+        : 'Your Organizer application is under review by the SportLK administrative team.',
       [{ text: 'OK', onPress: () => setApplicationOpen(false) }],
     );
+    return true;
   }
 
   function markAllRead() {
@@ -547,23 +531,20 @@ export default function MainApp() {
         name={userName}
       />
 
-      <ApplicationModal
+      <RoleApplicationModal
         visible={applicationOpen}
         role={roleChoice}
         setRole={setRoleChoice}
-        organization={organization}
-        setOrganization={setOrganization}
+        defaultCity={userCity}
+        roles={roles}
+        applications={applications}
         availableOrganizers={availableOrganizers}
         loadingOrganizers={loadingOrganizers}
         organizerLoadError={organizerLoadError}
         onRetryLoadOrganizers={loadAvailableOrganizers}
-        selectedOrganizerId={selectedOrganizerId}
-        setSelectedOrganizerId={setSelectedOrganizerId}
-        experience={experience}
-        setExperience={setExperience}
+        submitting={applicationSubmitting}
         onClose={() => setApplicationOpen(false)}
         onSubmit={submitApplication}
-        submitting={applicationSubmitting}
       />
 
       <NameModal
@@ -1526,121 +1507,6 @@ function NameModal({
   );
 }
 
-function ApplicationModal({
-  visible,
-  role,
-  setRole,
-  organization,
-  setOrganization,
-  availableOrganizers,
-  loadingOrganizers,
-  organizerLoadError,
-  onRetryLoadOrganizers,
-  selectedOrganizerId,
-  setSelectedOrganizerId,
-  experience,
-  setExperience,
-  onClose,
-  onSubmit,
-  submitting,
-}: {
-  visible: boolean;
-  role: Exclude<Workspace, 'player'>;
-  setRole: (r: Exclude<Workspace, 'player'>) => void;
-  organization: string;
-  setOrganization: (v: string) => void;
-  availableOrganizers: Array<{ id: string; organization: string; name: string }>;
-  loadingOrganizers: boolean;
-  organizerLoadError: string;
-  onRetryLoadOrganizers: () => void;
-  selectedOrganizerId: string;
-  setSelectedOrganizerId: (id: string) => void;
-  experience: string;
-  setExperience: (v: string) => void;
-  onClose: () => void;
-  onSubmit: () => void;
-  submitting: boolean;
-}) {
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={s.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={s.sheet}>
-          <View style={s.sheetHandle} />
-          <ScrollView style={s.applicationFormScroll} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
-          <View style={s.sheetHeader}>
-            <View><Text style={s.sheetEyebrow}>TAKE THE NEXT STEP</Text><Text style={s.sheetTitle}>Apply for a role</Text></View>
-            <Pressable onPress={onClose} style={s.closeButton}><CloseIcon size={15} color="#111827" /></Pressable>
-          </View>
-          <Text style={s.modalDescription}>{role === 'team_manager' ? 'Select an organizer to receive and review your team manager application.' : 'Tell us about your background. The SportLK team will review your application.'}</Text>
-          <Text style={s.inputLabel}>I'M APPLYING AS A</Text>
-          <View style={s.roleChoiceRow}>
-            {workspaces.slice(1).map((item) => (
-              <Pressable
-                key={item.key}
-                onPress={() => setRole(item.key as Exclude<Workspace, 'player'>)}
-                style={[s.roleChoice, role === item.key && s.roleChoiceActive]}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  {item.key === 'team_manager' ? (
-                    <UsersIcon size={14} color="#111827" />
-                  ) : (
-                    <TrophyIcon size={14} color="#111827" />
-                  )}
-                  <Text style={[s.roleChoiceText, role === item.key && s.roleChoiceTextActive]}>
-                    {item.key === 'team_manager' ? 'Team manager' : 'Organizer'}
-                  </Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-          {role === 'team_manager' ? (
-            <>
-              <Text style={s.inputLabel}>SELECT TOURNAMENT ORGANIZER</Text>
-              {loadingOrganizers ? (
-                <Text style={s.noOrganizers}>Loading organizers…</Text>
-              ) : availableOrganizers.length ? (
-                <ScrollView style={s.organizerChoices} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                  {availableOrganizers.map((item) => (
-                    <Pressable key={item.id} style={[s.organizerChoice, selectedOrganizerId === item.id && s.organizerChoiceSelected]} onPress={() => setSelectedOrganizerId(item.id)}>
-                      <Text style={[s.organizerChoiceName, selectedOrganizerId === item.id && s.organizerChoiceNameSelected]}>{item.organization || item.name}</Text>
-                      {item.organization && <Text style={s.organizerChoiceSub}>{item.name}</Text>}
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              ) : (
-                <View style={s.noOrganizersWrap}>
-                  <Text style={s.noOrganizers}>{organizerLoadError || 'There are no approved organizers to apply to yet.'}</Text>
-                  {!!organizerLoadError && <Pressable onPress={onRetryLoadOrganizers}><Text style={s.organizerRetry}>Retry</Text></Pressable>}
-                </View>
-              )}
-            </>
-          ) : (
-            <>
-              <Text style={s.inputLabel}>ORGANIZATION</Text>
-              <TextInput style={s.textInput} value={organization} onChangeText={setOrganization} placeholder="e.g. Colombo Falcons CC" placeholderTextColor={COLORS.placeholder} />
-            </>
-          )}
-          <Text style={s.inputLabel}>YOUR EXPERIENCE</Text>
-          <TextInput style={[s.textInput, s.experienceInput]} value={experience} onChangeText={setExperience} placeholder="Share your sports coaching, team management, or tournament hosting experience..." placeholderTextColor={COLORS.placeholder} multiline textAlignVertical="top" />
-          <View style={s.reviewNotice}>
-            <InfoIcon size={15} color="#111827" />
-            <Text style={s.reviewNoticeText}>If approved, this role will unlock new management features on your account.</Text>
-          </View>
-          <Pressable
-            style={[s.primaryButton, (submitting || (role === 'team_manager' && (!selectedOrganizerId || loadingOrganizers))) && s.disabledButton]}
-            disabled={submitting || (role === 'team_manager' && (!selectedOrganizerId || loadingOrganizers))}
-            onPress={onSubmit}
-          >
-            <Text style={s.primaryButtonText}>{submitting ? 'Sending…' : 'Send application →'}</Text>
-          </Pressable>
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
-
 function ReportModal({
   visible,
   reason,
@@ -2154,7 +2020,6 @@ const s = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     maxHeight: '92%',
   },
-  applicationFormScroll: { flexShrink: 1 },
   nameEditCard: { width: '100%', maxWidth: 420, alignSelf: 'center', padding: 18, borderRadius: 16, backgroundColor: '#FFFFFF', margin: 20 },
   nameSaveButton: { marginTop: 14 },
   sheetHandle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 3, marginBottom: 12, backgroundColor: '#D1D5DB' },
@@ -2172,25 +2037,6 @@ const s = StyleSheet.create({
   primaryButton: { height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: '#111827' },
   primaryButtonText: { color: '#FFF', fontSize: 11, fontWeight: '700' },
   disabledButton: { backgroundColor: '#9CA3AF' },
-  modalDescription: { marginTop: 6, marginBottom: 6, color: '#6B7280', fontSize: 11, lineHeight: 16 },
-  roleChoiceRow: { flexDirection: 'row', gap: 8, marginBottom: 6 },
-  roleChoice: { flex: 1, paddingVertical: 10, alignItems: 'center', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, backgroundColor: '#FFF' },
-  roleChoiceActive: { borderColor: '#059669', backgroundColor: '#ECFDF5' },
-  roleChoiceText: { color: '#4B5563', fontSize: 10, fontWeight: '600' },
-  roleChoiceTextActive: { color: '#059669', fontWeight: '800' },
-  organizerChoices: { maxHeight: 132, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, backgroundColor: '#FFF' },
-  organizerChoice: { paddingHorizontal: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#F0F1F2' },
-  organizerChoiceSelected: { backgroundColor: '#ECFDF5' },
-  organizerChoiceName: { color: '#374151', fontSize: 11, fontWeight: '700' },
-  organizerChoiceNameSelected: { color: '#047857' },
-  organizerChoiceSub: { marginTop: 2, color: '#8B949E', fontSize: 9 },
-  noOrganizers: { padding: 10, color: '#8B949E', fontSize: 10, backgroundColor: '#F9FAFB', borderRadius: 7 },
-  noOrganizersWrap: { gap: 6 },
-  organizerRetry: { color: '#047857', fontSize: 10, fontWeight: '800', textAlign: 'right' },
-  experienceInput: { height: 80, paddingTop: 10 },
-  reviewNotice: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, marginTop: 10, marginBottom: 12, borderRadius: 8, backgroundColor: '#F3F4F6' },
-  reviewNoticeIcon: { fontSize: 14 },
-  reviewNoticeText: { flex: 1, color: '#4B5563', fontSize: 10, lineHeight: 14 },
   confirmBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: 'rgba(15,25,38,.5)' },
   confirmCard: { width: '100%', maxWidth: 440, padding: 18, borderRadius: 14, backgroundColor: '#FFF' },
   confirmIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: '#FEE2E2' },
