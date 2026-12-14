@@ -11,6 +11,13 @@ import {
 import { tournamentService } from '../../services/tournamentService';
 import { Match, MatchStatus } from '../../types/match.types';
 import { Tournament } from '../../types/tournament.types';
+import {
+  BackIcon,
+  CalendarIcon,
+  LivePulseIcon,
+  LocationPinIcon,
+  TrophyIcon,
+} from '../../components/AppIcons';
 
 interface Props {
   tournament: Tournament;
@@ -62,9 +69,9 @@ export default function SchedulesScreen({
   const getStatusBadge = (status: MatchStatus) => {
     switch (status) {
       case 'LIVE':
-        return { label: 'LIVE 🔴', bg: '#FEE2E2', text: '#DC2626' };
+        return { label: 'LIVE', bg: '#FEE2E2', text: '#DC2626' };
       case 'COMPLETED':
-        return { label: 'FINISHED ✓', bg: '#D1FAE5', text: '#065F46' };
+        return { label: 'FINISHED', bg: '#D1FAE5', text: '#065F46' };
       case 'SCHEDULED':
         return { label: 'SCHEDULED', bg: '#E0E7FF', text: '#3730A3' };
       case 'POSTPONED':
@@ -102,8 +109,9 @@ export default function SchedulesScreen({
     <View style={s.container}>
       {/* ── Top Header ────────────────────────────────────────────── */}
       <View style={s.topBar}>
-        <Pressable style={s.backBtn} onPress={onBack}>
-          <Text style={s.backBtnText}>← Back</Text>
+        <Pressable style={[s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]} onPress={onBack}>
+          <BackIcon size={15} color="#111827" />
+          <Text style={s.backBtnText}>Back</Text>
         </Pressable>
         <View style={s.topBarTitleWrap}>
           <Text style={s.topBarTitle}>Fixtures & Schedules</Text>
@@ -124,8 +132,9 @@ export default function SchedulesScreen({
               <Text style={s.sportTagText}>{tournament.sportType} MATCHES</Text>
             </View>
             {liveCount > 0 && (
-              <View style={s.livePill}>
-                <Text style={s.livePillText}>{liveCount} MATCH LIVE NOW 🔴</Text>
+              <View style={[s.livePill, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}>
+                <LivePulseIcon size={12} color="#FFFFFF" />
+                <Text style={s.livePillText}>{liveCount} MATCH LIVE NOW</Text>
               </View>
             )}
           </View>
@@ -181,7 +190,7 @@ export default function SchedulesScreen({
         ) : filteredMatches.length === 0 ? (
           /* Empty State */
           <View style={s.emptyCard}>
-            <Text style={s.emptyIcon}>📅</Text>
+            <View style={{ marginBottom: 10 }}><CalendarIcon size={34} color="#111827" /></View>
             <Text style={s.emptyTitle}>No Fixtures Found</Text>
             <Text style={s.emptySubtitle}>
               {matches.length === 0
@@ -190,7 +199,10 @@ export default function SchedulesScreen({
             </Text>
             {matches.length === 0 && onNavigateToBrackets && (
               <Pressable style={s.actionBtn} onPress={onNavigateToBrackets}>
-                <Text style={s.actionBtnText}>🏆 Open Bracket Tree to Seed Fixtures</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <TrophyIcon size={14} color="#FFFFFF" />
+                  <Text style={s.actionBtnText}>Open Bracket Tree to Seed Fixtures</Text>
+                </View>
               </Pressable>
             )}
           </View>
@@ -208,7 +220,7 @@ export default function SchedulesScreen({
                   {/* Card Header */}
                   <View style={s.fixtureHeader}>
                     <View style={s.timeRow}>
-                      <Text style={s.calendarIcon}>📅</Text>
+                      <CalendarIcon size={13} color="#111827" />
                       <Text style={s.timeText}>
                         {formatDateTime(m.scheduledStartTime)}
                       </Text>
@@ -222,9 +234,9 @@ export default function SchedulesScreen({
 
                   {/* Venue Sub-row */}
                   <View style={s.venueRow}>
-                    <Text style={s.venuePin}>📍</Text>
+                    <LocationPinIcon size={13} color="#111827" />
                     <Text style={s.venueName}>
-                      {m.venue?.venueName || tournament.venue?.venueName || tournament.city || 'Colombo Grounds'}
+                      {m.venue?.venueName || tournament.venue?.venueName || tournament.city || 'Venue TBA'}
                     </Text>
                   </View>
 
@@ -275,9 +287,10 @@ export default function SchedulesScreen({
 
                   {/* Match Footer */}
                   {isFinished && m.winnerTeamId && (
-                    <View style={s.winnerBanner}>
+                    <View style={[s.winnerBanner, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                      <TrophyIcon size={13} color="#111827" />
                       <Text style={s.winnerBannerText}>
-                        🏆 Winner:{' '}
+                        Winner:{' '}
                         {m.winnerTeamId === m.homeTeamId
                           ? m.homeTeam?.teamName
                           : m.awayTeam?.teamName}
@@ -286,9 +299,10 @@ export default function SchedulesScreen({
                   )}
 
                   {isLive && (
-                    <View style={s.liveNotice}>
+                    <View style={[s.liveNotice, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                      <LivePulseIcon size={13} color="#111827" />
                       <Text style={s.liveNoticeText}>
-                        🔴 Live scoring in progress • Official match in play
+                        Live scoring in progress • Official match in play
                       </Text>
                     </View>
                   )}

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Match } from '../types/match.types';
 import { Colors } from '../theme/colors';
+import { LocationPinIcon, SportIcon } from './AppIcons';
 
 interface MatchCardProps {
   match: Match;
@@ -13,16 +14,6 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
   const isScheduled = match.matchStatus === 'SCHEDULED';
   const isCompleted = match.matchStatus === 'COMPLETED';
 
-  const formatSportEmoji = (sport: string) => {
-    switch (sport) {
-      case 'CRICKET': return '🏏';
-      case 'FUTSAL': return '⚽';
-      case 'BADMINTON': return '🏸';
-      case 'BASKETBALL': return '🏀';
-      default: return '🏆';
-    }
-  };
-
   return (
     <TouchableOpacity
       style={[styles.card, isLive && styles.liveCardBorder]}
@@ -32,12 +23,18 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
       {/* Top Header Row */}
       <View style={styles.topRow}>
         <View style={styles.tournamentContainer}>
-          <Text style={styles.tournamentName} numberOfLines={1}>
-            {formatSportEmoji(match.sportType)} {match.tournament?.tournamentName || 'SportLK Championship'}
-          </Text>
-          <Text style={styles.venueText} numberOfLines={1}>
-            📍 {match.venue?.venueName || 'Colombo Sports Complex'}
-          </Text>
+          <View style={styles.tournamentNameRow}>
+            <SportIcon sport={match.sportType} size={14} color="#111827" />
+            <Text style={styles.tournamentName} numberOfLines={1}>
+              {match.tournament?.tournamentName || 'SportLK Championship'}
+            </Text>
+          </View>
+          <View style={styles.venueRow}>
+            <LocationPinIcon size={12} color="#6B7280" />
+            <Text style={styles.venueText} numberOfLines={1}>
+              {match.venue?.venueName || 'Venue TBA'}
+            </Text>
+          </View>
         </View>
 
         {/* Status Badge */}
@@ -145,15 +142,27 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
+  tournamentNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   tournamentName: {
     fontSize: 13,
     fontWeight: '700',
     color: Colors.textPrimary,
+    flex: 1,
+  },
+  venueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
   },
   venueText: {
     fontSize: 11,
     color: Colors.textSecondary,
-    marginTop: 2,
+    flex: 1,
   },
   liveBadge: {
     flexDirection: 'row',

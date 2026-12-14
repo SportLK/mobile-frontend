@@ -14,6 +14,7 @@ import { SportType } from '../types/venue.types';
 import { matchService } from '../services/matchService';
 import { MatchCard } from '../components/MatchCard';
 import { Colors } from '../theme/colors';
+import { LivePulseIcon, SportIcon, StadiumIcon } from '../components/AppIcons';
 
 interface MatchesScreenProps {
   onSelectMatch: (match: Match) => void;
@@ -21,17 +22,17 @@ interface MatchesScreenProps {
 
 const STATUS_FILTERS: Array<{ label: string; value: MatchStatus | 'ALL' }> = [
   { label: 'All', value: 'ALL' },
-  { label: '🔴 Live', value: 'LIVE' },
+  { label: 'Live', value: 'LIVE' },
   { label: 'Upcoming', value: 'SCHEDULED' },
   { label: 'Completed', value: 'COMPLETED' },
 ];
 
 const SPORT_FILTERS: Array<{ label: string; value?: SportType }> = [
   { label: 'All Sports' },
-  { label: '🏏 Cricket', value: 'CRICKET' },
-  { label: '⚽ Futsal', value: 'FUTSAL' },
-  { label: '🏸 Badminton', value: 'BADMINTON' },
-  { label: '🏀 Basketball', value: 'BASKETBALL' },
+  { label: 'Cricket', value: 'CRICKET' },
+  { label: 'Futsal', value: 'FUTSAL' },
+  { label: 'Badminton', value: 'BADMINTON' },
+  { label: 'Basketball', value: 'BASKETBALL' },
 ];
 
 export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) => {
@@ -76,17 +77,25 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
 
       {/* Status Segmented Tabs */}
       <View style={styles.statusTabsRow}>
-        {STATUS_FILTERS.map((tab) => (
-          <TouchableOpacity
-            key={tab.value}
-            style={[styles.statusTab, selectedStatus === tab.value && styles.statusTabActive]}
-            onPress={() => setSelectedStatus(tab.value)}
-          >
-            <Text style={[styles.statusTabText, selectedStatus === tab.value && styles.statusTabTextActive]}>
-              {tab.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+        {STATUS_FILTERS.map((tab) => {
+          const isSelected = selectedStatus === tab.value;
+          return (
+            <TouchableOpacity
+              key={tab.value}
+              style={[styles.statusTab, isSelected && styles.statusTabActive]}
+              onPress={() => setSelectedStatus(tab.value)}
+            >
+              <View style={styles.tabInnerRow}>
+                {tab.value === 'LIVE' && (
+                  <LivePulseIcon size={12} color={isSelected ? Colors.primaryDark : '#111827'} />
+                )}
+                <Text style={[styles.statusTabText, isSelected && styles.statusTabTextActive]}>
+                  {tab.label}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Sport Chips Filter Strip */}
@@ -100,9 +109,14 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
                 style={[styles.sportChip, isSelected && styles.sportChipActive]}
                 onPress={() => setSelectedSport(s.value)}
               >
-                <Text style={[styles.sportChipText, isSelected && styles.sportChipTextActive]}>
-                  {s.label}
-                </Text>
+                <View style={styles.tabInnerRow}>
+                  {s.value && (
+                    <SportIcon sport={s.value} size={13} color={isSelected ? '#FFFFFF' : '#111827'} />
+                  )}
+                  <Text style={[styles.sportChipText, isSelected && styles.sportChipTextActive]}>
+                    {s.label}
+                  </Text>
+                </View>
               </TouchableOpacity>
             );
           })}
@@ -128,7 +142,9 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyEmoji}>🏟️</Text>
+              <View style={styles.emptyIconWrap}>
+                <StadiumIcon size={30} color="#111827" />
+              </View>
               <Text style={styles.emptyTitle}>No Matches Found</Text>
               <Text style={styles.emptySubtitle}>
                 No matches currently match your filter criteria. Try selecting another sport or status.
@@ -237,6 +253,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 48,
     paddingHorizontal: 24,
+  },
+  tabInnerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  emptyIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
   emptyEmoji: {
     fontSize: 48,

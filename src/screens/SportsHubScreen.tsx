@@ -1,33 +1,31 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  StatusBar,
   StyleSheet,
-  useColorScheme,
   View,
   Text,
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import { VenuesScreen } from './VenuesScreen';
-import { VenueDetailsScreen } from './VenueDetailsScreen';
 import { MatchesScreen } from './MatchesScreen';
 import { LiveMatchScreen } from './LiveMatchScreen';
 import { StatisticsScreen } from './StatisticsScreen';
-import { Venue } from '../types/venue.types';
 import { Match } from '../types/match.types';
 import { Colors } from '../theme/colors';
+import { ChartIcon, LivePulseIcon, ScoreboardIcon } from '../components/AppIcons';
 
-export type SportsHubTab = 'venues' | 'matches' | 'live' | 'stats';
+export type SportsHubTab = 'matches' | 'live' | 'stats';
 
 interface SportsHubScreenProps {
   initialTab?: SportsHubTab;
 }
 
-export default function SportsHubScreen({ initialTab = 'venues' }: SportsHubScreenProps): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
+export default function SportsHubScreen({ initialTab = 'matches' }: SportsHubScreenProps): React.JSX.Element {
   const [currentTab, setCurrentTab] = useState<SportsHubTab>(initialTab);
-  const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
+
+  useEffect(() => {
+    setCurrentTab(initialTab);
+  }, [initialTab]);
 
   const handleSelectMatch = (match: Match) => {
     setSelectedMatch(match);
@@ -36,7 +34,7 @@ export default function SportsHubScreen({ initialTab = 'venues' }: SportsHubScre
 
   return (
     <View style={styles.container}>
-      {/* Top Segmented Sub-navigation Bar */}
+      {/* Top Segmented Sub-navigation Bar (Matches, Live Score & Stats) */}
       <View style={styles.topSegmentBar}>
         <ScrollView
           horizontal
@@ -44,26 +42,12 @@ export default function SportsHubScreen({ initialTab = 'venues' }: SportsHubScre
           contentContainerStyle={styles.topSegmentScroll}
         >
           <TouchableOpacity
-            style={[styles.segmentPill, currentTab === 'venues' && styles.segmentPillActive]}
-            onPress={() => {
-              setCurrentTab('venues');
-              setSelectedVenue(null);
-            }}
-          >
-            <Text style={styles.segmentIcon}>🏟️</Text>
-            <Text style={[styles.segmentLabel, currentTab === 'venues' && styles.segmentLabelActive]}>
-              Venues & Grounds
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
             style={[styles.segmentPill, currentTab === 'matches' && styles.segmentPillActive]}
-            onPress={() => {
-              setCurrentTab('matches');
-              setSelectedVenue(null);
-            }}
+            onPress={() => setCurrentTab('matches')}
           >
-            <Text style={styles.segmentIcon}>🏏</Text>
+            <View style={styles.segmentIconWrap}>
+              <ScoreboardIcon size={15} color="#111827" />
+            </View>
             <Text style={[styles.segmentLabel, currentTab === 'matches' && styles.segmentLabelActive]}>
               Matches
             </Text>
@@ -71,12 +55,11 @@ export default function SportsHubScreen({ initialTab = 'venues' }: SportsHubScre
 
           <TouchableOpacity
             style={[styles.segmentPill, currentTab === 'live' && styles.segmentPillActive]}
-            onPress={() => {
-              setCurrentTab('live');
-              setSelectedVenue(null);
-            }}
+            onPress={() => setCurrentTab('live')}
           >
-            <Text style={styles.segmentIcon}>🔴</Text>
+            <View style={styles.segmentIconWrap}>
+              <LivePulseIcon size={15} color="#111827" />
+            </View>
             <Text style={[styles.segmentLabel, currentTab === 'live' && styles.segmentLabelActive]}>
               Live Score
             </Text>
@@ -84,12 +67,11 @@ export default function SportsHubScreen({ initialTab = 'venues' }: SportsHubScre
 
           <TouchableOpacity
             style={[styles.segmentPill, currentTab === 'stats' && styles.segmentPillActive]}
-            onPress={() => {
-              setCurrentTab('stats');
-              setSelectedVenue(null);
-            }}
+            onPress={() => setCurrentTab('stats')}
           >
-            <Text style={styles.segmentIcon}>📊</Text>
+            <View style={styles.segmentIconWrap}>
+              <ChartIcon size={15} color="#111827" />
+            </View>
             <Text style={[styles.segmentLabel, currentTab === 'stats' && styles.segmentLabelActive]}>
               Statistics
             </Text>
@@ -101,14 +83,10 @@ export default function SportsHubScreen({ initialTab = 'venues' }: SportsHubScre
       <View style={styles.content}>
         {currentTab === 'live' ? (
           <LiveMatchScreen matchId={selectedMatch?.id} onBack={() => setCurrentTab('matches')} />
-        ) : currentTab === 'matches' ? (
-          <MatchesScreen onSelectMatch={handleSelectMatch} />
         ) : currentTab === 'stats' ? (
           <StatisticsScreen />
-        ) : selectedVenue ? (
-          <VenueDetailsScreen venue={selectedVenue} onBack={() => setSelectedVenue(null)} />
         ) : (
-          <VenuesScreen onSelectVenue={setSelectedVenue} />
+          <MatchesScreen onSelectMatch={handleSelectMatch} />
         )}
       </View>
     </View>
@@ -145,9 +123,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#ECFDF5',
     borderColor: '#059669',
   },
-  segmentIcon: {
-    fontSize: 13,
+  segmentIconWrap: {
     marginRight: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   segmentLabel: {
     fontSize: 12,

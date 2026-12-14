@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { Venue } from '../types/venue.types';
 import { Colors } from '../theme/colors';
+import { FloodlightIcon, LocationPinIcon, ParkingIcon } from './AppIcons';
 
 interface VenueCardProps {
   venue: Venue;
@@ -51,7 +52,9 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue, onPress }) => {
         </View>
 
         <View style={styles.locationRow}>
-          <Text style={styles.locationPin}>📍</Text>
+          <View style={styles.locationPin}>
+            <LocationPinIcon size={13} color="#111827" />
+          </View>
           <Text style={styles.addressText} numberOfLines={1}>
             {venue.addressLine}, {venue.city} •{' '}
             <Text style={styles.distanceHighlight}>{distanceDisplay}</Text>
@@ -68,13 +71,19 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue, onPress }) => {
 
           {venue.facilities?.some((f) => f.hasFloodlights) && (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>💡 Floodlights</Text>
+              <View style={styles.badgeInner}>
+                <FloodlightIcon size={12} color="#111827" />
+                <Text style={styles.badgeText}>Floodlights</Text>
+              </View>
             </View>
           )}
 
           {venue.facilities?.some((f) => f.hasParking) && (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>🅿️ Parking</Text>
+              <View style={styles.badgeInner}>
+                <ParkingIcon size={12} color="#111827" />
+                <Text style={styles.badgeText}>Parking</Text>
+              </View>
             </View>
           )}
         </View>
@@ -140,8 +149,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   locationPin: {
-    fontSize: 12,
     marginRight: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   addressText: {
     fontSize: 13,
@@ -162,6 +172,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
+  },
+  badgeInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   badgeText: {
     fontSize: 11,

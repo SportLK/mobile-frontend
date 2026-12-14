@@ -19,6 +19,26 @@ import {
   Tournament,
   TournamentRegistration,
 } from '../../types/tournament.types';
+import {
+  formatCoordinates,
+  getGoogleMapsUrl,
+  openVenueInMaps,
+} from '../../utils/mapLinks';
+import {
+  BackIcon,
+  BanknoteIcon,
+  CalendarIcon,
+  CheckIcon,
+  CircleDotIcon,
+  ClockIcon,
+  CloseIcon,
+  CompassIcon,
+  LocationPinIcon,
+  MapViewIcon,
+  RocketIcon,
+  TrophyIcon,
+  UsersIcon,
+} from '../../components/AppIcons';
 
 interface Props {
   tournament: Tournament;
@@ -129,9 +149,9 @@ export default function TournamentDetailScreen({
       case 'OPEN_FOR_REGISTRATION':
         return { label: 'OPEN FOR ENTRY', bg: '#D1FAE5', text: '#065F46' };
       case 'ONGOING':
-        return { label: 'ONGOING 🔴', bg: '#FEE2E2', text: '#991B1B' };
+        return { label: 'ONGOING', bg: '#FEE2E2', text: '#991B1B' };
       case 'COMPLETED':
-        return { label: 'COMPLETED 🏆', bg: '#E0E7FF', text: '#3730A3' };
+        return { label: 'COMPLETED', bg: '#E0E7FF', text: '#3730A3' };
       case 'REGISTRATION_CLOSED':
         return { label: 'REGISTRATION CLOSED', bg: '#FEF3C7', text: '#92400E' };
       default:
@@ -142,13 +162,13 @@ export default function TournamentDetailScreen({
   const getRegStatusBadge = (status: RegistrationStatus) => {
     switch (status) {
       case 'CONFIRMED':
-        return { label: 'CONFIRMED', bg: '#D1FAE5', text: '#065F46', icon: '✓' };
+        return { label: 'CONFIRMED', bg: '#D1FAE5', text: '#065F46' };
       case 'PAYMENT_PENDING':
-        return { label: 'PENDING', bg: '#FEF3C7', text: '#92400E', icon: '⏳' };
+        return { label: 'PENDING', bg: '#FEF3C7', text: '#92400E' };
       case 'DISQUALIFIED':
-        return { label: 'DISQUALIFIED', bg: '#FEE2E2', text: '#991B1B', icon: '✕' };
+        return { label: 'DISQUALIFIED', bg: '#FEE2E2', text: '#991B1B' };
       default:
-        return { label: status, bg: '#F3F4F6', text: '#4B5563', icon: '•' };
+        return { label: status, bg: '#F3F4F6', text: '#4B5563' };
     }
   };
 
@@ -190,7 +210,7 @@ export default function TournamentDetailScreen({
       setRegistering(true);
       await tournamentService.registerTeam(accessToken, tournament.id, selectedTeamId);
       Alert.alert(
-        'Registration Submitted! 🎉',
+        'Registration Submitted!',
         'Your team is confirmed for this tournament. No entry fee is required.',
         [{ text: 'OK', onPress: () => setRegisterModalOpen(false) }],
       );
@@ -211,8 +231,9 @@ export default function TournamentDetailScreen({
     <View style={s.container}>
       {/* ── Top Header ────────────────────────────────────────────── */}
       <View style={s.topBar}>
-        <Pressable style={s.backBtn} onPress={onBack}>
-          <Text style={s.backBtnText}>← Back</Text>
+        <Pressable style={[s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]} onPress={onBack}>
+          <BackIcon size={15} color="#111827" />
+          <Text style={s.backBtnText}>Back</Text>
         </Pressable>
         <View style={s.topBarTitleWrap}>
           <Text style={s.topBarTitle} numberOfLines={1}>
@@ -243,27 +264,30 @@ export default function TournamentDetailScreen({
 
           <Text style={s.tournamentTitle}>{tournament.tournamentName}</Text>
           <Text style={s.formatText}>
-            {tournament.tournamentFormat.replace('_', ' ')} • {tournament.city || 'Sri Lanka'}
+            {tournament.tournamentFormat.replace('_', ' ')} •{' '}
+            {tournament.venue?.venueName
+              ? `${tournament.venue.venueName}, ${tournament.venue.city}`
+              : tournament.city || 'Sri Lanka'}
           </Text>
 
           {/* Key Metrics Strip */}
           <View style={s.metricStrip}>
             <View style={s.metricItem}>
-              <Text style={s.metricIcon}>📅</Text>
+              <View style={{ marginBottom: 4 }}><CalendarIcon size={17} color="#FFFFFF" /></View>
               <Text style={s.metricVal}>
                 {tournament.startDate ? tournament.startDate.substring(0, 10) : 'TBD'}
               </Text>
               <Text style={s.metricLbl}>Start Date</Text>
             </View>
             <View style={s.metricItem}>
-              <Text style={s.metricIcon}>👥</Text>
+              <View style={{ marginBottom: 4 }}><UsersIcon size={17} color="#FFFFFF" /></View>
               <Text style={s.metricVal}>
                 {registrations.length} / {tournament.maxParticipatingTeams}
               </Text>
               <Text style={s.metricLbl}>Teams Registered</Text>
             </View>
             <View style={s.metricItem}>
-              <Text style={s.metricIcon}>💰</Text>
+              <View style={{ marginBottom: 4 }}><BanknoteIcon size={17} color="#FFFFFF" /></View>
               <Text style={s.metricVal}>{tournament.prizePool || '—'}</Text>
               <Text style={s.metricLbl}>Prize Pool</Text>
             </View>
@@ -277,7 +301,7 @@ export default function TournamentDetailScreen({
               style={s.bracketActionBtn}
               onPress={() => onOpenBrackets(tournament)}
             >
-              <Text style={s.actionBtnIcon}>🏆</Text>
+              <TrophyIcon size={20} color="#111827" />
               <View>
                 <Text style={s.actionBtnTitle}>Bracket Tree</Text>
                 <Text style={s.actionBtnSub}>Knockouts & Progression</Text>
@@ -290,7 +314,7 @@ export default function TournamentDetailScreen({
               style={s.scheduleActionBtn}
               onPress={() => onOpenSchedules(tournament)}
             >
-              <Text style={s.actionBtnIcon}>📅</Text>
+              <CalendarIcon size={20} color="#111827" />
               <View>
                 <Text style={s.actionBtnTitle}>Fixtures</Text>
                 <Text style={s.actionBtnSub}>Match Schedules</Text>
@@ -321,6 +345,62 @@ export default function TournamentDetailScreen({
         {/* ── TAB 1: OVERVIEW ─────────────────────────────────────── */}
         {activeTab === 'OVERVIEW' && (
           <View style={s.tabContent}>
+            {/* Venue & Map Quick Card */}
+            <View style={s.card}>
+              <Text style={s.cardHeader}>EVENT LOCATION & VENUE</Text>
+              <View style={s.venueRow}>
+                <View style={{ marginTop: 2 }}><LocationPinIcon size={18} color="#111827" /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.venueTitle}>
+                    {tournament.venue?.venueName ||
+                      (tournament.city ? `${tournament.city} (Venue TBA)` : 'Venue To Be Announced')}
+                  </Text>
+                  <Text style={s.venueDesc}>
+                    {tournament.venue
+                      ? `${tournament.venue.addressLine}, ${tournament.venue.city}${
+                          tournament.venue.district ? `, ${tournament.venue.district}` : ''
+                        }`
+                      : 'The organizer has not assigned a specific ground yet.'}
+                  </Text>
+                  {formatCoordinates(tournament.venue) && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                      <CompassIcon size={12} color="#111827" />
+                      <Text style={s.venueCoords}>
+                        GPS: {formatCoordinates(tournament.venue)}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+              {getGoogleMapsUrl(
+                tournament.venue,
+                tournament.venue
+                  ? `${tournament.venue.venueName}, ${tournament.venue.addressLine}, ${tournament.venue.city}, Sri Lanka`
+                  : tournament.city
+                  ? `${tournament.city}, Sri Lanka`
+                  : null,
+              ) && (
+                <Pressable
+                  style={s.venueMapBtn}
+                  onPress={() =>
+                    openVenueInMaps(
+                      tournament.venue,
+                      tournament.venue
+                        ? `${tournament.venue.venueName}, ${tournament.venue.addressLine}, ${tournament.venue.city}, Sri Lanka`
+                        : `${tournament.city}, Sri Lanka`,
+                    )
+                  }
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <MapViewIcon size={14} color="#111827" />
+                    <Text style={s.venueMapBtnText}>
+                      {tournament.venue ? 'Open Venue Location on Map' : 'View Host City on Map'} ↗
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
+            </View>
+
             {/* Description Card */}
             <View style={s.card}>
               <Text style={s.cardHeader}>TOURNAMENT OVERVIEW</Text>
@@ -416,7 +496,7 @@ export default function TournamentDetailScreen({
 
             {registrations.length === 0 ? (
               <View style={s.emptyCard}>
-                <Text style={s.emptyIcon}>👥</Text>
+                <View style={{ marginBottom: 10 }}><UsersIcon size={32} color="#111827" /></View>
                 <Text style={s.emptyTitle}>No Teams Registered Yet</Text>
                 <Text style={s.emptySubtitle}>
                   Team managers can register their squads while registration remains open.
@@ -448,9 +528,18 @@ export default function TournamentDetailScreen({
                           {reg.registeredAt ? reg.registeredAt.substring(0, 10) : 'recently'}
                         </Text>
                       </View>
-                      <View style={[s.regStatusPill, { backgroundColor: regBadge.bg }]}>
+                      <View style={[s.regStatusPill, { backgroundColor: regBadge.bg, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                        {reg.registrationStatus === 'CONFIRMED' ? (
+                          <CheckIcon size={11} color="#111827" />
+                        ) : reg.registrationStatus === 'PAYMENT_PENDING' ? (
+                          <ClockIcon size={11} color="#111827" />
+                        ) : reg.registrationStatus === 'DISQUALIFIED' ? (
+                          <CloseIcon size={11} color="#111827" />
+                        ) : (
+                          <CircleDotIcon size={10} color="#111827" />
+                        )}
                         <Text style={[s.regStatusText, { color: regBadge.text }]}>
-                          {regBadge.icon} {regBadge.label}
+                          {regBadge.label}
                         </Text>
                       </View>
                     </View>
@@ -465,26 +554,29 @@ export default function TournamentDetailScreen({
                           <View style={s.statusActionChips}>
                             {reg.registrationStatus !== 'CONFIRMED' && (
                               <Pressable
-                                style={s.confirmChip}
+                                style={[s.confirmChip, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
                                 onPress={() => handleUpdateRegStatus(reg.id, 'CONFIRMED')}
                               >
-                                <Text style={s.confirmChipText}>✓ Confirm</Text>
+                                <CheckIcon size={11} color="#111827" />
+                                <Text style={s.confirmChipText}>Confirm</Text>
                               </Pressable>
                             )}
                             {reg.registrationStatus !== 'PAYMENT_PENDING' && (
                               <Pressable
-                                style={s.pendingChip}
+                                style={[s.pendingChip, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
                                 onPress={() => handleUpdateRegStatus(reg.id, 'PAYMENT_PENDING')}
                               >
-                                <Text style={s.pendingChipText}>⏳ Pending</Text>
+                                <ClockIcon size={11} color="#111827" />
+                                <Text style={s.pendingChipText}>Pending</Text>
                               </Pressable>
                             )}
                             {reg.registrationStatus !== 'DISQUALIFIED' && (
                               <Pressable
-                                style={s.disqualifyChip}
+                                style={[s.disqualifyChip, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
                                 onPress={() => handleUpdateRegStatus(reg.id, 'DISQUALIFIED')}
                               >
-                                <Text style={s.disqualifyChipText}>✕ Disqualify</Text>
+                                <CloseIcon size={11} color="#111827" />
+                                <Text style={s.disqualifyChipText}>Disqualify</Text>
                               </Pressable>
                             )}
                           </View>
@@ -505,21 +597,64 @@ export default function TournamentDetailScreen({
             <View style={s.card}>
               <Text style={s.cardHeader}>VENUE & MATCH GROUND</Text>
               <View style={s.venueRow}>
-                <Text style={s.venueIcon}>📍</Text>
+                <View style={{ marginTop: 2 }}><LocationPinIcon size={18} color="#111827" /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.venueTitle}>
-                    {tournament.venue?.venueName || 'Colombo Futsal Arena'}
+                    {tournament.venue?.venueName ||
+                      (tournament.city ? `${tournament.city} (Venue TBA)` : 'Location To Be Announced')}
                   </Text>
                   <Text style={s.venueDesc}>
-                    {tournament.venue?.addressLine ||
-                      `${tournament.city || 'Colombo'}, Western Province, Sri Lanka`}
+                    {tournament.venue
+                      ? `${tournament.venue.addressLine}, ${tournament.venue.city}${
+                          tournament.venue.district ? `, ${tournament.venue.district}` : ''
+                        }${tournament.venue.province ? `, ${tournament.venue.province}` : ''}`
+                      : tournament.city
+                      ? `Host City: ${tournament.city}, Sri Lanka`
+                      : 'Venue details will be updated by the organizer.'}
                   </Text>
-                  <Text style={s.venueRate}>
-                    Base Facility Rate: LKR{' '}
-                    {tournament.venue?.hourlyBaseRate?.toLocaleString() || '5,000'}/hour
-                  </Text>
+                  {formatCoordinates(tournament.venue) && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                      <CompassIcon size={12} color="#111827" />
+                      <Text style={s.venueCoords}>
+                        Coordinates: {formatCoordinates(tournament.venue)}
+                      </Text>
+                    </View>
+                  )}
+                  {tournament.venue && Number(tournament.venue.hourlyBaseRate) > 0 && (
+                    <Text style={s.venueRate}>
+                      Base Facility Rate: LKR{' '}
+                      {Number(tournament.venue.hourlyBaseRate).toLocaleString()}/hour
+                    </Text>
+                  )}
                 </View>
               </View>
+              {getGoogleMapsUrl(
+                tournament.venue,
+                tournament.venue
+                  ? `${tournament.venue.venueName}, ${tournament.venue.addressLine}, ${tournament.venue.city}, Sri Lanka`
+                  : tournament.city
+                  ? `${tournament.city}, Sri Lanka`
+                  : null,
+              ) && (
+                <Pressable
+                  style={s.venueMapBtn}
+                  onPress={() =>
+                    openVenueInMaps(
+                      tournament.venue,
+                      tournament.venue
+                        ? `${tournament.venue.venueName}, ${tournament.venue.addressLine}, ${tournament.venue.city}, Sri Lanka`
+                        : `${tournament.city}, Sri Lanka`,
+                    )
+                  }
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <MapViewIcon size={14} color="#111827" />
+                    <Text style={s.venueMapBtnText}>
+                      {tournament.venue ? 'Open Map Location' : 'View Host City on Map'} ↗
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
             </View>
 
             {/* Rules Card */}
@@ -546,7 +681,7 @@ export default function TournamentDetailScreen({
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Register Team Squad</Text>
               <Pressable onPress={() => setRegisterModalOpen(false)}>
-                <Text style={s.modalClose}>✕</Text>
+                <CloseIcon size={16} color="#111827" />
               </Pressable>
             </View>
             <Text style={s.modalSubtitle}>
@@ -591,7 +726,10 @@ export default function TournamentDetailScreen({
               {registering ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={s.modalSubmitText}>Confirm Registration 🚀</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={s.modalSubmitText}>Confirm Registration</Text>
+                  <RocketIcon size={15} color="#FFFFFF" />
+                </View>
               )}
             </Pressable>
           </View>
@@ -1068,6 +1206,26 @@ const s = StyleSheet.create({
     fontWeight: '700',
     color: '#10B981',
     marginTop: 4,
+  },
+  venueCoords: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#047857',
+    marginTop: 4,
+  },
+  venueMapBtn: {
+    marginTop: 12,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  venueMapBtnText: {
+    color: '#047857',
+    fontSize: 12,
+    fontWeight: '800',
   },
   modalOverlay: {
     flex: 1,

@@ -17,6 +17,13 @@ import {
   Tournament,
   TournamentBracketNode,
 } from '../../types/tournament.types';
+import {
+  BackIcon,
+  CheckIcon,
+  CrownIcon,
+  TrophyIcon,
+  ZapIcon,
+} from '../../components/AppIcons';
 
 interface Props {
   tournament: Tournament;
@@ -77,14 +84,14 @@ export default function BracketTreeScreen({
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Generate ⚡',
+          text: 'Generate',
           onPress: async () => {
             try {
               setGenerating(true);
               await tournamentService.generateBracket(accessToken, tournament.id, {
                 seedRandomly: true,
               });
-              Alert.alert('Bracket Created! 🏆', 'Tournament bracket matches have been seeded.');
+              Alert.alert('Bracket Created!', 'Tournament bracket matches have been seeded.');
               await loadBracket();
               if (onTournamentUpdated) onTournamentUpdated();
             } catch (err: any) {
@@ -115,7 +122,7 @@ export default function BracketTreeScreen({
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Confirm Winner 👑',
+          text: 'Confirm Winner',
           onPress: async () => {
             try {
               setAdvancingMatchId(bracketId);
@@ -125,7 +132,7 @@ export default function BracketTreeScreen({
                 bracketId,
                 winnerTeamId,
               );
-              Alert.alert('Winner Advanced! 🏆', `${teamName} has moved forward in the bracket.`);
+              Alert.alert('Winner Advanced!', `${teamName} has moved forward in the bracket.`);
               await loadBracket();
               if (onTournamentUpdated) onTournamentUpdated();
             } catch (err: any) {
@@ -146,8 +153,9 @@ export default function BracketTreeScreen({
     <View style={s.container}>
       {/* ── Top Header ────────────────────────────────────────────── */}
       <View style={s.topBar}>
-        <Pressable style={s.backBtn} onPress={onBack}>
-          <Text style={s.backBtnText}>← Back</Text>
+        <Pressable style={[s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]} onPress={onBack}>
+          <BackIcon size={15} color="#111827" />
+          <Text style={s.backBtnText}>Back</Text>
         </Pressable>
         <View style={s.topBarTitleWrap}>
           <Text style={s.topBarTitle}>Knockout Bracket Tree</Text>
@@ -167,7 +175,10 @@ export default function BracketTreeScreen({
             <View style={s.badgePill}>
               <Text style={s.badgeText}>KNOCKOUT PROGRESSION</Text>
             </View>
-            <Text style={s.sportTag}>{tournament.sportType} 🏆</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={s.sportTag}>{tournament.sportType}</Text>
+              <TrophyIcon size={13} color="#FFFFFF" />
+            </View>
           </View>
           <Text style={s.heroTitle}>Tournament Bracket & Finals</Text>
           <Text style={s.heroDesc}>
@@ -185,9 +196,12 @@ export default function BracketTreeScreen({
               {generating ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
-                <Text style={s.generateBtnText}>
-                  {rounds.length > 0 ? '⚡ Re-generate Bracket' : '⚡ Auto-Generate Bracket Tree'}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <ZapIcon size={14} color="#FFFFFF" />
+                  <Text style={s.generateBtnText}>
+                    {rounds.length > 0 ? 'Re-generate Bracket' : 'Auto-Generate Bracket Tree'}
+                  </Text>
+                </View>
               )}
             </Pressable>
           )}
@@ -201,7 +215,7 @@ export default function BracketTreeScreen({
         ) : rounds.length === 0 ? (
           /* Empty State: No bracket generated yet */
           <View style={s.emptyCard}>
-            <Text style={s.emptyIcon}>🏆</Text>
+            <View style={{ marginBottom: 10 }}><TrophyIcon size={34} color="#111827" /></View>
             <Text style={s.emptyTitle}>No Bracket Generated</Text>
             <Text style={s.emptySubtitle}>
               The tournament bracket has not been seeded yet. Once participating teams are confirmed,
@@ -209,7 +223,10 @@ export default function BracketTreeScreen({
             </Text>
             {isOrganizer && (
               <Pressable style={s.primaryActionBtn} onPress={handleGenerateBracket}>
-                <Text style={s.primaryActionBtnText}>Generate Bracket Now ⚡</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <Text style={s.primaryActionBtnText}>Generate Bracket Now</Text>
+                  <ZapIcon size={14} color="#FFFFFF" />
+                </View>
               </Pressable>
             )}
           </View>
@@ -267,8 +284,9 @@ export default function BracketTreeScreen({
                           Match #{node.sequence || index + 1}
                         </Text>
                         {hasWinner ? (
-                          <View style={s.finishedBadge}>
-                            <Text style={s.finishedBadgeText}>FINISHED ✓</Text>
+                          <View style={[s.finishedBadge, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                            <Text style={s.finishedBadgeText}>FINISHED</Text>
+                            <CheckIcon size={11} color="#065F46" />
                           </View>
                         ) : node.team1 && node.team2 ? (
                           <View style={s.readyBadge}>
@@ -303,7 +321,10 @@ export default function BracketTreeScreen({
                             {node.team1?.name || 'TBD (Previous Match Winner)'}
                           </Text>
                           {node.winner?.id === node.team1?.id && (
-                            <Text style={s.winnerTag}>👑 ROUND WINNER</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                              <CrownIcon size={11} color="#111827" />
+                              <Text style={s.winnerTag}>ROUND WINNER</Text>
+                            </View>
                           )}
                         </View>
 
@@ -320,7 +341,10 @@ export default function BracketTreeScreen({
                             }
                             disabled={isAdvancing}
                           >
-                            <Text style={s.crownWinnerBtnText}>👑 Win</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                              <CrownIcon size={12} color="#FFFFFF" />
+                              <Text style={s.crownWinnerBtnText}>Win</Text>
+                            </View>
                           </Pressable>
                         )}
                       </View>
@@ -354,7 +378,10 @@ export default function BracketTreeScreen({
                             {node.team2?.name || 'TBD (Previous Match Winner)'}
                           </Text>
                           {node.winner?.id === node.team2?.id && (
-                            <Text style={s.winnerTag}>👑 ROUND WINNER</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                              <CrownIcon size={11} color="#111827" />
+                              <Text style={s.winnerTag}>ROUND WINNER</Text>
+                            </View>
                           )}
                         </View>
 
@@ -371,7 +398,10 @@ export default function BracketTreeScreen({
                             }
                             disabled={isAdvancing}
                           >
-                            <Text style={s.crownWinnerBtnText}>👑 Win</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                              <CrownIcon size={12} color="#FFFFFF" />
+                              <Text style={s.crownWinnerBtnText}>Win</Text>
+                            </View>
                           </Pressable>
                         )}
                       </View>

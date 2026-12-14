@@ -15,13 +15,21 @@ import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
 import { RoleApplicationRecord } from '../../types/tournament.types';
 import { COLORS } from '../../constants/colors';
+import {
+  AwardIcon,
+  BackIcon,
+  CheckIcon,
+  ClockIcon,
+  RefreshIcon,
+  SportIcon,
+} from '../../components/AppIcons';
 
 const SPORTS_OPTIONS = [
-  { id: 'CRICKET', label: 'Cricket', icon: '🏏' },
-  { id: 'FOOTBALL', label: 'Football', icon: '⚽' },
-  { id: 'BADMINTON', label: 'Badminton', icon: '🏸' },
-  { id: 'BASKETBALL', label: 'Basketball', icon: '🏀' },
-  { id: 'VOLLEYBALL', label: 'Volleyball', icon: '🏐' },
+  { id: 'CRICKET', label: 'Cricket' },
+  { id: 'FOOTBALL', label: 'Football' },
+  { id: 'BADMINTON', label: 'Badminton' },
+  { id: 'BASKETBALL', label: 'Basketball' },
+  { id: 'VOLLEYBALL', label: 'Volleyball' },
 ];
 
 const EXPERIENCE_LEVELS = [
@@ -122,7 +130,7 @@ export default function OrganizerApplicationScreen({
         });
       }
       Alert.alert(
-        'Application Submitted! 🎉',
+        'Application Submitted!',
         'Your organizer application has been sent for administrative review. You will receive a notification once verified.',
       );
       await loadApplicationStatus();
@@ -150,8 +158,9 @@ export default function OrganizerApplicationScreen({
       {/* Top Navigation Bar */}
       <View style={s.topBar}>
         {onBack ? (
-          <Pressable style={s.backBtn} onPress={onBack}>
-            <Text style={s.backBtnText}>← Back</Text>
+          <Pressable style={[s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]} onPress={onBack}>
+            <BackIcon size={15} color="#111827" />
+            <Text style={s.backBtnText}>Back</Text>
           </Pressable>
         ) : (
           <View style={{ width: 60 }} />
@@ -175,7 +184,7 @@ export default function OrganizerApplicationScreen({
           /* ============================================================= */
           <View style={s.card}>
             <View style={s.verifiedIconCircle}>
-              <Text style={s.verifiedIcon}>🎖️</Text>
+              <AwardIcon size={28} color="#111827" />
             </View>
             <Text style={s.cardTitle}>Verified Tournament Organizer</Text>
             <Text style={s.cardSubtitle}>
@@ -184,10 +193,17 @@ export default function OrganizerApplicationScreen({
             </Text>
 
             <View style={s.featureBox}>
-              <Text style={s.featureItem}>✓ Create & Sanction Tournaments</Text>
-              <Text style={s.featureItem}>✓ Auto-Generate Knockout & Round-Robin Brackets</Text>
-              <Text style={s.featureItem}>✓ Approve & Manage Team Registrations</Text>
-              <Text style={s.featureItem}>✓ Reserve Venues & Track Live Scores</Text>
+              {[
+                'Create & Sanction Tournaments',
+                'Auto-Generate Knockout & Round-Robin Brackets',
+                'Approve & Manage Team Registrations',
+                'Reserve Venues & Track Live Scores',
+              ].map((feat) => (
+                <View key={feat} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 }}>
+                  <CheckIcon size={13} color="#111827" />
+                  <Text style={s.featureItem}>{feat}</Text>
+                </View>
+              ))}
             </View>
 
             <Pressable style={s.primaryBtn} onPress={handleSwitchToWorkspace}>
@@ -199,8 +215,9 @@ export default function OrganizerApplicationScreen({
           /* STATE B: Application Pending Admin Review                    */
           /* ============================================================= */
           <View style={s.card}>
-            <View style={[s.statusPill, s.statusPillPending]}>
-              <Text style={s.statusPillTextPending}>⏳ APPLICATION UNDER REVIEW</Text>
+            <View style={[s.statusPill, s.statusPillPending, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+              <ClockIcon size={13} color="#111827" />
+              <Text style={s.statusPillTextPending}>APPLICATION UNDER REVIEW</Text>
             </View>
             <Text style={s.cardTitle}>Review in Progress</Text>
             <Text style={s.cardSubtitle}>
@@ -222,7 +239,10 @@ export default function OrganizerApplicationScreen({
               style={s.secondaryBtn}
               onPress={loadApplicationStatus}
             >
-              <Text style={s.secondaryBtnText}>🔄 Refresh Status</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                <RefreshIcon size={14} color="#111827" />
+                <Text style={s.secondaryBtnText}>Refresh Status</Text>
+              </View>
             </Pressable>
           </View>
         ) : (
@@ -282,7 +302,7 @@ export default function OrganizerApplicationScreen({
                       style={[s.chip, active && s.chipActive]}
                       onPress={() => toggleSport(sport.id)}
                     >
-                      <Text style={s.chipIcon}>{sport.icon}</Text>
+                      <SportIcon sport={sport.id} size={14} color="#111827" />
                       <Text style={[s.chipLabel, active && s.chipLabelActive]}>
                         {sport.label}
                       </Text>
@@ -339,7 +359,7 @@ export default function OrganizerApplicationScreen({
                 onPress={() => setAgreedTerms(!agreedTerms)}
               >
                 <View style={[s.checkbox, agreedTerms && s.checkboxChecked]}>
-                  {agreedTerms && <Text style={s.checkmark}>✓</Text>}
+                  {agreedTerms && <CheckIcon size={12} color="#FFFFFF" strokeWidth={2.5} />}
                 </View>
                 <Text style={s.checkboxLabel}>
                   I confirm that all tournament scheduling, refereeing, and dispute rules will

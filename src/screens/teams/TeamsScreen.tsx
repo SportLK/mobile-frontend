@@ -23,6 +23,16 @@ import {
   SportType,
   TeamMemberRole,
 } from '../../types/team.types';
+import {
+  BackIcon,
+  CalendarIcon,
+  CloseIcon,
+  LocationPinIcon,
+  MailIcon,
+  PlusIcon,
+  StadiumIcon,
+  SwordsIcon,
+} from '../../components/AppIcons';
 
 interface TeamsScreenProps {
   onBack?: () => void;
@@ -570,7 +580,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
     );
 
     Alert.alert(
-      accept ? 'Challenge Accepted ⚔️' : 'Challenge Declined',
+      accept ? 'Challenge Accepted' : 'Challenge Declined',
       accept
         ? `Match scheduled against ${challenge.challengerTeam?.teamName || 'the challenger'}! Prepare your squad.`
         : 'The match challenge was declined.'
@@ -587,14 +597,18 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
       <View style={s.header}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {Boolean(onBack) && (
-            <TouchableOpacity onPress={onBack} style={{ paddingVertical: 4, paddingRight: 6 }}>
-              <Text style={{ fontSize: 14, fontWeight: '700', color: '#6B7280' }}>✕ Close</Text>
+            <TouchableOpacity onPress={onBack} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingRight: 6 }}>
+              <CloseIcon size={15} color="#111827" />
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#111827' }}>Close</Text>
             </TouchableOpacity>
           )}
           <Text style={s.headerTitle}>Teams & Squads</Text>
         </View>
         {roles.includes('team_manager') && <TouchableOpacity style={s.createBtn} onPress={() => setCreateTeamModal(true)}>
-          <Text style={s.createBtnText}>＋ Create Team</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <PlusIcon size={14} color="#FFFFFF" />
+            <Text style={s.createBtnText}>Create Team</Text>
+          </View>
         </TouchableOpacity>}
       </View>
 
@@ -650,8 +664,9 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                     <View style={s.sportTag}>
                       <Text style={s.sportTagText}>{team.sportType}</Text>
                     </View>
-                    <View style={s.cityTag}>
-                      <Text style={s.cityTagText}>📍 {team.primaryLocationCity || 'Colombo'}</Text>
+                    <View style={[s.cityTag, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
+                      <LocationPinIcon size={11} color="#111827" />
+                      <Text style={s.cityTagText}>{team.primaryLocationCity || 'Colombo'}</Text>
                     </View>
                   </View>
                   <Text style={s.teamName}>{team.teamName}</Text>
@@ -676,7 +691,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                         setChallengeModal(true);
                       }}
                     >
-                      <Text style={s.primaryActionText}>Issue Challenge ⚔️</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                        <Text style={s.primaryActionText}>Issue Challenge</Text>
+                        <SwordsIcon size={13} color="#FFFFFF" />
+                      </View>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -704,8 +722,9 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                   <View style={s.sportTag}>
                     <Text style={s.sportTagText}>{team.sportType}</Text>
                   </View>
-                  <View style={s.cityTag}>
-                    <Text style={s.cityTagText}>📍 {team.primaryLocationCity || 'Sri Lanka'}</Text>
+                  <View style={[s.cityTag, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
+                    <LocationPinIcon size={11} color="#111827" />
+                    <Text style={s.cityTagText}>{team.primaryLocationCity || 'Sri Lanka'}</Text>
                   </View>
                 </View>
                 <Text style={s.teamName}>{team.teamName}</Text>
@@ -726,7 +745,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                     style={s.primaryActionBtn}
                     onPress={() => handleSendJoinRequest(team)}
                   >
-                    <Text style={s.primaryActionText}>Request to Join ＋</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                      <Text style={s.primaryActionText}>Request to Join</Text>
+                      <PlusIcon size={13} color="#FFFFFF" />
+                    </View>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -738,7 +760,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
         {mainTab === 'challenges' && (
           <View style={s.section}>
             <View style={s.infoBanner}>
-              <Text style={s.infoBannerTitle}>Grassroots Team Challenges ⚔️</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={s.infoBannerTitle}>Grassroots Team Challenges</Text>
+                <SwordsIcon size={16} color="#111827" />
+              </View>
               <Text style={s.infoBannerSub}>Challenge rival squads to sanctioned grassroots fixtures and track match responses.</Text>
             </View>
 
@@ -777,8 +802,14 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                   </View>
 
                   <View style={s.matchupMeta}>
-                    <Text style={s.matchupMetaText}>🏟️ {ch.venueName || 'Local Ground'}</Text>
-                    <Text style={s.matchupMetaText}>📅 {new Date(ch.proposedMatchDate).toDateString()}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <StadiumIcon size={12} color="#111827" />
+                      <Text style={s.matchupMetaText}>{ch.venueName || 'Local Ground'}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <CalendarIcon size={12} color="#111827" />
+                      <Text style={s.matchupMetaText}>{new Date(ch.proposedMatchDate).toDateString()}</Text>
+                    </View>
                   </View>
 
                   {/* Accept / Decline actions if challenge is pending for my team */}
@@ -811,8 +842,9 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
           <View style={s.fullModalContainer}>
             {/* Header */}
             <View style={s.profileHeaderBar}>
-              <TouchableOpacity onPress={() => setSelectedTeam(null)} style={s.backBtn}>
-                <Text style={s.backBtnText}>← Back</Text>
+              <TouchableOpacity onPress={() => setSelectedTeam(null)} style={[s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                <BackIcon size={15} color="#111827" />
+                <Text style={s.backBtnText}>Back</Text>
               </TouchableOpacity>
               <Text style={s.profileHeaderBarTitle}>Team Profile</Text>
               {isManagerOfTeam(selectedTeam) ? (
@@ -841,7 +873,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                 <Text style={s.profileTitle}>{selectedTeam.teamName}</Text>
                 <View style={s.profileMetaRow}>
                   <View style={s.sportTag}><Text style={s.sportTagText}>{selectedTeam.sportType}</Text></View>
-                  <Text style={s.profileLocation}>📍 {selectedTeam.primaryLocationCity || 'Colombo'}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <LocationPinIcon size={12} color="#111827" />
+                    <Text style={s.profileLocation}>{selectedTeam.primaryLocationCity || 'Colombo'}</Text>
+                  </View>
                   <View style={s.statusTag}><Text style={s.statusTagText}>{selectedTeam.status}</Text></View>
                 </View>
                 <Text style={s.profileBio}>{selectedTeam.teamBio || 'No team bio provided.'}</Text>
@@ -851,10 +886,16 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                 {isManagerOfTeam(selectedTeam) ? (
                   <View style={s.profileActionsRow}>
                     <TouchableOpacity style={s.profileActionBtn} onPress={() => setAddMemberModal(true)}>
-                      <Text style={s.profileActionText}>＋ Add Player</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <PlusIcon size={13} color="#111827" />
+                        <Text style={s.profileActionText}>Add Player</Text>
+                      </View>
                     </TouchableOpacity>
                     <TouchableOpacity style={s.profileActionBtn} onPress={() => setInviteModal(true)}>
-                      <Text style={s.profileActionText}>✉️ Invite Player</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <MailIcon size={13} color="#111827" />
+                        <Text style={s.profileActionText}>Invite Player</Text>
+                      </View>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[s.profileActionBtn, { backgroundColor: '#111827' }]}
@@ -863,7 +904,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                         setChallengeModal(true);
                       }}
                     >
-                      <Text style={[s.profileActionText, { color: '#FFFFFF' }]}>⚔️ Challenge</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <SwordsIcon size={13} color="#FFFFFF" />
+                        <Text style={[s.profileActionText, { color: '#FFFFFF' }]}>Challenge</Text>
+                      </View>
                     </TouchableOpacity>
                   </View>
                 ) : (
@@ -871,7 +915,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                     style={[s.profileActionBtn, { backgroundColor: '#059669', alignSelf: 'stretch', marginTop: 12 }]}
                     onPress={() => handleSendJoinRequest(selectedTeam)}
                   >
-                    <Text style={[s.profileActionText, { color: '#FFFFFF' }]}>Request to Join Squad ＋</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                      <Text style={[s.profileActionText, { color: '#FFFFFF' }]}>Request to Join Squad</Text>
+                      <PlusIcon size={13} color="#FFFFFF" />
+                    </View>
                   </TouchableOpacity>
                 )}
               </View>
@@ -972,7 +1019,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                             style={s.removeMemberBtn}
                             onPress={() => handleRemoveMember(m)}
                           >
-                            <Text style={s.removeMemberText}>✕</Text>
+                            <CloseIcon size={13} color="#111827" />
                           </TouchableOpacity>
                         </View>
                       )}
@@ -1019,7 +1066,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
               {teamProfileTab === 'invitations' && (
                 <View style={s.profileTabContent}>
                   <TouchableOpacity style={s.inviteBannerBtn} onPress={() => setInviteModal(true)}>
-                    <Text style={s.inviteBannerBtnText}>＋ Send New Player Invitation</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                      <PlusIcon size={14} color="#FFFFFF" />
+                      <Text style={s.inviteBannerBtnText}>Send New Player Invitation</Text>
+                    </View>
                   </TouchableOpacity>
 
                   {invitations.length === 0 ? (
@@ -1055,7 +1105,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                       setChallengeModal(true);
                     }}
                   >
-                    <Text style={s.inviteBannerBtnText}>⚔️ Issue Match Challenge to Opponent</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      <SwordsIcon size={14} color="#FFFFFF" />
+                      <Text style={s.inviteBannerBtnText}>Issue Match Challenge to Opponent</Text>
+                    </View>
                   </TouchableOpacity>
 
                   {challenges
@@ -1085,8 +1138,14 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                         <Text style={s.matchupRowText}>
                           {ch.challengerTeam?.teamName} vs {ch.challengedTeam?.teamName}
                         </Text>
-                        <Text style={s.detailItem}>🏟️ {ch.venueName}</Text>
-                        <Text style={s.detailItem}>📅 {new Date(ch.proposedMatchDate).toDateString()}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 }}>
+                          <StadiumIcon size={12} color="#111827" />
+                          <Text style={s.detailItem}>{ch.venueName}</Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
+                          <CalendarIcon size={12} color="#111827" />
+                          <Text style={s.detailItem}>{new Date(ch.proposedMatchDate).toDateString()}</Text>
+                        </View>
 
                         {/* Accept / Decline actions if challenge received */}
                         {ch.status === 'PENDING' && ch.challengedTeamId === selectedTeam.id && (

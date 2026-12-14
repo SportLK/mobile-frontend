@@ -14,6 +14,7 @@ import { Venue, SportType } from '../types/venue.types';
 import { venueService } from '../services/venueService';
 import { VenueCard } from '../components/VenueCard';
 import { Colors } from '../theme/colors';
+import { SearchIcon, StadiumIcon } from '../components/AppIcons';
 
 interface VenuesScreenProps {
   onSelectVenue: (venue: Venue) => void;
@@ -92,7 +93,9 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({ onSelectVenue }) => 
 
         {/* Search Bar */}
         <View style={styles.searchBar}>
-          <Text style={styles.searchIcon}>🔍</Text>
+          <View style={styles.searchIcon}>
+            <SearchIcon size={16} color="#111827" />
+          </View>
           <TextInput
             style={styles.searchInput}
             placeholder="Search venue name, city, or district..."
@@ -172,7 +175,9 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({ onSelectVenue }) => 
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyEmoji}>🏟️</Text>
+              <View style={{ marginBottom: 10 }}>
+                <StadiumIcon size={34} color="#111827" />
+              </View>
               <Text style={styles.emptyTitle}>No Venues Found</Text>
               <Text style={styles.emptySubtitle}>
                 Try adjusting your search radius or sport filter.

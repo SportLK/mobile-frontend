@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS } from '../constants/colors';
+import { ForwardIcon } from '../components/AppIcons';
 
 interface IntroScreenProps {
   onGetStarted: () => void;
@@ -99,7 +100,10 @@ export default function IntroScreen({ onGetStarted, onSignIn }: IntroScreenProps
                     pressed && s.getStartedBtnPressed,
                   ]}
                 >
-                  <Text style={s.getStartedText}>Get Started →</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                    <Text style={s.getStartedText}>Get Started</Text>
+                    <ForwardIcon size={17} color="#111827" />
+                  </View>
                 </Pressable>
 
                 <Pressable

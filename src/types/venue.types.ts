@@ -1,4 +1,10 @@
-export type SportType = 'CRICKET' | 'FUTSAL' | 'BADMINTON' | 'BASKETBALL';
+export type SportType =
+  | 'CRICKET'
+  | 'FOOTBALL'
+  | 'FUTSAL'
+  | 'BADMINTON'
+  | 'BASKETBALL'
+  | 'VOLLEYBALL';
 
 export interface VenueFacility {
   id: string;

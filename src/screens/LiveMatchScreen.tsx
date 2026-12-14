@@ -12,6 +12,15 @@ import { Colors } from '../theme/colors';
 import { Match, TimelineEvent } from '../types/match.types';
 import { socketService } from '../services/socketService';
 import { matchService } from '../services/matchService';
+import {
+  ChevronLeftIcon,
+  CircleDotIcon,
+  ScoreboardIcon,
+  SportIcon,
+  StarIcon,
+  TargetIcon,
+  ZapIcon,
+} from '../components/AppIcons';
 
 interface LiveMatchScreenProps {
   matchId?: string;
@@ -151,7 +160,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
         <View style={styles.header}>
           {onBack ? (
             <TouchableOpacity style={styles.backButton} onPress={onBack}>
-              <Text style={styles.backButtonText}>‹</Text>
+              <ChevronLeftIcon size={20} color="#111827" />
             </TouchableOpacity>
           ) : (
             <View style={styles.backPlaceholder} />
@@ -163,7 +172,9 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
         </View>
 
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-          <Text style={{ fontSize: 44, marginBottom: 12 }}>🏏</Text>
+          <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+            <ScoreboardIcon size={32} color="#111827" />
+          </View>
           <Text style={{ fontSize: 18, fontWeight: '800', color: Colors.textPrimary, marginBottom: 8, textAlign: 'center' }}>
             No Live Match In Progress
           </Text>
@@ -194,7 +205,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
       <View style={styles.header}>
         {onBack ? (
           <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <Text style={styles.backButtonText}>‹</Text>
+            <ChevronLeftIcon size={20} color="#111827" />
           </TouchableOpacity>
         ) : (
           <View style={styles.backPlaceholder} />
@@ -220,9 +231,10 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
         {/* HERO SCOREBOARD BANNER (Dark Slate Theme from Figma) */}
         <View style={styles.scoreboardBanner}>
           <View style={styles.scoreboardTopRow}>
-            <View style={styles.sportTag}>
+            <View style={[styles.sportTag, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}>
+              <SportIcon sport={match.sportType} size={13} color="#FFFFFF" />
               <Text style={styles.sportTagText}>
-                {match.sportType === 'CRICKET' ? '🏏 CRICKET' : '⚽ FUTSAL'} • {match.score?.detailedScorecardJson?.currentInningsOrHalf || match.matchStatus || 'LIVE'}
+                {match.sportType} • {match.score?.detailedScorecardJson?.currentInningsOrHalf || match.matchStatus || 'LIVE'}
               </Text>
             </View>
             <Text style={styles.clockOrOversText}>
@@ -320,9 +332,10 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
                 <Text style={styles.sectionHeader}>ON CREASE</Text>
                 {match.score.detailedScorecardJson.batsmen.map((b, idx) => (
                   <View key={idx} style={styles.playerRow}>
-                    <Text style={styles.playerName}>
-                      {b.name} {b.isStriker ? '★' : ''}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <Text style={styles.playerName}>{b.name}</Text>
+                      {b.isStriker && <StarIcon size={12} color="#111827" filled />}
+                    </View>
                     <Text style={styles.playerFigures}>
                       {b.runsOrPoints} {b.ballsOrShots ? `(${b.ballsOrShots}b)` : ''} • SR {b.strikeRate || '140'}
                     </Text>
@@ -330,9 +343,12 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
                 ))}
                 {match.score.detailedScorecardJson.bowler && (
                   <View style={[styles.playerRow, styles.bowlerRow]}>
-                    <Text style={styles.playerName}>
-                      🎳 {match.score.detailedScorecardJson.bowler.name}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <TargetIcon size={14} color="#111827" />
+                      <Text style={styles.playerName}>
+                        {match.score.detailedScorecardJson.bowler.name}
+                      </Text>
+                    </View>
                     <Text style={styles.playerFigures}>
                       {match.score.detailedScorecardJson.bowler.wickets}/{match.score.detailedScorecardJson.bowler.runs} ({match.score.detailedScorecardJson.bowler.overs} ov)
                     </Text>
@@ -455,9 +471,16 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
               <View style={styles.infoDivider} />
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Live Streaming</Text>
-                <Text style={[styles.infoValue, { color: Colors.primaryDark, fontWeight: '700' }]}>
-                  {isLiveConnected ? '⚡ SportLK Live Gateway Active' : 'Connecting to Live Gateway...'}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  {isLiveConnected ? (
+                    <ZapIcon size={13} color={Colors.primaryDark} />
+                  ) : (
+                    <CircleDotIcon size={12} color={Colors.primaryDark} />
+                  )}
+                  <Text style={[styles.infoValue, { color: Colors.primaryDark, fontWeight: '700' }]}>
+                    {isLiveConnected ? 'SportLK Live Gateway Active' : 'Connecting to Live Gateway...'}
+                  </Text>
+                </View>
               </View>
             </View>
           </View>

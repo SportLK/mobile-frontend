@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/colors';
+import { ChevronLeftIcon, ForwardIcon } from '../components/AppIcons';
 
 const LOGO_IMAGE = require('../../assets/logo.jpeg');
 
@@ -88,19 +89,17 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
             {onBack ? (
               <Pressable
                 onPress={onBack}
-                style={({ pressed }) => [s.backBtn, pressed && s.btnPressed]}
+                style={({ pressed }) => [s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 3 }, pressed && s.btnPressed]}
                 hitSlop={12}
               >
-                <Text style={s.backBtnText}>‹ Back</Text>
+                <ChevronLeftIcon size={16} color="#111827" />
+                <Text style={s.backBtnText}>Back</Text>
               </Pressable>
             ) : (
               <View style={s.backPlaceholder} />
             )}
 
-            <View style={s.networkPill}>
-              <View style={s.networkDot} />
-              <Text style={s.networkText}>SPORTLK OFFICIAL</Text>
-            </View>
+
           </View>
 
           {/* Compact Brand Header with Official Logo */}
@@ -215,9 +214,12 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
                   </Text>
                 </View>
               ) : (
-                <Text style={s.submitText}>
-                  {isRegister ? 'Create Account →' : 'Sign In →'}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={s.submitText}>
+                    {isRegister ? 'Create Account' : 'Sign In'}
+                  </Text>
+                  <ForwardIcon size={15} color="#FFFFFF" />
+                </View>
               )}
             </Pressable>
           </View>

@@ -11,6 +11,16 @@ import {
 } from 'react-native';
 import { Venue } from '../types/venue.types';
 import { Colors } from '../theme/colors';
+import {
+  BackIcon,
+  CheckCircleIcon,
+  CrossCircleIcon,
+  LocationPinIcon,
+  MapViewIcon,
+  ParkingIcon,
+  PhoneIcon,
+  TrophyIcon,
+} from '../components/AppIcons';
 
 interface VenueDetailsScreenProps {
   venue: Venue;
@@ -43,13 +53,13 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
       {/* Top Floating Back Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.8}>
-          <Text style={styles.backIcon}>←</Text>
+          <BackIcon size={18} color="#111827" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle} numberOfLines={1}>
           {venue.venueName}
         </Text>
         <TouchableOpacity style={styles.shareButton} onPress={handleDirections}>
-          <Text style={styles.shareIcon}>🗺️</Text>
+          <MapViewIcon size={18} color="#111827" />
         </TouchableOpacity>
       </View>
 
@@ -66,9 +76,12 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
           <View style={styles.titleSection}>
             <View style={styles.titleCol}>
               <Text style={styles.venueName}>{venue.venueName}</Text>
-              <Text style={styles.locationSubtitle}>
-                📍 {venue.addressLine}, {venue.city}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                <LocationPinIcon size={13} color="#111827" />
+                <Text style={styles.locationSubtitle}>
+                  {venue.addressLine}, {venue.city}
+                </Text>
+              </View>
             </View>
 
             {venue.hourlyBaseRate > 0 && (
@@ -84,9 +97,12 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
           {/* Distance Indicator Pill */}
           {venue.distanceKm !== undefined && (
             <View style={styles.distanceBadge}>
-              <Text style={styles.distanceText}>
-                🚗 Approx. {venue.distanceKm} km from your current location
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <ParkingIcon size={14} color="#111827" />
+                <Text style={styles.distanceText}>
+                  Approx. {venue.distanceKm} km from your current location
+                </Text>
+              </View>
             </View>
           )}
 
@@ -98,7 +114,10 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
                 onPress={handleCall}
                 activeOpacity={0.85}
               >
-                <Text style={styles.callBtnText}>📞 Call Venue</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <PhoneIcon size={15} color="#111827" />
+                  <Text style={styles.callBtnText}>Call Venue</Text>
+                </View>
               </TouchableOpacity>
             )}
 
@@ -107,7 +126,10 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
               onPress={handleDirections}
               activeOpacity={0.85}
             >
-              <Text style={styles.dirBtnText}>🗺️ Get Directions</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <MapViewIcon size={15} color="#FFFFFF" />
+                <Text style={styles.dirBtnText}>Get Directions</Text>
+              </View>
             </TouchableOpacity>
           </View>
 
@@ -125,15 +147,24 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
                     </Text>
 
                     <View style={styles.amenityPills}>
-                      <Text style={styles.amenityPill}>
-                        {fac.hasFloodlights ? '✅ Floodlights' : '❌ No lights'}
-                      </Text>
-                      <Text style={styles.amenityPill}>
-                        {fac.hasParking ? '✅ Parking' : '❌ No parking'}
-                      </Text>
-                      <Text style={styles.amenityPill}>
-                        {fac.hasChangingRooms ? '✅ Changing rooms' : '❌ No changing rooms'}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        {fac.hasFloodlights ? <CheckCircleIcon size={13} color="#111827" /> : <CrossCircleIcon size={13} color="#6B7280" />}
+                        <Text style={styles.amenityPill}>
+                          {fac.hasFloodlights ? 'Floodlights' : 'No lights'}
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        {fac.hasParking ? <CheckCircleIcon size={13} color="#111827" /> : <CrossCircleIcon size={13} color="#6B7280" />}
+                        <Text style={styles.amenityPill}>
+                          {fac.hasParking ? 'Parking' : 'No parking'}
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        {fac.hasChangingRooms ? <CheckCircleIcon size={13} color="#111827" /> : <CrossCircleIcon size={13} color="#6B7280" />}
+                        <Text style={styles.amenityPill}>
+                          {fac.hasChangingRooms ? 'Changing rooms' : 'No changing rooms'}
+                        </Text>
+                      </View>
                     </View>
                   </View>
                 ))
@@ -147,7 +178,9 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
 
           {/* Tournament Organizer Notice (From Figma & SRS) */}
           <View style={styles.organizerNotice}>
-            <Text style={styles.noticeIcon}>🏆</Text>
+            <View style={{ marginRight: 10 }}>
+              <TrophyIcon size={22} color="#111827" />
+            </View>
             <View style={styles.noticeBody}>
               <Text style={styles.noticeTitle}>Tournament Selection</Text>
               <Text style={styles.noticeDescription}>

@@ -42,9 +42,38 @@ import {
   HomeIcon,
   CommunityIcon,
   TournamentsIcon,
-  VenuesIcon,
+  MatchesIcon,
   ProfileIcon,
 } from '../components/NavIcons';
+import {
+  BellIcon,
+  ChartIcon,
+  ChatIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CircleDotIcon,
+  CloseIcon,
+  CommentIcon,
+  CricketIcon,
+  ExternalArrowIcon,
+  FlagIcon,
+  HeartIcon,
+  InfoIcon,
+  LocationPinIcon,
+  LockIcon,
+  MoreDotsIcon,
+  PlusIcon,
+  SearchIcon,
+  ShareIcon,
+  SparkleIcon,
+  SportIcon,
+  SunIcon,
+  TicketIcon,
+  TrophyIcon,
+  UserIcon,
+  UsersIcon,
+} from '../components/AppIcons';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 function getInitials(name?: string | null, fallback = 'PL'): string {
@@ -61,7 +90,7 @@ function bubbleStyle(color: string) {
   return s.bubble_sand;
 }
 
-export type MainTab = 'Home' | 'Community' | 'Tournaments' | 'Venues' | 'Profile';
+export type MainTab = 'Home' | 'Community' | 'Tournaments' | 'Matches' | 'Profile';
 
 // ── Main App Shell ───────────────────────────────────────────────────────────
 export default function MainApp() {
@@ -71,6 +100,7 @@ export default function MainApp() {
   } = useAuth();
 
   const [tab, setTab] = useState<MainTab>('Home');
+  const [sportsHubTab, setSportsHubTab] = useState<'matches' | 'live' | 'stats'>('matches');
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, FeedComment[]>>({});
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -112,7 +142,6 @@ export default function MainApp() {
   const firstName = (userName || 'Player').split(' ')[0] || 'Player';
   const unreadCount = notifications.filter((n) => n.unread).length;
   const joinedCount = useMemo(() => communities.filter((c) => c.joined).length, [communities]);
-  const currentWorkspaceLabel = workspaces.find((w) => w.key === workspace)?.label ?? 'Player';
 
   // Real-time formatted date string
   const currentDateFormatted = useMemo(() => {
@@ -174,7 +203,7 @@ export default function MainApp() {
         sport: item.sport,
         location: item.location ?? 'Sri Lanka',
         members: item.memberCount >= 1000 ? `${(item.memberCount / 1000).toFixed(1)}k` : String(item.memberCount),
-        initials: item.sport === 'Cricket' ? '🏏' : item.sport === 'Badminton' ? '🏸' : item.sport === 'Football' ? '⚽' : '●',
+        initials: getInitials(item.name, 'CL'),
         joined: item.isMember,
         color: item.sport === 'Cricket' ? 'sand' : item.sport === 'Football' ? 'purple' : 'blue',
       }))))
@@ -381,27 +410,9 @@ export default function MainApp() {
               </View>
             </View>
           <View style={s.headerActions}>
-            <Pressable
-              style={s.activeWorkspace}
-              onPress={() => {
-                if (workspace === 'organizer') setOrganizerWorkspaceOpen(true);
-                else if (workspace === 'team_manager') setTeamsModalOpen(true);
-                else setTab('Profile');
-              }}
-            >
-              <Text style={s.activeWorkspaceText}>{currentWorkspaceLabel}</Text>
-              <Text style={s.activeWorkspaceChevron}>▾</Text>
-            </Pressable>
-
             <Pressable style={s.headerIcon} onPress={() => setAlertsModalOpen(true)}>
-              <Text style={s.headerIconText}>🔔</Text>
+              <BellIcon size={19} color="#111827" />
               {unreadCount > 0 && <View style={s.noticeDot} />}
-            </Pressable>
-
-            <Pressable style={s.headerAvatar} onPress={() => setTab('Profile')}>
-              <Text style={s.headerAvatarText}>
-                {getInitials(userName, 'PL')}
-              </Text>
             </Pressable>
           </View>
         </View>
@@ -416,7 +427,10 @@ export default function MainApp() {
             communities={communities}
             joinedCount={joinedCount}
             onCompose={() => setComposerOpen(true)}
-            onNavigateTab={(targetTab) => setTab(targetTab)}
+            onNavigateTab={(targetTab, subTab) => {
+              if (subTab) setSportsHubTab(subTab);
+              setTab(targetTab);
+            }}
             onOpenTeams={() => setTeamsModalOpen(true)}
             onLike={toggleLike}
             onReport={setReportingPost}
@@ -459,7 +473,7 @@ export default function MainApp() {
           />
         )}
 
-        {tab === 'Venues' && <SportsHubScreen initialTab="venues" />}
+        {tab === 'Matches' && <SportsHubScreen initialTab={sportsHubTab} />}
 
         {tab === 'Profile' && (
           <Profile
@@ -505,9 +519,15 @@ export default function MainApp() {
             <Text style={[s.tabLabel, tab === 'Tournaments' && s.tabLabelActive]}>Tournaments</Text>
           </Pressable>
 
-          <Pressable style={s.tabButton} onPress={() => setTab('Venues')}>
-            <VenuesIcon color={tab === 'Venues' ? '#111827' : '#9CA3AF'} size={24} />
-            <Text style={[s.tabLabel, tab === 'Venues' && s.tabLabelActive]}>Venues</Text>
+          <Pressable
+            style={s.tabButton}
+            onPress={() => {
+              setSportsHubTab('matches');
+              setTab('Matches');
+            }}
+          >
+            <MatchesIcon color={tab === 'Matches' ? '#111827' : '#9CA3AF'} size={24} />
+            <Text style={[s.tabLabel, tab === 'Matches' && s.tabLabelActive]}>Matches</Text>
           </Pressable>
 
           <Pressable style={s.tabButton} onPress={() => setTab('Profile')}>
@@ -660,8 +680,9 @@ export default function MainApp() {
         <SafeAreaView style={{ flex: 1, backgroundColor: '#FBFAF8' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#E5E7EB', backgroundColor: '#FFFFFF' }}>
             <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827' }}>Notifications</Text>
-            <TouchableOpacity onPress={() => setAlertsModalOpen(false)} style={{ padding: 6 }}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: '#6B7280' }}>✕ Close</Text>
+            <TouchableOpacity onPress={() => setAlertsModalOpen(false)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, padding: 6 }}>
+              <CloseIcon size={16} color="#111827" />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: '#111827' }}>Close</Text>
             </TouchableOpacity>
           </View>
           <Alerts
@@ -704,7 +725,7 @@ function HomeFeed({
   communities: Community[];
   joinedCount: number;
   onCompose: () => void;
-  onNavigateTab: (tab: MainTab) => void;
+  onNavigateTab: (tab: MainTab, sportsHubSubTab?: 'matches' | 'live' | 'stats') => void;
   onOpenTeams: () => void;
   onLike: (id: string) => void;
   onReport: (post: FeedPost) => void;
@@ -720,7 +741,10 @@ function HomeFeed({
       <View style={s.greetingRow}>
         <View>
           <Text style={s.kicker}>{currentDate.toUpperCase()}</Text>
-          <Text style={s.greeting}>Good day, {firstName} <Text style={s.wave}>☀️</Text></Text>
+          <View style={s.greetingLine}>
+            <Text style={s.greeting}>Good day, {firstName}</Text>
+            <SunIcon size={18} color="#111827" />
+          </View>
           <Text style={s.subGreeting}>Ready to get moving today?</Text>
         </View>
         <View style={s.dayChip}><Text style={s.dayChipText}>LK · 32°</Text></View>
@@ -734,7 +758,10 @@ function HomeFeed({
           <Text style={s.heroTitle}>Your game.{"\n"}Your people.</Text>
           <Text style={s.heroDescription}>Find your team, share your wins, and play more grassroots sports.</Text>
           <Pressable style={s.heroButton} onPress={onCompose}>
-            <Text style={s.heroButtonText}>Share an update <Text style={s.heroArrow}>↗</Text></Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={s.heroButtonText}>Share an update</Text>
+              <ExternalArrowIcon size={13} color="#111827" />
+            </View>
           </Pressable>
         </View>
         <View style={s.heroBall}><Text style={s.heroBallText}>S</Text><View style={s.heroBallArc} /></View>
@@ -748,9 +775,9 @@ function HomeFeed({
       {/* Unified 4-Module Quick Cards */}
       <View style={s.hubCardsRow}>
         {/* Member 4: Live & Matches */}
-        <TouchableOpacity style={s.hubCard} onPress={() => onNavigateTab('Venues')}>
+        <TouchableOpacity style={s.hubCard} onPress={() => onNavigateTab('Matches', 'live')}>
           <View style={s.hubCardIconRow}>
-            <Text style={s.hubCardIcon}>🏏</Text>
+            <View style={s.hubIconWrap}><CricketIcon size={20} color="#111827" /></View>
             <View style={s.liveChip}><Text style={s.liveChipText}>LIVE</Text></View>
           </View>
           <Text style={s.hubCardTitle}>Matches & Scores</Text>
@@ -761,7 +788,7 @@ function HomeFeed({
         {/* Member 3: Tournaments */}
         <TouchableOpacity style={s.hubCard} onPress={() => onNavigateTab('Tournaments')}>
           <View style={s.hubCardIconRow}>
-            <Text style={s.hubCardIcon}>🏆</Text>
+            <View style={s.hubIconWrap}><TrophyIcon size={20} color="#111827" /></View>
             <View style={s.openChip}><Text style={s.openChipText}>OPEN</Text></View>
           </View>
           <Text style={s.hubCardTitle}>Tournaments</Text>
@@ -774,7 +801,7 @@ function HomeFeed({
         {/* Member 2: Teams & Squads */}
         <TouchableOpacity style={s.hubCard} onPress={onOpenTeams}>
           <View style={s.hubCardIconRow}>
-            <Text style={s.hubCardIcon}>👥</Text>
+            <View style={s.hubIconWrap}><UsersIcon size={20} color="#111827" /></View>
             <View style={[s.openChip, { backgroundColor: '#FEF3C7' }]}><Text style={[s.openChipText, { color: '#92400E' }]}>SQUAD</Text></View>
           </View>
           <Text style={s.hubCardTitle}>My Teams & Roster</Text>
@@ -782,15 +809,15 @@ function HomeFeed({
           <Text style={s.hubCardLink}>Open Team Manager →</Text>
         </TouchableOpacity>
 
-        {/* Member 4: Venues & Grounds */}
-        <TouchableOpacity style={s.hubCard} onPress={() => onNavigateTab('Venues')}>
+        {/* Member 4: Statistics & Standings */}
+        <TouchableOpacity style={s.hubCard} onPress={() => onNavigateTab('Matches', 'stats')}>
           <View style={s.hubCardIconRow}>
-            <Text style={s.hubCardIcon}>📍</Text>
-            <View style={[s.openChip, { backgroundColor: '#E0E7FF' }]}><Text style={[s.openChipText, { color: '#3730A3' }]}>GROUNDS</Text></View>
+            <View style={s.hubIconWrap}><ChartIcon size={20} color="#111827" /></View>
+            <View style={[s.openChip, { backgroundColor: '#E0E7FF' }]}><Text style={[s.openChipText, { color: '#3730A3' }]}>STATS</Text></View>
           </View>
-          <Text style={s.hubCardTitle}>Nearby Venues</Text>
-          <Text style={s.hubCardSub}>Find sports facilities & book training grounds</Text>
-          <Text style={s.hubCardLink}>Find Grounds →</Text>
+          <Text style={s.hubCardTitle}>Stats & Standings</Text>
+          <Text style={s.hubCardSub}>Explore live match results & player leaderboards</Text>
+          <Text style={s.hubCardLink}>View Statistics →</Text>
         </TouchableOpacity>
       </View>
 
@@ -814,14 +841,14 @@ function HomeFeed({
           communities.filter((c) => c.joined).map((c) => (
             <View style={s.communityBubbleWrap} key={c.id}>
               <View style={[s.communityBubble, bubbleStyle(c.color)]}>
-                <Text style={s.communityEmoji}>{c.initials}</Text>
+                <SportIcon sport={c.sport} size={20} color="#111827" />
               </View>
               <Text style={s.communityBubbleName} numberOfLines={1}>{(c.name || '').split(' ')[0]}</Text>
             </View>
           ))
         )}
         <Pressable style={s.communityBubbleWrap} onPress={() => onNavigateTab('Community')}>
-          <View style={s.addCommunityBubble}><Text style={s.addCommunityPlus}>＋</Text></View>
+          <View style={s.addCommunityBubble}><PlusIcon size={18} color="#111827" /></View>
           <Text style={s.communityBubbleName}>Discover</Text>
         </Pressable>
       </ScrollView>
@@ -834,18 +861,18 @@ function HomeFeed({
         </View>
         <View style={s.feedSort}>
           <Text style={s.feedSortText}>For you</Text>
-          <Text style={s.feedSortChevron}>▾</Text>
+          <ChevronDownIcon size={13} color="#111827" />
         </View>
       </View>
       <Pressable style={s.quickCompose} onPress={onCompose}>
         <View style={s.quickAvatar}><Text style={s.quickAvatarText}>{(firstName || 'P').slice(0, 1)}</Text></View>
         <Text style={s.quickPlaceholder}>What's happening in your game?</Text>
-        <View style={s.quickPlus}><Text style={s.quickPlusText}>＋</Text></View>
+        <View style={s.quickPlus}><PlusIcon size={14} color="#111827" /></View>
       </Pressable>
 
       {posts.length === 0 ? (
         <View style={s.emptyFeedCard}>
-          <Text style={s.emptyFeedIcon}>💬</Text>
+          <View style={s.emptyFeedIconWrap}><ChatIcon size={26} color="#111827" /></View>
           <Text style={s.emptyFeedTitle}>No community posts yet</Text>
           <Text style={s.emptyFeedSub}>
             Be the first athlete to share a training update, score, or match report!
@@ -872,7 +899,7 @@ function HomeFeed({
         ))
       )}
       <View style={s.feedEnd}>
-        <Text style={s.feedEndStar}>✦</Text>
+        <SparkleIcon size={16} color="#111827" />
         <Text style={s.feedEndText}>You're all caught up</Text>
         <Text style={s.feedEndSub}>Go make a little more sport happen.</Text>
       </View>
@@ -924,17 +951,23 @@ function CommunityScreen({
           style={[s.communitySubTab, subTab === 'feed' && s.communitySubTabActive]}
           onPress={() => setSubTab('feed')}
         >
-          <Text style={[s.communitySubTabText, subTab === 'feed' && s.communitySubTabTextActive]}>
-            💬 Community Feed
-          </Text>
+          <View style={s.communitySubTabInner}>
+            <ChatIcon size={14} color={subTab === 'feed' ? '#111827' : '#6B7280'} />
+            <Text style={[s.communitySubTabText, subTab === 'feed' && s.communitySubTabTextActive]}>
+              Community Feed
+            </Text>
+          </View>
         </TouchableOpacity>
         <TouchableOpacity
           style={[s.communitySubTab, subTab === 'discover' && s.communitySubTabActive]}
           onPress={() => setSubTab('discover')}
         >
-          <Text style={[s.communitySubTabText, subTab === 'discover' && s.communitySubTabTextActive]}>
-            🔍 Discover Communities
-          </Text>
+          <View style={s.communitySubTabInner}>
+            <SearchIcon size={14} color={subTab === 'discover' ? '#111827' : '#6B7280'} />
+            <Text style={[s.communitySubTabText, subTab === 'discover' && s.communitySubTabTextActive]}>
+              Discover Communities
+            </Text>
+          </View>
         </TouchableOpacity>
       </View>
 
@@ -943,12 +976,12 @@ function CommunityScreen({
           <Pressable style={s.quickCompose} onPress={onCompose}>
             <View style={s.quickAvatar}><Text style={s.quickAvatarText}>{(firstName || 'P').slice(0, 1)}</Text></View>
             <Text style={s.quickPlaceholder}>Share your scores, training, or thoughts...</Text>
-            <View style={s.quickPlus}><Text style={s.quickPlusText}>＋</Text></View>
+            <View style={s.quickPlus}><PlusIcon size={14} color="#111827" /></View>
           </Pressable>
 
           {posts.length === 0 ? (
             <View style={s.emptyFeedCard}>
-              <Text style={s.emptyFeedIcon}>💬</Text>
+              <View style={s.emptyFeedIconWrap}><ChatIcon size={26} color="#111827" /></View>
               <Text style={s.emptyFeedTitle}>No community posts yet</Text>
               <Text style={s.emptyFeedSub}>
                 Be the first athlete to share a training update, score, or match report!
@@ -1021,7 +1054,7 @@ function PostCard({
           <Text style={s.postCommunity}>{post.community} <Text style={s.postMetaDot}>·</Text> {post.ago}</Text>
         </View>
         <Pressable style={s.postMore} onPress={() => setMenuOpen(!menuOpen)}>
-          <Text style={s.moreGlyph}>···</Text>
+          <MoreDotsIcon size={17} color="#111827" />
         </Pressable>
       </View>
       {menuOpen && (
@@ -1030,12 +1063,15 @@ function PostCard({
             <Text style={s.postMenuText}>Delete my post</Text>
           </Pressable>}
           <Pressable style={s.postMenuItem} onPress={() => { setMenuOpen(false); onReport(); }}>
-            <Text style={s.postMenuText}>⚐  Report post</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <FlagIcon size={13} color="#111827" />
+              <Text style={s.postMenuText}>Report post</Text>
+            </View>
           </Pressable>
         </View>
       )}
       <View style={s.postSportRow}>
-        <View style={s.sportTag}><Text style={s.sportTagDot}>● </Text><Text style={s.sportTagText}>{post.sport}</Text></View>
+        <View style={s.sportTag}><CircleDotIcon size={10} color="#111827" /><Text style={s.sportTagText}>{post.sport}</Text></View>
         <View style={s.postPublic}><Text style={s.postPublicText}>Community</Text></View>
       </View>
       {post.headline ? <Text style={s.postHeadline}>{post.headline}</Text> : null}
@@ -1043,14 +1079,14 @@ function PostCard({
       <View style={s.postCounts}><Text>{post.likes} appreciations</Text><Text>{post.comments} comments</Text></View>
       <View style={s.postActions}>
         <Pressable style={s.postAction} onPress={onLike}>
-          <Text style={[s.postActionIcon, post.liked && s.likedIcon]}>{post.liked ? '♥' : '♡'}</Text>
+          <HeartIcon size={15} color="#111827" filled={post.liked} />
           <Text style={[s.postActionText, post.liked && s.likedText]}>{post.liked ? 'Appreciated' : 'Appreciate'}</Text>
         </Pressable>
         <Pressable style={s.postAction} onPress={onComment}>
-          <Text style={s.postActionIcon}>💬</Text><Text style={s.postActionText}>Comment</Text>
+          <CommentIcon size={15} color="#111827" /><Text style={s.postActionText}>Comment</Text>
         </Pressable>
         <Pressable style={s.postAction} onPress={() => Alert.alert('Share', 'Post link copied to clipboard.')}>
-          <Text style={s.postActionIcon}>↗</Text><Text style={s.postActionText}>Share</Text>
+          <ShareIcon size={15} color="#111827" /><Text style={s.postActionText}>Share</Text>
         </Pressable>
       </View>
       {commenting && comments.map((c, ci) => (
@@ -1140,14 +1176,14 @@ function Discover({
       </View>
       {visible.length === 0 ? (
         <View style={s.emptyFeedCard}>
-          <Text style={s.emptyFeedIcon}>🔍</Text>
+          <View style={s.emptyFeedIconWrap}><SearchIcon size={26} color="#111827" /></View>
           <Text style={s.emptyFeedTitle}>No communities found</Text>
           <Text style={s.emptyFeedSub}>No sports clubs match this category yet.</Text>
         </View>
       ) : (
         visible.map((c) => (
           <View style={s.discoverCard} key={c.id}>
-            <View style={[s.discoverIcon, bubbleStyle(c.color)]}><Text style={s.discoverEmoji}>{c.initials}</Text></View>
+            <View style={[s.discoverIcon, bubbleStyle(c.color)]}><SportIcon sport={c.sport} size={20} color="#111827" /></View>
             <View style={s.discoverInfo}>
               <Text style={s.discoverName}>{c.name}</Text>
               <Text style={s.discoverMeta}>{c.sport} <Text style={s.postMetaDot}>·</Text> {c.location}</Text>
@@ -1184,7 +1220,7 @@ function Alerts({
       </View>
       {notifications.length === 0 ? (
         <View style={s.emptyFeedCard}>
-          <Text style={s.emptyFeedIcon}>🔔</Text>
+          <View style={s.emptyFeedIconWrap}><BellIcon size={26} color="#111827" /></View>
           <Text style={s.emptyFeedTitle}>All caught up</Text>
           <Text style={s.emptyFeedSub}>You have no notifications or match alerts at this time.</Text>
         </View>
@@ -1199,7 +1235,13 @@ function Alerts({
             }}
           >
             <View style={[s.notificationIcon, index === 0 ? s.notifWelcome : index === 1 ? s.notifLike : s.notifCommunity]}>
-              <Text>{index === 0 ? '✦' : index === 1 ? '♥' : '●'}</Text>
+              {index === 0 ? (
+                <SparkleIcon size={16} color="#111827" />
+              ) : index === 1 ? (
+                <HeartIcon size={15} color="#111827" filled />
+              ) : (
+                <BellIcon size={15} color="#111827" />
+              )}
             </View>
             <View style={s.notificationCopy}>
               <Text style={s.notificationTitle}>{n.title}</Text>
@@ -1261,12 +1303,12 @@ function Profile({
         <View style={s.profileTop}>
           <View style={s.profileAvatar}>
             <Text style={s.profileAvatarText}>{getInitials(name, 'PL')}</Text>
-            <View style={s.profileVerified}><Text style={s.profileVerifiedText}>✓</Text></View>
+            <View style={s.profileVerified}><CheckIcon size={9} color="#FFFFFF" strokeWidth={2.5} /></View>
           </View>
           <View style={s.profileIdentity}>
             <Text style={s.profileName}>{name || 'Player'}</Text>
             <Text style={s.profileEmail}>{email || ''}</Text>
-            <View style={s.profileLocation}><Text style={s.profileLocationIcon}>📍</Text><Text style={s.profileLocationText}>{city ? ` ${city}, Sri Lanka` : ' Add your location'}</Text></View>
+            <View style={s.profileLocation}><LocationPinIcon size={12} color="#111827" /><Text style={s.profileLocationText}>{city ? ` ${city}, Sri Lanka` : ' Add your location'}</Text></View>
           </View>
           <Pressable style={s.editProfile} onPress={onEdit}><Text style={s.editProfileText}>Edit</Text></Pressable>
         </View>
@@ -1298,13 +1340,19 @@ function Profile({
         <View><Text style={s.sectionTitle}>Your sports</Text><Text style={s.sectionSub}>Pick the games you want to follow and play</Text></View>
       </View>
       <View style={s.interestCard}>
-        {sports.map((sport) => (
-          <Pressable key={sport} onPress={() => onToggleInterest(sport)} style={[s.interestChip, interests.includes(sport) && s.interestChipSelected]}>
-            <Text style={[s.interestChipText, interests.includes(sport) && s.interestChipTextSelected]}>
-              {interests.includes(sport) ? '✓ ' : '+ '}{sport}
-            </Text>
-          </Pressable>
-        ))}
+        {sports.map((sport) => {
+          const selected = interests.includes(sport);
+          return (
+            <Pressable key={sport} onPress={() => onToggleInterest(sport)} style={[s.interestChip, selected && s.interestChipSelected]}>
+              <View style={s.interestChipInner}>
+                {selected ? <CheckIcon size={12} color="#111827" /> : <PlusIcon size={12} color="#111827" />}
+                <Text style={[s.interestChipText, selected && s.interestChipTextSelected]}>
+                  {sport}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
 
       {/* Workspaces Switcher */}
@@ -1333,7 +1381,13 @@ function Profile({
               style={[s.workspaceRow, index < workspaces.length - 1 && s.workspaceRowBorder]}
             >
               <View style={[s.workspaceRoleIcon, isSelected && s.workspaceRoleIconSelected]}>
-                <Text style={s.workspaceRoleGlyph}>{item.key === 'player' ? '👤' : item.key === 'team_manager' ? '👥' : '🏆'}</Text>
+                {item.key === 'player' ? (
+                  <UserIcon size={16} color="#111827" />
+                ) : item.key === 'team_manager' ? (
+                  <UsersIcon size={16} color="#111827" />
+                ) : (
+                  <TrophyIcon size={16} color="#111827" />
+                )}
               </View>
               <View style={s.workspaceRowCopy}>
                 <Text style={[s.workspaceRowTitle, !hasRole && s.workspaceDisabled]}>{item.label}</Text>
@@ -1341,34 +1395,36 @@ function Profile({
               </View>
               {hasRole ? (
                 <View style={[s.radio, isSelected && s.radioSelected]}>{isSelected && <View style={s.radioDot} />}</View>
+              ) : application?.status === 'Pending' ? (
+                <Text style={s.pendingText}>PENDING</Text>
               ) : (
-                <Text style={application?.status === 'Pending' ? s.pendingText : s.workspaceLock}>{application?.status === 'Pending' ? 'PENDING' : '🔒'}</Text>
+                <View style={s.workspaceLock}><LockIcon size={14} color="#111827" /></View>
               )}
             </Pressable>
           );
         })}
         <Pressable style={s.applyRoleButton} onPress={onOpenOrganizerApp}>
-          <View style={[s.applyPlus, { backgroundColor: '#D1FAE5' }]}><Text>🎫</Text></View>
+          <View style={[s.applyPlus, { backgroundColor: '#D1FAE5' }]}><TicketIcon size={15} color="#111827" /></View>
           <View style={s.applyRoleCopy}>
             <Text style={s.applyRoleTitle}>Tournament Organizer Accreditation</Text>
             <Text style={s.applyRoleSub}>{roles.includes('organizer') ? 'Verified Organizer · View status & workspace' : 'Apply to host and sanction tournaments'}</Text>
           </View>
-          <Text style={s.applyChevron}>→</Text>
+          <ChevronRightIcon size={16} color="#111827" />
         </Pressable>
         <Pressable style={s.applyRoleButton} onPress={onApply}>
-          <View style={s.applyPlus}><Text>＋</Text></View>
+          <View style={s.applyPlus}><PlusIcon size={15} color="#111827" /></View>
           <View style={s.applyRoleCopy}>
             <Text style={s.applyRoleTitle}>{applications.some((a) => a.status === 'Pending') ? 'Apply for another role' : 'Grow into a new role'}</Text>
             <Text style={s.applyRoleSub}>Team manager or tournament organizer</Text>
           </View>
-          <Text style={s.applyChevron}>→</Text>
+          <ChevronRightIcon size={16} color="#111827" />
         </Pressable>
       </View>
 
       <TouchableOpacity style={s.settingsCard} onPress={onOpenAlerts}>
-        <View style={s.settingsIcon}><Text>🔔</Text></View>
+        <View style={s.settingsIcon}><BellIcon size={15} color="#111827" /></View>
         <View style={s.settingsCopy}><Text style={s.settingsTitle}>Notifications & Alerts</Text><Text style={s.settingsSubtitle}>View your match updates and alerts</Text></View>
-        <Text style={s.settingsArrow}>→</Text>
+        <ChevronRightIcon size={16} color="#111827" />
       </TouchableOpacity>
 
       <Pressable style={s.signOutButton} onPress={onSignOut}><Text style={s.signOutText}>Sign out</Text></Pressable>
@@ -1414,7 +1470,7 @@ function ComposerModal({
           <View style={s.sheetHandle} />
           <View style={s.sheetHeader}>
             <View><Text style={s.sheetEyebrow}>COMMUNITY UPDATE</Text><Text style={s.sheetTitle}>Share your game</Text></View>
-            <Pressable onPress={onClose} style={s.closeButton}><Text>✕</Text></Pressable>
+            <Pressable onPress={onClose} style={s.closeButton}><CloseIcon size={15} color="#111827" /></Pressable>
           </View>
           <View style={s.sheetAuthor}>
             <View style={s.quickAvatar}><Text style={s.quickAvatarText}>{(name || 'P')[0]}</Text></View>
@@ -1440,7 +1496,13 @@ function ComposerModal({
             textAlignVertical="top"
             maxLength={2000}
           />
-          <View style={s.composerTools}><Text style={s.composerTool}>●  General Community</Text><Text style={s.characterCount}>{value.length}/2000</Text></View>
+          <View style={s.composerTools}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <CircleDotIcon size={11} color="#111827" />
+              <Text style={s.composerTool}>General Community</Text>
+            </View>
+            <Text style={s.characterCount}>{value.length}/2000</Text>
+          </View>
           <Pressable style={[s.primaryButton, (!headline.trim() || !value.trim()) && s.disabledButton]} disabled={!headline.trim() || !value.trim()} onPress={onPublish}>
             <Text style={s.primaryButtonText}>Post to community →</Text>
           </Pressable>
@@ -1474,7 +1536,7 @@ function NameModal({
         <View style={s.nameEditCard}>
           <View style={s.sheetHeader}>
             <View><Text style={s.sheetEyebrow}>YOUR PLAYER PROFILE</Text><Text style={s.sheetTitle}>Edit your profile</Text></View>
-            <Pressable onPress={onClose} style={s.closeButton}><Text>✕</Text></Pressable>
+            <Pressable onPress={onClose} style={s.closeButton}><CloseIcon size={15} color="#111827" /></Pressable>
           </View>
           <Text style={s.inputLabel}>DISPLAY NAME</Text>
           <TextInput style={s.textInput} value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={COLORS.placeholder} autoCapitalize="words" />
@@ -1533,7 +1595,7 @@ function ApplicationModal({
           <ScrollView style={s.applicationFormScroll} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
           <View style={s.sheetHeader}>
             <View><Text style={s.sheetEyebrow}>TAKE THE NEXT STEP</Text><Text style={s.sheetTitle}>Apply for a role</Text></View>
-            <Pressable onPress={onClose} style={s.closeButton}><Text>✕</Text></Pressable>
+            <Pressable onPress={onClose} style={s.closeButton}><CloseIcon size={15} color="#111827" /></Pressable>
           </View>
           <Text style={s.modalDescription}>{role === 'team_manager' ? 'Select an organizer to receive and review your team manager application.' : 'Tell us about your background. The SportLK team will review your application.'}</Text>
           <Text style={s.inputLabel}>I'M APPLYING AS A</Text>
@@ -1544,9 +1606,16 @@ function ApplicationModal({
                 onPress={() => setRole(item.key as Exclude<Workspace, 'player'>)}
                 style={[s.roleChoice, role === item.key && s.roleChoiceActive]}
               >
-                <Text style={[s.roleChoiceText, role === item.key && s.roleChoiceTextActive]}>
-                  {item.key === 'team_manager' ? '👥  Team manager' : '🏆  Organizer'}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {item.key === 'team_manager' ? (
+                    <UsersIcon size={14} color="#111827" />
+                  ) : (
+                    <TrophyIcon size={14} color="#111827" />
+                  )}
+                  <Text style={[s.roleChoiceText, role === item.key && s.roleChoiceTextActive]}>
+                    {item.key === 'team_manager' ? 'Team manager' : 'Organizer'}
+                  </Text>
+                </View>
               </Pressable>
             ))}
           </View>
@@ -1580,7 +1649,7 @@ function ApplicationModal({
           <Text style={s.inputLabel}>YOUR EXPERIENCE</Text>
           <TextInput style={[s.textInput, s.experienceInput]} value={experience} onChangeText={setExperience} placeholder="Share your sports coaching, team management, or tournament hosting experience..." placeholderTextColor={COLORS.placeholder} multiline textAlignVertical="top" />
           <View style={s.reviewNotice}>
-            <Text style={s.reviewNoticeIcon}>ℹ️</Text>
+            <InfoIcon size={15} color="#111827" />
             <Text style={s.reviewNoticeText}>If approved, this role will unlock new management features on your account.</Text>
           </View>
           <Pressable
@@ -1616,7 +1685,7 @@ function ReportModal({
       <View style={s.confirmBackdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={s.confirmCard}>
-          <View style={s.confirmIcon}><Text>⚐</Text></View>
+          <View style={s.confirmIcon}><FlagIcon size={16} color="#111827" /></View>
           <Text style={s.confirmTitle}>Report this post</Text>
           <Text style={s.confirmDescription}>Choose the reason that best describes your concern. Reports are reviewed privately.</Text>
           <View style={{ marginTop: 10 }}>
@@ -1680,17 +1749,6 @@ const s = StyleSheet.create({
   brandGold: { color: '#B28A3D' },
   brandTag: { color: '#9A9588', fontSize: 7, letterSpacing: 1.1, marginTop: 1, fontWeight: '700' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  activeWorkspace: {
-    minHeight: 30,
-    paddingHorizontal: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderRadius: 7,
-    backgroundColor: '#F0EEE8',
-  },
-  activeWorkspaceText: { color: '#78643B', fontSize: 9, fontWeight: '700' },
-  activeWorkspaceChevron: { color: '#A19376', fontSize: 12 },
   headerIcon: {
     width: 34,
     height: 34,
@@ -1702,15 +1760,14 @@ const s = StyleSheet.create({
   },
   headerIconText: { fontSize: 16, color: '#596777' },
   noticeDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D67669', borderWidth: 1, borderColor: COLORS.paper, position: 'absolute', top: 5, right: 5 },
-  headerAvatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DCE8E0', borderWidth: 1, borderColor: '#C6D7CA' },
-  headerAvatarText: { color: '#497458', fontSize: 10, fontWeight: '800' },
 
   // Scroll Content
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 36 },
   greetingRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 14 },
   kicker: { color: '#99958B', letterSpacing: 1.1, fontSize: 9, fontWeight: '800' },
-  greeting: { marginTop: 4, color: COLORS.ink, fontSize: 20, fontWeight: '800', letterSpacing: -0.5 },
+  greetingLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  greeting: { color: COLORS.ink, fontSize: 20, fontWeight: '800', letterSpacing: -0.5 },
   wave: { fontSize: 18 },
   subGreeting: { marginTop: 3, color: '#8B939B', fontSize: 11 },
   dayChip: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, backgroundColor: '#F0EEE8', marginBottom: 2 },
@@ -1790,6 +1847,14 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 6,
+  },
+  hubIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   hubCardIcon: {
     fontSize: 18,
@@ -1911,6 +1976,12 @@ const s = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#E5E7EB',
     paddingHorizontal: 12,
+  },
+  communitySubTabInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   communitySubTab: {
     flex: 1,
@@ -2060,6 +2131,7 @@ const s = StyleSheet.create({
 
   interestCard: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#ECEAE5', backgroundColor: '#FFF' },
   interestChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: '#E9E8E3', backgroundColor: '#FBFAF8' },
+  interestChipInner: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   interestChipSelected: { borderColor: '#059669', backgroundColor: '#ECFDF5' },
   interestChipText: { color: '#6B7280', fontSize: 11, fontWeight: '500' },
   interestChipTextSelected: { color: '#059669', fontWeight: '700' },
@@ -2157,6 +2229,7 @@ const s = StyleSheet.create({
   inputLabel: { marginTop: 10, marginBottom: 6, color: '#4B5563', fontSize: 9, letterSpacing: 0.8, fontWeight: '800' },
   textInput: { minHeight: 40, borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 8, backgroundColor: '#FFF', paddingHorizontal: 12, color: '#111827', fontSize: 12 },
   emptyFeedCard: { padding: 24, marginVertical: 14, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E5E7EB' },
+  emptyFeedIconWrap: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   emptyFeedIcon: { fontSize: 28, marginBottom: 8 },
   emptyFeedTitle: { fontSize: 14, fontWeight: '700', color: '#111827', marginBottom: 4 },
   emptyFeedSub: { fontSize: 11, color: '#6B7280', textAlign: 'center', lineHeight: 16, marginBottom: 12 },

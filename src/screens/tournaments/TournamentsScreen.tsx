@@ -13,6 +13,15 @@ import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
 import { Tournament, TournamentStatus, SportType } from '../../types/tournament.types';
+import {
+  BracketIcon,
+  CalendarIcon,
+  SettingsIcon,
+  StadiumIcon,
+  TicketIcon,
+  TrophyIcon,
+  UsersIcon,
+} from '../../components/AppIcons';
 
 interface TournamentsScreenProps {
   onSelectTournament: (tournament: Tournament) => void;
@@ -105,11 +114,17 @@ export default function TournamentsScreen({
         <Text style={s.headerTitle}>Tournaments</Text>
         {isOrganizer ? (
           <TouchableOpacity style={s.organizerBtn} onPress={onOpenOrganizerWorkspace}>
-            <Text style={s.organizerBtnText}>Organizer Workspace ⚙️</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Text style={s.organizerBtnText}>Organizer Workspace</Text>
+              <SettingsIcon size={13} color="#FFFFFF" />
+            </View>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity style={s.applyBtn} onPress={onApplyOrganizer}>
-            <Text style={s.applyBtnText}>Host a Tournament 🎫</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Text style={s.applyBtnText}>Host a Tournament</Text>
+              <TicketIcon size={13} color="#111827" />
+            </View>
           </TouchableOpacity>
         )}
       </View>
@@ -194,15 +209,27 @@ export default function TournamentsScreen({
                 )}
 
                 <View style={s.metaGrid}>
-                  <Text style={s.metaItem}>🏟️ {venue} · {t.city || 'Colombo'}</Text>
-                  <Text style={s.metaItem}>📅 {t.startDate} - {t.endDate}</Text>
-                  <Text style={s.metaItem}>
-                    👥 {confirmedTeams} / {maxTeams} Teams Registered
-                  </Text>
-                  {Boolean(t.prizePool) && (
-                    <Text style={[s.metaItem, s.metaPrize]}>
-                      🏆 Prize: LKR {t.prizePool}
+                  <View style={s.metaItemRow}>
+                    <StadiumIcon size={13} color="#111827" />
+                    <Text style={s.metaItem}>{venue} · {t.city || 'Colombo'}</Text>
+                  </View>
+                  <View style={s.metaItemRow}>
+                    <CalendarIcon size={13} color="#111827" />
+                    <Text style={s.metaItem}>{t.startDate} - {t.endDate}</Text>
+                  </View>
+                  <View style={s.metaItemRow}>
+                    <UsersIcon size={13} color="#111827" />
+                    <Text style={s.metaItem}>
+                      {confirmedTeams} / {maxTeams} Teams Registered
                     </Text>
+                  </View>
+                  {Boolean(t.prizePool) && (
+                    <View style={s.metaItemRow}>
+                      <TrophyIcon size={13} color="#111827" />
+                      <Text style={[s.metaItem, s.metaPrize]}>
+                        Prize: LKR {t.prizePool}
+                      </Text>
+                    </View>
                   )}
                 </View>
 
@@ -218,13 +245,19 @@ export default function TournamentsScreen({
                     style={s.secondaryAction}
                     onPress={() => onOpenBrackets(t)}
                   >
-                    <Text style={s.secondaryActionText}>Brackets 🌿</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <Text style={s.secondaryActionText}>Brackets</Text>
+                      <BracketIcon size={12} color="#111827" />
+                    </View>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={s.secondaryAction}
                     onPress={() => onOpenSchedules(t)}
                   >
-                    <Text style={s.secondaryActionText}>Schedules 📅</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <Text style={s.secondaryActionText}>Schedules</Text>
+                      <CalendarIcon size={12} color="#111827" />
+                    </View>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -430,8 +463,13 @@ const s = StyleSheet.create({
     backgroundColor: '#F9FAFB',
     borderRadius: 8,
     padding: 10,
-    gap: 4,
+    gap: 5,
     marginBottom: 12,
+  },
+  metaItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   metaItem: {
     fontSize: 11,

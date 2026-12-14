@@ -14,6 +14,18 @@ import { apiRequest } from '../../api';
 import { tournamentService } from '../../services/tournamentService';
 import { Tournament, OrganizerWorkspaceStats } from '../../types/tournament.types';
 import { COLORS } from '../../constants/colors';
+import {
+  AwardIcon,
+  BracketIcon,
+  EditIcon,
+  LivePulseIcon,
+  PlusIcon,
+  SportIcon,
+  TrophyIcon,
+  UsersIcon,
+  ZapIcon,
+} from '../../components/AppIcons';
+import { HomeIcon } from '../../components/NavIcons';
 
 interface Props {
   onCreateTournament?: () => void;
@@ -109,7 +121,7 @@ export default function OrganizerWorkspaceScreen({
     try {
       setLoading(true);
       await tournamentService.seedDemoData();
-      Alert.alert('Demo Seeded! 🏆', 'Sample tournaments and team registrations have been loaded.');
+      Alert.alert('Demo Seeded!', 'Sample tournaments and team registrations have been loaded.');
       await loadWorkspaceData();
     } catch (err: any) {
       Alert.alert('Seed Notice', err?.message || 'Could not seed data.');
@@ -125,31 +137,14 @@ export default function OrganizerWorkspaceScreen({
     return true;
   });
 
-  const getSportIcon = (sport: string) => {
-    switch (sport?.toUpperCase()) {
-      case 'CRICKET':
-        return '🏏';
-      case 'FOOTBALL':
-        return '⚽';
-      case 'BADMINTON':
-        return '🏸';
-      case 'BASKETBALL':
-        return '🏀';
-      case 'VOLLEYBALL':
-        return '🏐';
-      default:
-        return '🏆';
-    }
-  };
-
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'OPEN_FOR_REGISTRATION':
         return { label: 'OPEN FOR ENTRY', bg: '#D1FAE5', text: '#065F46' };
       case 'ONGOING':
-        return { label: 'ONGOING 🔴', bg: '#FEE2E2', text: '#991B1B' };
+        return { label: 'ONGOING', bg: '#FEE2E2', text: '#991B1B' };
       case 'COMPLETED':
-        return { label: 'COMPLETED 🏆', bg: '#E0E7FF', text: '#3730A3' };
+        return { label: 'COMPLETED', bg: '#E0E7FF', text: '#3730A3' };
       case 'REGISTRATION_CLOSED':
         return { label: 'REGISTRATION CLOSED', bg: '#FEF3C7', text: '#92400E' };
       default:
@@ -174,23 +169,26 @@ export default function OrganizerWorkspaceScreen({
           </View>
           <View style={s.organizerInfo}>
             <View style={s.badgeRow}>
-              <View style={s.verifiedPill}>
-                <Text style={s.verifiedPillText}>🎖️ ACCREDITED HOST</Text>
+              <View style={[s.verifiedPill, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}>
+                <AwardIcon size={12} color="#111827" />
+                <Text style={s.verifiedPillText}>ACCREDITED HOST</Text>
               </View>
             </View>
             <Text style={s.organizerName}>{userName}</Text>
             <Text style={s.organizerWorkspaceTag}>Tournament Organizer Workspace</Text>
           </View>
           {onSwitchWorkspace && (
-            <Pressable style={s.switchBtn} onPress={onSwitchWorkspace}>
-              <Text style={s.switchBtnText}>Switch ⌂</Text>
+            <Pressable style={[s.switchBtn, { flexDirection: 'row', alignItems: 'center', gap: 5 }]} onPress={onSwitchWorkspace}>
+              <Text style={s.switchBtnText}>Switch</Text>
+              <HomeIcon size={13} color="#111827" />
             </Pressable>
           )}
         </View>
 
         {/* Quick Seed Action for Evaluator */}
-        <Pressable style={s.demoSeedBtn} onPress={handleSeedDemo}>
-          <Text style={s.demoSeedText}>⚡ Load Demo Tournaments</Text>
+        <Pressable style={[s.demoSeedBtn, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }]} onPress={handleSeedDemo}>
+          <ZapIcon size={14} color="#111827" />
+          <Text style={s.demoSeedText}>Load Demo Tournaments</Text>
         </Pressable>
       </View>
 
@@ -217,22 +215,22 @@ export default function OrganizerWorkspaceScreen({
       <Text style={s.sectionHeader}>WORKSPACE OVERVIEW</Text>
       <View style={s.metricsGrid}>
         <View style={s.metricCard}>
-          <Text style={s.metricIcon}>🏆</Text>
+          <View style={{ marginBottom: 4 }}><TrophyIcon size={19} color="#111827" /></View>
           <Text style={s.metricValue}>{stats.totalTournaments}</Text>
           <Text style={s.metricLabel}>Total Tournaments</Text>
         </View>
         <View style={[s.metricCard, s.metricCardGreen]}>
-          <Text style={s.metricIcon}>🔴</Text>
+          <View style={{ marginBottom: 4 }}><LivePulseIcon size={19} color="#111827" /></View>
           <Text style={[s.metricValue, s.textGreen]}>{stats.ongoingTournaments}</Text>
           <Text style={s.metricLabel}>Live / Ongoing</Text>
         </View>
         <View style={s.metricCard}>
-          <Text style={s.metricIcon}>📝</Text>
+          <View style={{ marginBottom: 4 }}><EditIcon size={19} color="#111827" /></View>
           <Text style={s.metricValue}>{stats.openTournaments}</Text>
           <Text style={s.metricLabel}>Open for Entry</Text>
         </View>
         <View style={s.metricCard}>
-          <Text style={s.metricIcon}>👥</Text>
+          <View style={{ marginBottom: 4 }}><UsersIcon size={19} color="#111827" /></View>
           <Text style={s.metricValue}>{stats.totalRegistrations}</Text>
           <Text style={s.metricLabel}>Team Entries</Text>
         </View>
@@ -244,7 +242,7 @@ export default function OrganizerWorkspaceScreen({
           style={s.actionPrimary}
           onPress={() => onCreateTournament && onCreateTournament()}
         >
-          <Text style={s.actionPrimaryIcon}>＋</Text>
+          <PlusIcon size={20} color="#FFFFFF" />
           <View>
             <Text style={s.actionPrimaryTitle}>Create Tournament</Text>
             <Text style={s.actionPrimarySubtitle}>Set format, dates & select venue</Text>
@@ -289,7 +287,7 @@ export default function OrganizerWorkspaceScreen({
         </View>
       ) : filteredTournaments.length === 0 ? (
         <View style={s.emptyCard}>
-          <Text style={s.emptyIcon}>🏆</Text>
+          <View style={{ marginBottom: 10 }}><TrophyIcon size={32} color="#111827" /></View>
           <Text style={s.emptyTitle}>No Tournaments Found</Text>
           <Text style={s.emptySubtitle}>
             {filter === 'ALL'
@@ -300,7 +298,10 @@ export default function OrganizerWorkspaceScreen({
             style={s.emptyButton}
             onPress={() => onCreateTournament && onCreateTournament()}
           >
-            <Text style={s.emptyButtonText}>＋ Create Your First Tournament</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <PlusIcon size={14} color="#FFFFFF" />
+              <Text style={s.emptyButtonText}>Create Your First Tournament</Text>
+            </View>
           </Pressable>
         </View>
       ) : (
@@ -318,7 +319,7 @@ export default function OrganizerWorkspaceScreen({
               {/* Card Header */}
               <View style={s.cardTopRow}>
                 <View style={s.sportTag}>
-                  <Text style={s.sportTagIcon}>{getSportIcon(tournament.sportType)}</Text>
+                  <SportIcon sport={tournament.sportType} size={14} color="#111827" />
                   <Text style={s.sportTagText}>{tournament.sportType}</Text>
                 </View>
                 <View style={[s.statusBadge, { backgroundColor: badge.bg }]}>
@@ -378,14 +379,20 @@ export default function OrganizerWorkspaceScreen({
                   style={s.cardActionBtn}
                   onPress={() => onManageRegistrations && onManageRegistrations(tournament)}
                 >
-                  <Text style={s.cardActionBtnText}>👥 Teams ({confirmedCount})</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <UsersIcon size={13} color="#111827" />
+                    <Text style={s.cardActionBtnText}>Teams ({confirmedCount})</Text>
+                  </View>
                 </Pressable>
 
                 <Pressable
                   style={[s.cardActionBtn, s.cardActionBtnHighlight]}
                   onPress={() => onManageBrackets && onManageBrackets(tournament)}
                 >
-                  <Text style={s.cardActionBtnTextHighlight}>🌳 Bracket Tree</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <BracketIcon size={13} color="#111827" />
+                    <Text style={s.cardActionBtnTextHighlight}>Bracket Tree</Text>
+                  </View>
                 </Pressable>
 
                 <Pressable

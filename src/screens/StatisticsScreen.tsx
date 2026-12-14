@@ -42,6 +42,18 @@ const INITIAL_OVERVIEW: PlatformOverviewStats = {
   },
 };
 
+import {
+  AwardIcon,
+  ChartIcon,
+  LivePulseIcon,
+  LocationPinIcon,
+  SportIcon,
+  StadiumIcon,
+  StarIcon,
+  TrophyIcon,
+  UsersIcon,
+} from '../components/AppIcons';
+
 export const StatisticsScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<StatsTab>('venues');
   const [loading, setLoading] = useState<boolean>(true);
@@ -124,7 +136,7 @@ export const StatisticsScreen: React.FC = () => {
           {/* Card 1 */}
           <View style={styles.kpiCard}>
             <View style={[styles.kpiIconBox, { backgroundColor: Colors.primaryLight }]}>
-              <Text style={styles.kpiIcon}>🏟️</Text>
+              <StadiumIcon size={18} color="#111827" />
             </View>
             <Text style={styles.kpiValue}>{overview.venues?.active ?? 0}</Text>
             <Text style={styles.kpiLabel}>Active Grounds</Text>
@@ -133,7 +145,7 @@ export const StatisticsScreen: React.FC = () => {
           {/* Card 2 */}
           <View style={styles.kpiCard}>
             <View style={[styles.kpiIconBox, { backgroundColor: '#EFF6FF' }]}>
-              <Text style={styles.kpiIcon}>🏆</Text>
+              <TrophyIcon size={18} color="#111827" />
             </View>
             <Text style={styles.kpiValue}>{overview.matches?.total ?? 0}</Text>
             <Text style={styles.kpiLabel}>Total Fixtures</Text>
@@ -142,7 +154,7 @@ export const StatisticsScreen: React.FC = () => {
           {/* Card 3 */}
           <View style={styles.kpiCard}>
             <View style={[styles.kpiIconBox, { backgroundColor: Colors.liveRedLight }]}>
-              <Text style={styles.kpiIcon}>🔴</Text>
+              <LivePulseIcon size={18} color="#111827" />
             </View>
             <Text style={[styles.kpiValue, { color: Colors.liveRed }]}>
               {overview.matches?.byStatus?.LIVE ?? 0}
@@ -153,7 +165,7 @@ export const StatisticsScreen: React.FC = () => {
           {/* Card 4 */}
           <View style={styles.kpiCard}>
             <View style={[styles.kpiIconBox, { backgroundColor: '#F3E8FF' }]}>
-              <Text style={styles.kpiIcon}>👥</Text>
+              <UsersIcon size={18} color="#111827" />
             </View>
             <Text style={styles.kpiValue}>{overview.teams?.activeTotal ?? 0}</Text>
             <Text style={styles.kpiLabel}>Registered Teams</Text>
@@ -167,36 +179,48 @@ export const StatisticsScreen: React.FC = () => {
               style={[styles.subTab, activeTab === 'venues' && styles.subTabActive]}
               onPress={() => setActiveTab('venues')}
             >
-              <Text style={[styles.subTabText, activeTab === 'venues' && styles.subTabTextActive]}>
-                🏟️ Top Grounds
-              </Text>
+              <View style={styles.subTabInner}>
+                <StadiumIcon size={14} color={activeTab === 'venues' ? Colors.primaryDark : '#111827'} />
+                <Text style={[styles.subTabText, activeTab === 'venues' && styles.subTabTextActive]}>
+                  Top Grounds
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.subTab, activeTab === 'sports' && styles.subTabActive]}
               onPress={() => setActiveTab('sports')}
             >
-              <Text style={[styles.subTabText, activeTab === 'sports' && styles.subTabTextActive]}>
-                📊 Sports Share
-              </Text>
+              <View style={styles.subTabInner}>
+                <ChartIcon size={14} color={activeTab === 'sports' ? Colors.primaryDark : '#111827'} />
+                <Text style={[styles.subTabText, activeTab === 'sports' && styles.subTabTextActive]}>
+                  Sports Share
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.subTab, activeTab === 'teams' && styles.subTabActive]}
               onPress={() => setActiveTab('teams')}
             >
-              <Text style={[styles.subTabText, activeTab === 'teams' && styles.subTabTextActive]}>
-                🎖️ Team Leaderboard
-              </Text>
+              <View style={styles.subTabInner}>
+                <AwardIcon size={14} color={activeTab === 'teams' ? Colors.primaryDark : '#111827'} />
+                <Text style={[styles.subTabText, activeTab === 'teams' && styles.subTabTextActive]}>
+                  Team Leaderboard
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.subTab, activeTab === 'players' && styles.subTabActive]}
               onPress={() => setActiveTab('players')}
             >
-              <Text style={[styles.subTabText, activeTab === 'players' && styles.subTabTextActive]}>
-                ⭐ Top Players
-              </Text>
+              <View style={styles.subTabInner}>
+                <StarIcon size={14} color={activeTab === 'players' ? Colors.primaryDark : '#111827'} />
+                <Text style={[styles.subTabText, activeTab === 'players' && styles.subTabTextActive]}>
+                  Top Players
+                </Text>
+              </View>
             </TouchableOpacity>
           </ScrollView>
         </View>
@@ -209,7 +233,7 @@ export const StatisticsScreen: React.FC = () => {
 
             {topVenues.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyEmoji}>🏟️</Text>
+                <View style={styles.emptyIconWrap}><StadiumIcon size={30} color="#111827" /></View>
                 <Text style={styles.emptyTitle}>No Grounds Data Yet</Text>
                 <Text style={styles.emptySubtitle}>Venues will be ranked here based on hosted tournament matches.</Text>
               </View>
@@ -221,7 +245,10 @@ export const StatisticsScreen: React.FC = () => {
                   </View>
                   <View style={styles.venueRankInfo}>
                     <Text style={styles.venueRankName} numberOfLines={1}>{v.venueName}</Text>
-                    <Text style={styles.venueRankCity}>📍 {v.city || 'Colombo'}</Text>
+                    <View style={styles.venueRankCityRow}>
+                      <LocationPinIcon size={11} color="#6B7280" />
+                      <Text style={styles.venueRankCity}>{v.city || 'Colombo'}</Text>
+                    </View>
                   </View>
                   <View style={styles.matchesHostedBadge}>
                     <Text style={styles.matchesHostedNum}>{v.matchesHosted}</Text>
@@ -241,7 +268,7 @@ export const StatisticsScreen: React.FC = () => {
 
             {sportsBreakdown.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyEmoji}>📊</Text>
+                <View style={styles.emptyIconWrap}><ChartIcon size={30} color="#111827" /></View>
                 <Text style={styles.emptyTitle}>No Sport Activity Recorded</Text>
                 <Text style={styles.emptySubtitle}>Fixtures and match distributions will display here as matches are scheduled.</Text>
               </View>
@@ -249,18 +276,13 @@ export const StatisticsScreen: React.FC = () => {
               sportsBreakdown.map((s, idx) => {
                 const maxMatches = Math.max(...sportsBreakdown.map((item) => item.totalMatches), 1);
                 const percent = Math.min(100, Math.round((s.totalMatches / maxMatches) * 100));
-                const formatEmoji = (type: string) => {
-                  if (type.includes('CRICKET')) return '🏏';
-                  if (type.includes('FUTSAL') || type.includes('FOOTBALL')) return '⚽';
-                  if (type.includes('BADMINTON')) return '🏸';
-                  return '🏀';
-                };
                 return (
                   <View key={idx} style={styles.sportMetricCard}>
                     <View style={styles.sportCardHeader}>
-                      <Text style={styles.sportCardTitle}>
-                        {formatEmoji(s.sportType)} {s.sportType}
-                      </Text>
+                      <View style={styles.sportCardTitleRow}>
+                        <SportIcon sport={s.sportType} size={16} color="#111827" />
+                        <Text style={styles.sportCardTitle}>{s.sportType}</Text>
+                      </View>
                       <Text style={styles.sportCardCount}>
                         {s.totalMatches} matches ({s.liveMatches} LIVE)
                       </Text>
@@ -287,7 +309,7 @@ export const StatisticsScreen: React.FC = () => {
 
             {teams.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyEmoji}>👥</Text>
+                <View style={styles.emptyIconWrap}><UsersIcon size={30} color="#111827" /></View>
                 <Text style={styles.emptyTitle}>No Registered Teams Found</Text>
                 <Text style={styles.emptySubtitle}>Teams registered in the Teams & Squads manager will appear here.</Text>
               </View>
@@ -339,7 +361,7 @@ export const StatisticsScreen: React.FC = () => {
 
             {players.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <Text style={styles.emptyEmoji}>⭐</Text>
+                <View style={styles.emptyIconWrap}><StarIcon size={30} color="#111827" /></View>
                 <Text style={styles.emptyTitle}>No Player Statistics Recorded</Text>
                 <Text style={styles.emptySubtitle}>Top grassroots scorers, MVP candidates, and match performers will appear here as tournament fixtures conclude.</Text>
               </View>
@@ -348,9 +370,7 @@ export const StatisticsScreen: React.FC = () => {
                 <View key={p.id} style={styles.playerCard}>
                   <View style={styles.playerTopRow}>
                     <View style={styles.playerAvatarBadge}>
-                      <Text style={styles.playerAvatarEmoji}>
-                        {p.sport === 'CRICKET' ? '🏏' : p.sport === 'FUTSAL' ? '⚽' : '🏸'}
-                      </Text>
+                      <SportIcon sport={p.sport} size={20} color="#111827" />
                     </View>
                     <View style={styles.playerMetaCol}>
                       <Text style={styles.playerCategoryPill}>{p.category}</Text>
@@ -459,6 +479,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: Colors.surfaceSecondary,
   },
+  subTabInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   subTabActive: {
     backgroundColor: Colors.primaryLight,
     borderWidth: 1,
@@ -519,10 +544,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
   },
+  venueRankCityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
   venueRankCity: {
     fontSize: 11,
     color: Colors.textSecondary,
-    marginTop: 2,
   },
   matchesHostedBadge: {
     alignItems: 'flex-end',
@@ -554,6 +584,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
+  },
+  sportCardTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   sportCardTitle: {
     fontSize: 14,
@@ -728,6 +763,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 24,
+  },
+  emptyIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
   emptyEmoji: {
     fontSize: 48,
