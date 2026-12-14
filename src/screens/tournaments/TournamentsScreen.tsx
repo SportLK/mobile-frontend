@@ -146,23 +146,31 @@ export default function TournamentsScreen({
       </View>
 
       {/* Sport Filter Strip */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.sportStrip}>
-        {['All', 'Cricket', 'Football', 'Badminton', 'Basketball'].map((sp) => (
-          <TouchableOpacity
-            key={sp}
-            style={[s.sportChip, selectedSport === sp && s.sportChipActive]}
-            onPress={() => setSelectedSport(sp)}
-          >
-            <Text style={[s.sportChipText, selectedSport === sp && s.sportChipTextActive]}>
-              {sp}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+      <View style={s.sportStripWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={s.sportScroll}
+          contentContainerStyle={s.sportStrip}
+        >
+          {['All', 'Cricket', 'Football', 'Badminton', 'Basketball'].map((sp) => (
+            <TouchableOpacity
+              key={sp}
+              style={[s.sportChip, selectedSport === sp && s.sportChipActive]}
+              onPress={() => setSelectedSport(sp)}
+            >
+              <Text style={[s.sportChipText, selectedSport === sp && s.sportChipTextActive]}>
+                {sp}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
 
       {/* Tournaments List */}
       <ScrollView
         style={s.listScroll}
+        contentContainerStyle={s.listContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
@@ -334,10 +342,22 @@ const s = StyleSheet.create({
   filterChipTextActive: {
     color: '#FFFFFF',
   },
+  sportStripWrap: {
+    flexGrow: 0,
+    flexShrink: 0,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  sportScroll: {
+    flexGrow: 0,
+  },
   sportStrip: {
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingTop: 6,
+    paddingBottom: 12,
     gap: 8,
+    alignItems: 'center',
   },
   sportChip: {
     paddingHorizontal: 14,
@@ -346,6 +366,7 @@ const s = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E5E7EB',
+    alignSelf: 'flex-start',
   },
   sportChipActive: {
     backgroundColor: '#ECFDF5',
@@ -363,8 +384,10 @@ const s = StyleSheet.create({
   listScroll: {
     flex: 1,
     paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 30,
+  },
+  listContent: {
+    paddingTop: 12,
+    paddingBottom: 32,
   },
   emptyBox: {
     backgroundColor: '#FFFFFF',

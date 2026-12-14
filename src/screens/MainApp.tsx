@@ -33,6 +33,7 @@ import { Community, FeedComment, FeedPost, Notification, RoleApplication, Worksp
 import SportsHubScreen from './SportsHubScreen';
 import TournamentsScreen from './tournaments/TournamentsScreen';
 import OrganizerWorkspaceScreen from './tournaments/OrganizerWorkspaceScreen';
+import OrganizerShell from './organizer/OrganizerShell';
 import CreateTournamentScreen from './tournaments/CreateTournamentScreen';
 import TournamentDetailScreen from './tournaments/TournamentDetailScreen';
 import BracketTreeScreen from './tournaments/BracketTreeScreen';
@@ -465,9 +466,35 @@ export default function MainApp() {
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
-      <View style={s.appFrame}>
+    <>
+      {workspace === 'organizer' ? (
+        <OrganizerShell
+          notifications={notifications}
+          setNotifications={setNotifications}
+          onMarkAllRead={markAllRead}
+          applications={applications}
+          onSwitchWorkspace={(w) => {
+            setWorkspace(w);
+            if (w === 'team_manager') setTeamsModalOpen(true);
+          }}
+          onOpenApplyModal={(role) => {
+            if (role) setRoleChoice(role);
+            setApplicationOpen(true);
+          }}
+          onOpenEditProfile={() => {
+            setProfileNameDraft(userName);
+            setProfileCityDraft(userCity);
+            setProfileEditOpen(true);
+          }}
+          onMatchesChanged={() => {
+            setWorkspaceRefreshKey((k) => k + 1);
+            void loadHomeMatches();
+          }}
+        />
+      ) : (
+        <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+          <StatusBar style="dark" />
+          <View style={s.appFrame}>
           {/* Top App Header with Official Logo */}
           <View style={s.header}>
             <View style={s.brandRow}>
@@ -542,7 +569,7 @@ export default function MainApp() {
             onOpenBrackets={(t) => setBracketTournament(t)}
             onOpenSchedules={(t) => setScheduleTournament(t)}
             onCreateTournament={() => setCreateTournamentOpen(true)}
-            onOpenOrganizerWorkspace={() => setOrganizerWorkspaceOpen(true)}
+            onOpenOrganizerWorkspace={() => setWorkspace('organizer')}
           />
         )}
 
@@ -572,7 +599,7 @@ export default function MainApp() {
               if (role) setRoleChoice(role);
               setApplicationOpen(true);
             }}
-            onOpenOrganizerWorkspace={() => setOrganizerWorkspaceOpen(true)}
+            onOpenOrganizerWorkspace={() => setWorkspace('organizer')}
             onOpenAlerts={() => setAlertsModalOpen(true)}
             onEdit={() => {
               setProfileNameDraft(userName);
@@ -619,6 +646,8 @@ export default function MainApp() {
           </Pressable>
         </View>
       </View>
+        </SafeAreaView>
+      )}
 
       {/* ── Modals & Subscreens ────────────────────────────────────────────── */}
       <ComposerModal
@@ -776,7 +805,7 @@ export default function MainApp() {
           />
         </SafeAreaView>
       </Modal>
-    </SafeAreaView>
+    </>
   );
 }
 
@@ -1611,7 +1640,6 @@ function Profile({
                 if (hasRole) {
                   onWorkspace(item.key);
                   if (item.key === 'team_manager') onOpenTeams();
-                  if (item.key === 'organizer') onOpenOrganizerWorkspace();
                 } else {
                   onApply(item.key as Exclude<Workspace, 'player'>);
                 }

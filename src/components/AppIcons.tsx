@@ -27,6 +27,7 @@ import {
   GitBranch,
   Heart,
   Info,
+  LayoutGrid,
   Lightbulb,
   Lock,
   Mail,
@@ -35,6 +36,7 @@ import {
   Medal,
   MessageCircle,
   MessageSquare,
+  Minus,
   Pencil,
   Phone,
   Play,
@@ -47,6 +49,7 @@ import {
   Settings,
   Share2,
   Shield,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -104,6 +107,7 @@ function makeIcon(
 export const BellIcon = makeIcon(Bell, 19);
 export const SearchIcon = makeIcon(Search, 17);
 export const PlusIcon = makeIcon(Plus, 16);
+export const MinusIcon = makeIcon(Minus, 16);
 export const CloseIcon = makeIcon(X, 17);
 export const BackIcon = makeIcon(ArrowLeft, 18);
 export const ForwardIcon = makeIcon(ArrowRight, 16);
@@ -114,6 +118,7 @@ export const ChevronDownIcon = makeIcon(ChevronDown, 14);
 export const RefreshIcon = makeIcon(RefreshCw, 15);
 export const MoreDotsIcon = makeIcon(Ellipsis, 18);
 export const SettingsIcon = makeIcon(Settings, 16);
+export const GridIcon = makeIcon(LayoutGrid, 17);
 export const FilterIcon = makeIcon(SlidersHorizontal, 16);
 export const EditIcon = makeIcon(Pencil, 15);
 export const PlayIcon = makeIcon(Play, 15);
@@ -139,6 +144,7 @@ export const ClockIcon = makeIcon(Clock, 16);
 export const LockIcon = makeIcon(Lock, 15);
 export const CircleDotIcon = makeIcon(CircleDot, 13);
 export const ShieldIcon = makeIcon(Shield, 16);
+export const ShieldCheckIcon = makeIcon(ShieldCheck, 16);
 export const ZapIcon = makeIcon(Zap, 16);
 export const LivePulseIcon = makeIcon(Radio, 15);
 export const ActivityIcon = makeIcon(Activity, 18);
