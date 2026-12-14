@@ -2,14 +2,23 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
+  KeyboardAvoidingView,
+  Linking,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
 import { teamService } from '../../services/teamService';
@@ -79,6 +88,14 @@ export default function TournamentDetailScreen({
   const [loadingManagerTeams, setLoadingManagerTeams] = useState(false);
   const [teamLoadError, setTeamLoadError] = useState('');
   const [registering, setRegistering] = useState(false);
+  const [receiptImageDataUrl, setReceiptImageDataUrl] = useState<string | null>(null);
+  const [receiptFileName, setReceiptFileName] = useState<string | null>(null);
+  const [paymentReference, setPaymentReference] = useState('');
+  const [pickingReceipt, setPickingReceipt] = useState(false);
+  const [openingPdf, setOpeningPdf] = useState(false);
+  const [viewingReceiptReg, setViewingReceiptReg] = useState<TournamentRegistration | null>(null);
+
+  const entryFee = Number(tournament.registrationFee || 0);
 
   const isOrganizer = workspace === 'organizer' || roles.includes('organizer');
   const isTournamentOwner = Boolean(
@@ -113,12 +130,155 @@ export default function TournamentDetailScreen({
     if (registerModalOpen) void loadManagerTeams();
   }, [registerModalOpen, loadManagerTeams]);
 
+  const isPdfReceipt = (uri?: string | null): boolean =>
+    Boolean(uri && (uri.startsWith('data:application/pdf') || uri.toLowerCase().includes('.pdf')));
+
   const openRegisterModal = () => {
     if (!accessToken || !canRegisterTeam) {
       Alert.alert('Team manager access required', 'Only an approved team manager can register a team.');
       return;
     }
+    setReceiptImageDataUrl(null);
+    setReceiptFileName(null);
+    setPaymentReference('');
     setRegisterModalOpen(true);
+  };
+
+  const applyPickedAsset = (asset: ImagePicker.ImagePickerAsset) => {
+    setReceiptFileName(asset.fileName || 'receipt-image.jpg');
+    if (asset.base64) {
+      const mime = asset.mimeType || 'image/jpeg';
+      setReceiptImageDataUrl(`data:${mime};base64,${asset.base64}`);
+    } else if (asset.uri) {
+      setReceiptImageDataUrl(asset.uri);
+    }
+  };
+
+  const handlePickReceiptDocument = async () => {
+    try {
+      setPickingReceipt(true);
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['image/*', 'application/pdf'],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+
+      const asset = result.assets[0];
+      if (asset.size && asset.size > 3.5 * 1024 * 1024) {
+        Alert.alert('File Too Large', 'Please choose a PDF or image file smaller than 3.5 MB.');
+        return;
+      }
+
+      const isPdf = asset.mimeType === 'application/pdf' || asset.name?.toLowerCase().endsWith('.pdf');
+      const mime = asset.mimeType || (isPdf ? 'application/pdf' : 'image/jpeg');
+      setReceiptFileName(asset.name || (isPdf ? 'bank-slip.pdf' : 'bank-slip.jpg'));
+
+      if (asset.base64) {
+        const dataUrl = asset.base64.startsWith('data:')
+          ? asset.base64
+          : `data:${mime};base64,${asset.base64}`;
+        setReceiptImageDataUrl(dataUrl);
+      } else if (asset.uri) {
+        const pickedFile = new File(asset.uri);
+        const base64 = await pickedFile.base64();
+        setReceiptImageDataUrl(`data:${mime};base64,${base64}`);
+      }
+    } catch (err: any) {
+      Alert.alert('File Upload Error', err?.message || 'Could not attach selected file.');
+    } finally {
+      setPickingReceipt(false);
+    }
+  };
+
+  const handleOpenPdfReceipt = async (uri: string, label = 'payment-receipt.pdf') => {
+    try {
+      setOpeningPdf(true);
+      if (Platform.OS === 'web') {
+        await Linking.openURL(uri);
+        return;
+      }
+
+      let targetUri = uri;
+      if (uri.startsWith('data:')) {
+        const base64Part = uri.split(',')[1] || '';
+        const safeName = label.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.pdf$/i, '') + `-${Date.now()}.pdf`;
+        const pdfFile = new File(Paths.cache, safeName);
+        pdfFile.create({ intermediates: true, overwrite: true });
+        await pdfFile.write(base64Part, { encoding: 'base64' });
+        targetUri = pdfFile.uri;
+
+        try {
+          if (await pdfFile.canPreview({ mimeType: 'application/pdf' })) {
+            await pdfFile.preview({ mimeType: 'application/pdf', title: 'Payment Receipt' });
+            return;
+          }
+        } catch {
+          // Fall back to system share/open sheet below
+        }
+      }
+
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(targetUri, {
+          mimeType: 'application/pdf',
+          UTI: 'com.adobe.pdf',
+          dialogTitle: 'Open Payment Receipt PDF',
+        });
+      } else {
+        await Linking.openURL(targetUri);
+      }
+    } catch (err: any) {
+      Alert.alert('Unable to Open PDF', err?.message || 'No PDF viewer available on this device.');
+    } finally {
+      setOpeningPdf(false);
+    }
+  };
+
+  const handlePickReceiptImage = async () => {
+    try {
+      setPickingReceipt(true);
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Permission Required', 'Allow photo library access to upload your payment receipt.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.45,
+        base64: true,
+      });
+      if (!result.canceled && result.assets?.[0]) {
+        applyPickedAsset(result.assets[0]);
+      }
+    } catch (err: any) {
+      Alert.alert('Upload Error', err?.message || 'Could not select receipt image.');
+    } finally {
+      setPickingReceipt(false);
+    }
+  };
+
+  const handleTakeReceiptPhoto = async () => {
+    try {
+      setPickingReceipt(true);
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Camera Permission Required', 'Allow camera access to capture your payment receipt.');
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        quality: 0.45,
+        base64: true,
+      });
+      if (!result.canceled && result.assets?.[0]) {
+        applyPickedAsset(result.assets[0]);
+      }
+    } catch (err: any) {
+      Alert.alert('Camera Error', err?.message || 'Could not capture receipt photo.');
+    } finally {
+      setPickingReceipt(false);
+    }
   };
 
   // Load fresh details and registrations
@@ -248,19 +408,34 @@ export default function TournamentDetailScreen({
       Alert.alert('Select a team', 'Choose one of your teams to register.');
       return;
     }
+    if (entryFee > 0 && !receiptImageDataUrl) {
+      Alert.alert(
+        'Payment Receipt Required',
+        `This tournament requires an entry fee of LKR ${entryFee.toLocaleString()}. Please upload your payment receipt image before submitting.`,
+      );
+      return;
+    }
     if (!accessToken) {
       Alert.alert('Authentication', 'Please sign in to register your squad.');
       return;
     }
     try {
       setRegistering(true);
-      await tournamentService.registerTeam(accessToken, tournament.id, selectedTeamId);
+      await tournamentService.registerTeam(accessToken, tournament.id, selectedTeamId, {
+        receiptImageUrl: receiptImageDataUrl || undefined,
+        paymentReference: paymentReference.trim() || undefined,
+      });
       Alert.alert(
         'Registration Submitted!',
-        'Your team is confirmed for this tournament. No entry fee is required.',
+        receiptImageDataUrl || entryFee > 0
+          ? 'Your squad registration and payment receipt have been submitted for organizer verification.'
+          : 'Your team is confirmed for this tournament.',
         [{ text: 'OK', onPress: () => setRegisterModalOpen(false) }],
       );
       setSelectedTeamId('');
+      setReceiptImageDataUrl(null);
+      setReceiptFileName(null);
+      setPaymentReference('');
       await loadData();
       if (onTournamentUpdated) onTournamentUpdated();
     } catch (err: any) {
@@ -718,6 +893,30 @@ export default function TournamentDetailScreen({
                       </View>
                     </View>
 
+                    {/* Payment Receipt Row */}
+                    {Boolean(reg.receiptImageUrl || reg.paymentReference) && (
+                      <View style={s.receiptRow}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.receiptRowTitle}>
+                            {isPdfReceipt(reg.receiptImageUrl) ? 'Bank Slip PDF Uploaded' : 'Payment Receipt Uploaded'}
+                          </Text>
+                          {Boolean(reg.paymentReference) && (
+                            <Text style={s.receiptRowRef}>Ref: {reg.paymentReference}</Text>
+                          )}
+                        </View>
+                        {Boolean(reg.receiptImageUrl) && (
+                          <Pressable
+                            style={s.viewReceiptBtn}
+                            onPress={() => setViewingReceiptReg(reg)}
+                          >
+                            <Text style={s.viewReceiptBtnText}>
+                              {isPdfReceipt(reg.receiptImageUrl) ? 'View PDF' : 'View Receipt'}
+                            </Text>
+                          </Pressable>
+                        )}
+                      </View>
+                    )}
+
                     {/* Organizer Status Change Actions */}
                     {isOrganizer && (
                       <View style={s.regActionsRow}>
@@ -850,7 +1049,10 @@ export default function TournamentDetailScreen({
         animationType="fade"
         onRequestClose={() => setRegisterModalOpen(false)}
       >
-        <View style={s.modalOverlay}>
+        <KeyboardAvoidingView
+          style={s.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           <View style={s.modalCard}>
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Register Team Squad</Text>
@@ -858,53 +1060,223 @@ export default function TournamentDetailScreen({
                 <CloseIcon size={16} color="#111827" />
               </Pressable>
             </View>
-            <Text style={s.modalSubtitle}>
-              Select one of your active {tournament.sportType} teams for "{tournament.tournamentName}". No entry fee is required.
-            </Text>
-
-            <Text style={s.modalLabel}>YOUR ELIGIBLE TEAMS</Text>
-            {loadingManagerTeams ? (
-              <ActivityIndicator color="#10B981" style={s.teamListLoader} />
-            ) : teamLoadError ? (
-              <View style={s.teamLoadErrorBox}>
-                <Text style={s.noEligibleTeams}>{teamLoadError}</Text>
-                <Pressable onPress={() => void loadManagerTeams()}>
-                  <Text style={s.retryTeamsText}>Retry loading teams</Text>
-                </Pressable>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: 540 }}>
+              <View style={s.feeBanner}>
+                <BanknoteIcon size={16} color="#065F46" />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.feeBannerTitle}>
+                    {entryFee > 0 ? `Entry Fee: LKR ${entryFee.toLocaleString()}` : 'Tournament Registration'}
+                  </Text>
+                  <Text style={s.feeBannerSub}>
+                    {entryFee > 0
+                      ? 'Select your squad and upload your payment receipt for organizer approval.'
+                      : `Register your active ${tournament.sportType} team for "${tournament.tournamentName}" and upload a payment receipt if applicable.`}
+                  </Text>
+                </View>
               </View>
-            ) : managerTeams.length ? (
-              <View style={s.teamOptions}>
-                {managerTeams.map((team) => (
-                  <Pressable
-                    key={team.id}
-                    style={[s.teamOption, selectedTeamId === team.id && s.teamOptionSelected]}
-                    onPress={() => setSelectedTeamId(team.id)}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.teamOptionName}>{team.teamName}</Text>
-                      <Text style={s.teamOptionMeta}>{team.sportType} • {team.primaryLocationCity || 'Sri Lanka'}</Text>
-                    </View>
-                    <Text style={s.teamOptionRadio}>{selectedTeamId === team.id ? '●' : '○'}</Text>
+
+              <Text style={s.modalLabel}>YOUR ELIGIBLE TEAMS *</Text>
+              {loadingManagerTeams ? (
+                <ActivityIndicator color="#10B981" style={s.teamListLoader} />
+              ) : teamLoadError ? (
+                <View style={s.teamLoadErrorBox}>
+                  <Text style={s.noEligibleTeams}>{teamLoadError}</Text>
+                  <Pressable onPress={() => void loadManagerTeams()}>
+                    <Text style={s.retryTeamsText}>Retry loading teams</Text>
                   </Pressable>
-                ))}
-              </View>
-            ) : (
-              <Text style={s.noEligibleTeams}>You have no active {tournament.sportType} teams to register.</Text>
-            )}
-
-            <Pressable
-              style={[s.modalSubmitBtn, (registering || loadingManagerTeams || !selectedTeamId) && s.btnDisabled]}
-              onPress={handleRegisterTeam}
-              disabled={registering || loadingManagerTeams || !selectedTeamId}
-            >
-              {registering ? (
-                <ActivityIndicator color="#FFFFFF" />
+                </View>
+              ) : managerTeams.length ? (
+                <View style={s.teamOptions}>
+                  {managerTeams.map((team) => (
+                    <Pressable
+                      key={team.id}
+                      style={[s.teamOption, selectedTeamId === team.id && s.teamOptionSelected]}
+                      onPress={() => setSelectedTeamId(team.id)}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.teamOptionName}>{team.teamName}</Text>
+                        <Text style={s.teamOptionMeta}>{team.sportType} • {team.primaryLocationCity || 'Sri Lanka'}</Text>
+                      </View>
+                      <Text style={s.teamOptionRadio}>{selectedTeamId === team.id ? '●' : '○'}</Text>
+                    </Pressable>
+                  ))}
+                </View>
               ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={s.modalSubmitText}>Confirm Registration</Text>
-                  <RocketIcon size={15} color="#FFFFFF" />
+                <Text style={s.noEligibleTeams}>You have no active {tournament.sportType} teams to register.</Text>
+              )}
+
+              {/* Payment Receipt Upload Section */}
+              <Text style={s.modalLabel}>
+                UPLOAD BANK SLIP / RECEIPT (IMAGE OR PDF) {entryFee > 0 ? '*' : '(OPTIONAL)'}
+              </Text>
+              {receiptImageDataUrl ? (
+                <View style={s.receiptPreviewBox}>
+                  {isPdfReceipt(receiptImageDataUrl) ? (
+                    <View style={s.pdfAttachedCard}>
+                      <View style={s.pdfBadge}>
+                        <Text style={s.pdfBadgeText}>PDF</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.pdfFileName} numberOfLines={1}>
+                          {receiptFileName || 'bank-slip-receipt.pdf'}
+                        </Text>
+                        <Text style={s.pdfFileSub}>PDF document ready to upload</Text>
+                      </View>
+                      <Pressable
+                        style={s.pdfPreviewBtn}
+                        onPress={() => handleOpenPdfReceipt(receiptImageDataUrl, receiptFileName || 'bank-slip.pdf')}
+                        disabled={openingPdf}
+                      >
+                        <Text style={s.pdfPreviewBtnText}>{openingPdf ? 'Opening…' : 'Open PDF'}</Text>
+                      </Pressable>
+                    </View>
+                  ) : (
+                    <Image
+                      source={{ uri: receiptImageDataUrl }}
+                      style={s.receiptPreviewImg}
+                      resizeMode="cover"
+                    />
+                  )}
+                  <View style={s.receiptPreviewFooter}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <CheckIcon size={13} color="#065F46" />
+                      <Text style={s.receiptAttachedText}>
+                        {isPdfReceipt(receiptImageDataUrl) ? 'Bank slip PDF attached' : 'Bank slip image attached'}
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      <Pressable onPress={handlePickReceiptDocument} disabled={pickingReceipt}>
+                        <Text style={s.receiptChangeLink}>Change</Text>
+                      </Pressable>
+                      <Pressable onPress={() => { setReceiptImageDataUrl(null); setReceiptFileName(null); }}>
+                        <Text style={s.receiptRemoveLink}>Remove</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                </View>
+              ) : (
+                <View style={s.uploadDropBox}>
+                  <Text style={s.uploadDropTitle}>Attach bank slip image or PDF</Text>
+                  <Text style={s.uploadDropSub}>Supports PDF documents, PNG, and JPG photos (max 3.5 MB)</Text>
+                  <Pressable
+                    style={[s.uploadPrimaryFileBtn, pickingReceipt && s.btnDisabled]}
+                    onPress={handlePickReceiptDocument}
+                    disabled={pickingReceipt}
+                  >
+                    <Text style={s.uploadPickerBtnText}>
+                      {pickingReceipt ? 'Opening…' : 'Choose PDF or Image File'}
+                    </Text>
+                  </Pressable>
+                  <View style={s.uploadBtnRow}>
+                    <Pressable
+                      style={[s.uploadCameraBtn, pickingReceipt && s.btnDisabled]}
+                      onPress={handlePickReceiptImage}
+                      disabled={pickingReceipt}
+                    >
+                      <Text style={s.uploadCameraBtnText}>Photo Gallery</Text>
+                    </Pressable>
+                    <Pressable
+                      style={[s.uploadCameraBtn, pickingReceipt && s.btnDisabled]}
+                      onPress={handleTakeReceiptPhoto}
+                      disabled={pickingReceipt}
+                    >
+                      <Text style={s.uploadCameraBtnText}>Take Photo</Text>
+                    </Pressable>
+                  </View>
                 </View>
               )}
+
+              <Text style={s.modalLabel}>PAYMENT REFERENCE / SLIP NO. (OPTIONAL)</Text>
+              <TextInput
+                style={s.modalInput}
+                value={paymentReference}
+                onChangeText={setPaymentReference}
+                placeholder="e.g. TXN-984210 / Bank Transfer Ref"
+                placeholderTextColor="#9CA3AF"
+                maxLength={120}
+              />
+
+              <Pressable
+                style={[
+                  s.modalSubmitBtn,
+                  (registering || loadingManagerTeams || !selectedTeamId || (entryFee > 0 && !receiptImageDataUrl)) && s.btnDisabled,
+                ]}
+                onPress={handleRegisterTeam}
+                disabled={registering || loadingManagerTeams || !selectedTeamId}
+              >
+                {registering ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={s.modalSubmitText}>Submit Registration</Text>
+                    <RocketIcon size={15} color="#FFFFFF" />
+                  </View>
+                )}
+              </Pressable>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* ── Modal: View Uploaded Payment Receipt ─────────────────── */}
+      <Modal
+        visible={Boolean(viewingReceiptReg)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setViewingReceiptReg(null)}
+      >
+        <View style={s.modalOverlay}>
+          <View style={s.modalCard}>
+            <View style={s.modalHeader}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={s.modalTitle}>Payment Receipt</Text>
+                <Text style={s.receiptModalTeam}>
+                  {viewingReceiptReg?.team?.teamName || 'Registered Team'}
+                  {viewingReceiptReg?.paymentReference ? ` · Ref: ${viewingReceiptReg.paymentReference}` : ''}
+                </Text>
+              </View>
+              <Pressable onPress={() => setViewingReceiptReg(null)}>
+                <CloseIcon size={18} color="#111827" />
+              </Pressable>
+            </View>
+            {Boolean(viewingReceiptReg?.receiptImageUrl) && (
+              isPdfReceipt(viewingReceiptReg!.receiptImageUrl) ? (
+                <View style={s.fullPdfCard}>
+                  <View style={s.fullPdfBadge}>
+                    <Text style={s.fullPdfBadgeText}>PDF</Text>
+                  </View>
+                  <Text style={s.fullPdfTitle}>Bank Slip PDF Receipt</Text>
+                  <Text style={s.fullPdfSub}>
+                    Open this PDF in your device PDF viewer to verify the payment slip before confirming registration.
+                  </Text>
+                  <Pressable
+                    style={[s.modalSubmitBtn, { width: '100%', marginTop: 14 }, openingPdf && s.btnDisabled]}
+                    onPress={() =>
+                      handleOpenPdfReceipt(
+                        viewingReceiptReg!.receiptImageUrl!,
+                        `${viewingReceiptReg?.team?.teamName || 'team'}-receipt.pdf`,
+                      )
+                    }
+                    disabled={openingPdf}
+                  >
+                    <Text style={s.modalSubmitText}>
+                      {openingPdf ? 'Opening PDF…' : 'Open / Save PDF Receipt'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Image
+                  source={{ uri: viewingReceiptReg!.receiptImageUrl! }}
+                  style={s.fullReceiptImage}
+                  resizeMode="contain"
+                />
+              )
+            )}
+            <Pressable
+              style={[s.modalSubmitBtn, { backgroundColor: '#111827', marginTop: 12 }]}
+              onPress={() => setViewingReceiptReg(null)}
+            >
+              <Text style={s.modalSubmitText}>Close</Text>
             </Pressable>
           </View>
         </View>
@@ -1587,6 +1959,246 @@ const s = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#111827',
+  },
+  feeBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+  },
+  feeBannerTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#065F46',
+  },
+  feeBannerSub: {
+    fontSize: 11,
+    color: '#047857',
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  uploadDropBox: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    backgroundColor: '#F8FAFC',
+    padding: 14,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  uploadDropTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  uploadDropSub: {
+    fontSize: 10,
+    color: '#6B7280',
+    marginTop: 2,
+    marginBottom: 10,
+  },
+  uploadBtnRow: {
+    flexDirection: 'row',
+    gap: 8,
+    width: '100%',
+  },
+  uploadPrimaryFileBtn: {
+    width: '100%',
+    backgroundColor: '#111827',
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  pdfAttachedCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#A7F3D0',
+  },
+  pdfBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 8,
+    backgroundColor: '#FEE2E2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pdfBadgeText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#B91C1C',
+  },
+  pdfFileName: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  pdfFileSub: {
+    fontSize: 10,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  pdfPreviewBtn: {
+    backgroundColor: '#111827',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  pdfPreviewBtnText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  fullPdfCard: {
+    alignItems: 'center',
+    padding: 20,
+    borderRadius: 12,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginTop: 10,
+  },
+  fullPdfBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: '#FEE2E2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  fullPdfBadgeText: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#B91C1C',
+  },
+  fullPdfTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#111827',
+  },
+  fullPdfSub: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 17,
+    marginTop: 4,
+  },
+  uploadPickerBtn: {
+    flex: 1,
+    backgroundColor: '#111827',
+    paddingVertical: 9,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  uploadPickerBtnText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  uploadCameraBtn: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    paddingVertical: 9,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  uploadCameraBtnText: {
+    color: '#111827',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  receiptPreviewBox: {
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 12,
+    backgroundColor: '#ECFDF5',
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  receiptPreviewImg: {
+    width: '100%',
+    height: 150,
+    backgroundColor: '#E5E7EB',
+  },
+  receiptPreviewFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  receiptAttachedText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#065F46',
+  },
+  receiptChangeLink: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#047857',
+  },
+  receiptRemoveLink: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#DC2626',
+  },
+  receiptRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 10,
+    padding: 9,
+    borderRadius: 8,
+    backgroundColor: '#F9FAFB',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  receiptRowTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  receiptRowRef: {
+    fontSize: 10,
+    color: '#6B7280',
+    marginTop: 1,
+  },
+  viewReceiptBtn: {
+    backgroundColor: '#111827',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  viewReceiptBtnText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  receiptModalTeam: {
+    fontSize: 11,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  fullReceiptImage: {
+    width: '100%',
+    height: 360,
+    borderRadius: 10,
+    backgroundColor: '#F3F4F6',
+    marginTop: 8,
   },
 });
 
