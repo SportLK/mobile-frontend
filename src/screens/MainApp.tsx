@@ -1,10 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  BackHandler,
   Image,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -40,6 +43,7 @@ import BracketTreeScreen from './tournaments/BracketTreeScreen';
 import SchedulesScreen from './tournaments/SchedulesScreen';
 import TeamsScreen from './teams/TeamsScreen';
 import RoleApplicationModal, { RoleApplicationSubmitPayload } from '../components/RoleApplicationModal';
+import SwipeBackScreen from '../components/SwipeBackScreen';
 import { Tournament } from '../types/tournament.types';
 import { Match } from '../types/match.types';
 import { matchService } from '../services/matchService';
@@ -52,6 +56,7 @@ import {
   ProfileIcon,
 } from '../components/NavIcons';
 import {
+  BackIcon,
   BellIcon,
   ChartIcon,
   ChatIcon,
@@ -148,6 +153,34 @@ export default function MainApp() {
   const firstName = (userName || 'Player').split(' ')[0] || 'Player';
   const unreadCount = notifications.filter((n) => n.unread).length;
   const joinedCount = useMemo(() => communities.filter((c) => c.joined).length, [communities]);
+
+  // Android hardware back returns from non-Home tabs to Home when no subscreen/modal is open
+  useEffect(() => {
+    const hasSubscreen =
+      organizerWorkspaceOpen ||
+      Boolean(selectedTournament) ||
+      Boolean(bracketTournament) ||
+      Boolean(scheduleTournament) ||
+      createTournamentOpen ||
+      teamsModalOpen ||
+      alertsModalOpen;
+
+    if (hasSubscreen || tab === 'Home') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setTab('Home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [
+    tab,
+    organizerWorkspaceOpen,
+    selectedTournament,
+    bracketTournament,
+    scheduleTournament,
+    createTournamentOpen,
+    teamsModalOpen,
+    alertsModalOpen,
+  ]);
 
   // Real-time formatted date string
   const currentDateFormatted = useMemo(() => {
@@ -386,12 +419,7 @@ export default function MainApp() {
 
   function openTournamentCreator(fromOrganizer = false) {
     setReturnToOrganizerAfterCreate(fromOrganizer);
-    if (fromOrganizer) {
-      setOrganizerWorkspaceOpen(false);
-      setTimeout(() => setCreateTournamentOpen(true), 500);
-    } else {
-      setCreateTournamentOpen(true);
-    }
+    setCreateTournamentOpen(true);
   }
 
   function openComments(id: string) {
@@ -645,11 +673,129 @@ export default function MainApp() {
             <Text style={[s.tabLabel, tab === 'Profile' && s.tabLabelActive]}>Profile</Text>
           </Pressable>
         </View>
+
+        {/* ── Pushed Stack Sub-Screens (Edge-Swipe & Android Back Enabled) ───── */}
+        {organizerWorkspaceOpen && (
+          <SwipeBackScreen
+            onBack={() => setOrganizerWorkspaceOpen(false)}
+            enabled={
+              !selectedTournament &&
+              !bracketTournament &&
+              !scheduleTournament &&
+              !createTournamentOpen &&
+              !teamsModalOpen &&
+              !alertsModalOpen
+            }
+          >
+            <OrganizerWorkspaceScreen
+              key={workspaceRefreshKey}
+              onCreateTournament={() => openTournamentCreator(true)}
+              onSelectTournament={(t) => setSelectedTournament(t)}
+              onManageBrackets={(t) => setBracketTournament(t)}
+              onManageRegistrations={(t) => setSelectedTournament(t)}
+              onSwitchWorkspace={() => setOrganizerWorkspaceOpen(false)}
+            />
+          </SwipeBackScreen>
+        )}
+
+        {Boolean(selectedTournament) && selectedTournament && (
+          <SwipeBackScreen
+            onBack={() => setSelectedTournament(null)}
+            enabled={!bracketTournament && !scheduleTournament && !createTournamentOpen && !teamsModalOpen && !alertsModalOpen}
+          >
+            <TournamentDetailScreen
+              tournament={selectedTournament}
+              onBack={() => setSelectedTournament(null)}
+              onTournamentUpdated={() => setWorkspaceRefreshKey((k) => k + 1)}
+              onOpenBrackets={(t) => setBracketTournament(t)}
+              onOpenSchedules={(t) => setScheduleTournament(t)}
+            />
+          </SwipeBackScreen>
+        )}
+
+        {Boolean(bracketTournament) && bracketTournament && (
+          <SwipeBackScreen
+            onBack={() => setBracketTournament(null)}
+            enabled={!scheduleTournament && !createTournamentOpen && !teamsModalOpen && !alertsModalOpen}
+          >
+            <BracketTreeScreen
+              tournament={bracketTournament}
+              onBack={() => setBracketTournament(null)}
+              onTournamentUpdated={() => setWorkspaceRefreshKey((k) => k + 1)}
+            />
+          </SwipeBackScreen>
+        )}
+
+        {Boolean(scheduleTournament) && scheduleTournament && (
+          <SwipeBackScreen
+            onBack={() => setScheduleTournament(null)}
+            enabled={!createTournamentOpen && !teamsModalOpen && !alertsModalOpen}
+          >
+            <SchedulesScreen
+              tournament={scheduleTournament}
+              onBack={() => setScheduleTournament(null)}
+              onNavigateToBrackets={() => {
+                const t = scheduleTournament;
+                setScheduleTournament(null);
+                setBracketTournament(t);
+              }}
+            />
+          </SwipeBackScreen>
+        )}
+
+        {createTournamentOpen && (
+          <SwipeBackScreen
+            onBack={() => {
+              setCreateTournamentOpen(false);
+              setReturnToOrganizerAfterCreate(false);
+            }}
+            enabled={!teamsModalOpen && !alertsModalOpen}
+          >
+            <CreateTournamentScreen
+              onBack={() => {
+                setCreateTournamentOpen(false);
+                setReturnToOrganizerAfterCreate(false);
+              }}
+              onCreateSuccess={() => {
+                setCreateTournamentOpen(false);
+                setWorkspaceRefreshKey((k) => k + 1);
+                if (returnToOrganizerAfterCreate) setOrganizerWorkspaceOpen(true);
+                setReturnToOrganizerAfterCreate(false);
+              }}
+            />
+          </SwipeBackScreen>
+        )}
+
+        {teamsModalOpen && (
+          <SwipeBackScreen
+            onBack={() => setTeamsModalOpen(false)}
+            enabled={!alertsModalOpen}
+          >
+            <TeamsScreen onBack={() => setTeamsModalOpen(false)} />
+          </SwipeBackScreen>
+        )}
+
+        {alertsModalOpen && (
+          <SwipeBackScreen
+            backgroundColor="#FBFAF8"
+            onBack={() => setAlertsModalOpen(false)}
+          >
+            <Alerts
+              notifications={notifications}
+              setNotifications={setNotifications}
+              onBack={() => setAlertsModalOpen(false)}
+              onMarkAll={markAllRead}
+              onRead={(id) => {
+                if (accessToken) apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }, accessToken).catch(() => undefined);
+              }}
+            />
+          </SwipeBackScreen>
+        )}
       </View>
         </SafeAreaView>
       )}
 
-      {/* ── Modals & Subscreens ────────────────────────────────────────────── */}
+      {/* ── Bottom Sheet & Dialog Modals ───────────────────────────────────── */}
       <ComposerModal
         visible={composerOpen}
         value={newPost}
@@ -1474,21 +1620,36 @@ function Discover({
 function Alerts({
   notifications,
   setNotifications,
+  onBack,
   onMarkAll,
   onRead,
 }: {
   notifications: Notification[];
   setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
+  onBack: () => void;
   onMarkAll: () => void;
   onRead: (id: string) => void;
 }) {
   return (
-    <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
-      <PageIntro eyebrow="STAY IN THE LOOP" title="Notifications" subtitle="The good stuff happening around your sports & games." />
-      <View style={s.alertToolbar}>
-        <View style={s.alertCount}><View style={s.alertCountDot} /><Text style={s.alertCountText}>{notifications.filter((n) => n.unread).length} unread</Text></View>
-        <Pressable onPress={onMarkAll}><Text style={s.markReadText}>Mark all as read</Text></Pressable>
+    <View style={{ flex: 1, backgroundColor: '#FBFAF8' }}>
+      <View style={s.alertsTopBar}>
+        <Pressable style={s.alertsBackBtn} onPress={onBack} hitSlop={8} accessibilityLabel="Go back">
+          <BackIcon size={18} color="#111827" />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={s.alertsTopKicker}>STAY IN THE LOOP</Text>
+          <Text style={s.alertsTopTitle}>Notifications</Text>
+        </View>
+        <Pressable onPress={onMarkAll} hitSlop={8}>
+          <Text style={s.markReadText}>Mark all read</Text>
+        </Pressable>
       </View>
+
+      <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
+        <View style={s.alertToolbar}>
+          <View style={s.alertCount}><View style={s.alertCountDot} /><Text style={s.alertCountText}>{notifications.filter((n) => n.unread).length} unread</Text></View>
+          <Text style={{ fontSize: 10, color: '#9CA3AF' }}>Swipe from left edge to go back</Text>
+        </View>
       {notifications.length === 0 ? (
         <View style={s.emptyFeedCard}>
           <View style={s.emptyFeedIconWrap}><BellIcon size={26} color="#111827" /></View>
@@ -1523,7 +1684,8 @@ function Alerts({
           </Pressable>
         ))
       )}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -1720,15 +1882,48 @@ function ComposerModal({
   onPublish: () => void;
   name: string;
 }) {
+  const sheetTranslateY = useRef(new Animated.Value(0)).current;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (visible) sheetTranslateY.setValue(0);
+  }, [visible, sheetTranslateY]);
+
+  const dragDownResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => {
+        if (g.dy > 0) sheetTranslateY.setValue(g.dy);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 90 || g.vy > 0.5) {
+          Animated.timing(sheetTranslateY, {
+            toValue: 480,
+            duration: 150,
+            useNativeDriver: true,
+          }).start(() => onCloseRef.current());
+        } else {
+          Animated.spring(sheetTranslateY, { toValue: 0, useNativeDriver: true }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(sheetTranslateY, { toValue: 0, useNativeDriver: true }).start();
+      },
+    }),
+  ).current;
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={s.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={s.sheet}>
-          <View style={s.sheetHandle} />
-          <View style={s.sheetHeader}>
-            <View><Text style={s.sheetEyebrow}>COMMUNITY UPDATE</Text><Text style={s.sheetTitle}>Share your game</Text></View>
-            <Pressable onPress={onClose} style={s.closeButton}><CloseIcon size={15} color="#111827" /></Pressable>
+        <Animated.View style={[s.sheet, { transform: [{ translateY: sheetTranslateY }] }]}>
+          <View {...dragDownResponder.panHandlers}>
+            <View style={s.sheetHandle} />
+            <View style={s.sheetHeader}>
+              <View><Text style={s.sheetEyebrow}>COMMUNITY UPDATE</Text><Text style={s.sheetTitle}>Share your game</Text></View>
+              <Pressable onPress={onClose} style={s.closeButton}><CloseIcon size={15} color="#111827" /></Pressable>
+            </View>
           </View>
           <View style={s.sheetAuthor}>
             <View style={s.quickAvatar}><Text style={s.quickAvatarText}>{(name || 'P')[0]}</Text></View>
@@ -1764,7 +1959,7 @@ function ComposerModal({
           <Pressable style={[s.primaryButton, (!headline.trim() || !value.trim()) && s.disabledButton]} disabled={!headline.trim() || !value.trim()} onPress={onPublish}>
             <Text style={s.primaryButtonText}>Post to community →</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -2395,7 +2590,11 @@ const s = StyleSheet.create({
   joinedButtonText: { color: '#758371' },
 
   // Alerts
-  alertToolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  alertsTopBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5E7EB' },
+  alertsBackBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center' },
+  alertsTopKicker: { color: '#059669', fontSize: 9, letterSpacing: 1, fontWeight: '800' },
+  alertsTopTitle: { color: '#111827', fontSize: 18, fontWeight: '800', marginTop: 1 },
+  alertToolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 14 },
   alertCount: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   alertCountText: { color: '#7C8790', fontSize: 11 },
   alertCountDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#D2AF61' },

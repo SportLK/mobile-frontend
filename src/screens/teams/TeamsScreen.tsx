@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  Pressable,
   ScrollView,
   TextInput,
   Modal,
@@ -12,6 +13,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { teamService } from '../../services/teamService';
+import SwipeBackScreen from '../../components/SwipeBackScreen';
 import {
   Team,
   TeamMember,
@@ -422,11 +424,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
     <View style={s.container}>
       {/* ── Top Header Bar ─────────────────────────────────────────────────── */}
       <View style={s.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {Boolean(onBack) && (
-            <TouchableOpacity onPress={onBack} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingRight: 6 }}>
-              <CloseIcon size={15} color="#111827" />
-              <Text style={{ fontSize: 14, fontWeight: '700', color: '#111827' }}>Close</Text>
+            <TouchableOpacity onPress={onBack} style={s.headerBackBtn} hitSlop={8} accessibilityLabel="Go back">
+              <BackIcon size={18} color="#111827" />
             </TouchableOpacity>
           )}
           <Text style={s.headerTitle}>Teams & Squads</Text>
@@ -659,36 +660,36 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
         )}
       </ScrollView>
 
-      {/* ── MODAL: Full Team Profile & Joined Players ────────────────────────── */}
-      <Modal
-        visible={Boolean(selectedTeam && !createTeamModal && !editTeamModal && !editMemberModal && !inviteModal)}
-        animationType="slide"
-      >
-        {selectedTeam && (
-          <View style={s.fullModalContainer}>
-            {/* Header */}
-            <View style={s.profileHeaderBar}>
-              <TouchableOpacity onPress={() => setSelectedTeam(null)} style={[s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
-                <BackIcon size={15} color="#111827" />
-                <Text style={s.backBtnText}>Back</Text>
-              </TouchableOpacity>
-              <Text style={s.profileHeaderBarTitle}>Team Profile</Text>
-              {isManagerOfTeam(selectedTeam) ? (
-                <TouchableOpacity
-                  onPress={() => {
-                    setFormTeamName(selectedTeam.teamName);
-                    setFormCity(selectedTeam.primaryLocationCity || 'Colombo');
-                    setFormBio(selectedTeam.teamBio || '');
-                    setEditTeamModal(true);
-                  }}
-                  style={s.editBtn}
-                >
-                  <Text style={s.editBtnText}>Edit</Text>
+      {/* ── PUSH VIEW: Full Team Profile & Joined Players ────────────────────── */}
+      {Boolean(selectedTeam) && (
+        <SwipeBackScreen
+          onBack={() => setSelectedTeam(null)}
+          enabled={!createTeamModal && !editTeamModal && !editMemberModal && !inviteModal}
+        >
+          {selectedTeam && (
+            <View style={s.fullModalContainer}>
+              {/* Header */}
+              <View style={s.profileHeaderBar}>
+                <TouchableOpacity onPress={() => setSelectedTeam(null)} style={s.backBtn} hitSlop={8} accessibilityLabel="Go back">
+                  <BackIcon size={18} color="#111827" />
                 </TouchableOpacity>
-              ) : (
-                <View style={{ width: 40 }} />
-              )}
-            </View>
+                <Text style={s.profileHeaderBarTitle}>Team Profile</Text>
+                {isManagerOfTeam(selectedTeam) ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setFormTeamName(selectedTeam.teamName);
+                      setFormCity(selectedTeam.primaryLocationCity || 'Colombo');
+                      setFormBio(selectedTeam.teamBio || '');
+                      setEditTeamModal(true);
+                    }}
+                    style={s.editBtn}
+                  >
+                    <Text style={s.editBtnText}>Edit</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={{ width: 36 }} />
+                )}
+              </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
               {/* Profile Hero */}
@@ -955,12 +956,14 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
               )}
             </ScrollView>
           </View>
-        )}
-      </Modal>
+          )}
+        </SwipeBackScreen>
+      )}
 
       {/* ── MODAL: Create Team Form ────────────────────────────────────────── */}
-      <Modal visible={createTeamModal} animationType="slide" transparent>
+      <Modal visible={createTeamModal} animationType="slide" transparent onRequestClose={() => setCreateTeamModal(false)}>
         <View style={s.modalOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCreateTeamModal(false)} />
           <View style={s.modalBox}>
             <Text style={s.modalTitle}>Establish Sports Team</Text>
             <Text style={s.modalSub}>Create your squad, invite players by email, and assign roles once they join.</Text>
@@ -1020,8 +1023,9 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
       </Modal>
 
       {/* ── MODAL: Edit Team Profile ───────────────────────────────────────── */}
-      <Modal visible={editTeamModal} animationType="slide" transparent>
+      <Modal visible={editTeamModal} animationType="slide" transparent onRequestClose={() => setEditTeamModal(false)}>
         <View style={s.modalOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditTeamModal(false)} />
           <View style={s.modalBox}>
             <Text style={s.modalTitle}>Edit Team Profile</Text>
 
@@ -1060,8 +1064,9 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
       </Modal>
 
       {/* ── MODAL: Select Squad Role & Jersey among Joined Players ─────────── */}
-      <Modal visible={editMemberModal} animationType="fade" transparent>
+      <Modal visible={editMemberModal} animationType="fade" transparent onRequestClose={() => setEditMemberModal(false)}>
         <View style={s.modalOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditMemberModal(false)} />
           <View style={s.modalBox}>
             <Text style={s.modalTitle}>Assign Squad Role & Jersey</Text>
             <Text style={s.modalSub}>
@@ -1140,8 +1145,9 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
       </Modal>
 
       {/* ── MODAL: Invite Player by Email ──────────────────────────────────── */}
-      <Modal visible={inviteModal} animationType="slide" transparent>
+      <Modal visible={inviteModal} animationType="slide" transparent onRequestClose={() => setInviteModal(false)}>
         <View style={s.modalOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setInviteModal(false)} />
           <View style={s.modalBox}>
             <Text style={s.modalTitle}>Invite Player by Email</Text>
             <Text style={s.modalSub}>
@@ -1207,6 +1213,7 @@ const s = StyleSheet.create({
     borderBottomColor: '#E5E7EB',
   },
   headerTitle: { fontSize: 19, fontWeight: '800', color: '#111827' },
+  headerBackBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center' },
   createBtn: { backgroundColor: '#111827', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
   createBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   navTabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5E7EB', paddingHorizontal: 12 },
@@ -1266,8 +1273,7 @@ const s = StyleSheet.create({
   // Full Screen Team Profile View
   fullModalContainer: { flex: 1, backgroundColor: '#FFFFFF' },
   profileHeaderBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#E5E7EB' },
-  backBtn: { padding: 4 },
-  backBtnText: { fontSize: 13, fontWeight: '700', color: '#059669' },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center' },
   profileHeaderBarTitle: { fontSize: 16, fontWeight: '800', color: '#111827' },
   editBtn: { padding: 4 },
   editBtnText: { fontSize: 13, fontWeight: '700', color: '#111827' },

@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -251,20 +253,53 @@ export default function RoleApplicationModal({
     alreadyHasRole ||
     Boolean(pendingApp);
 
+  const sheetTranslateY = useRef(new Animated.Value(0)).current;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (visible) sheetTranslateY.setValue(0);
+  }, [visible, sheetTranslateY]);
+
+  const dragDownResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => {
+        if (g.dy > 0) sheetTranslateY.setValue(g.dy);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 90 || g.vy > 0.5) {
+          Animated.timing(sheetTranslateY, {
+            toValue: 480,
+            duration: 150,
+            useNativeDriver: true,
+          }).start(() => onCloseRef.current());
+        } else {
+          Animated.spring(sheetTranslateY, { toValue: 0, useNativeDriver: true }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(sheetTranslateY, { toValue: 0, useNativeDriver: true }).start();
+      },
+    }),
+  ).current;
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.sheetHandle} />
-          <View style={styles.sheetHeader}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={styles.sheetEyebrow}>TAKE THE NEXT STEP</Text>
-              <Text style={styles.sheetTitle}>Apply for a role</Text>
+        <Animated.View style={[styles.sheet, { transform: [{ translateY: sheetTranslateY }] }]}>
+          <View {...dragDownResponder.panHandlers}>
+            <View style={styles.sheetHandle} />
+            <View style={styles.sheetHeader}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={styles.sheetEyebrow}>TAKE THE NEXT STEP</Text>
+                <Text style={styles.sheetTitle}>Apply for a role</Text>
+              </View>
+              <Pressable onPress={onClose} style={styles.closeButton}>
+                <CloseIcon size={15} color="#111827" />
+              </Pressable>
             </View>
-            <Pressable onPress={onClose} style={styles.closeButton}>
-              <CloseIcon size={15} color="#111827" />
-            </Pressable>
           </View>
 
           <ScrollView
@@ -661,7 +696,7 @@ export default function RoleApplicationModal({
               </View>
             )}
           </ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
