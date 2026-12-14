@@ -301,10 +301,11 @@ export default function MainApp() {
           setLiveMatches((prev) =>
             prev.map((m) =>
               m.id === payload.matchId
-                ? { ...m, matchStatus: payload.match.matchStatus }
+                ? { ...m, ...payload.match }
                 : m,
             ),
           );
+          void loadHomeMatches();
         }
       });
     } catch {
@@ -694,9 +695,16 @@ export default function MainApp() {
           <TournamentDetailScreen
             tournament={selectedTournament}
             onBack={() => setSelectedTournament(null)}
-            onTournamentUpdated={() => setWorkspaceRefreshKey((k) => k + 1)}
+            onTournamentUpdated={() => {
+              setWorkspaceRefreshKey((k) => k + 1);
+              void loadHomeMatches();
+            }}
             onOpenBrackets={(t) => setBracketTournament(t)}
             onOpenSchedules={(t) => setScheduleTournament(t)}
+            onSelectMatch={(m) => {
+              setSelectedTournament(null);
+              openMatchDetails(m);
+            }}
           />
         )}
       </Modal>
@@ -716,6 +724,10 @@ export default function MainApp() {
           <SchedulesScreen
             tournament={scheduleTournament}
             onBack={() => setScheduleTournament(null)}
+            onMatchUpdated={() => {
+              setWorkspaceRefreshKey((k) => k + 1);
+              void loadHomeMatches();
+            }}
             onNavigateToBrackets={() => {
               const t = scheduleTournament;
               setScheduleTournament(null);
@@ -731,6 +743,7 @@ export default function MainApp() {
           onCreateTournament={() => openTournamentCreator(true)}
           onSelectTournament={(t) => setSelectedTournament(t)}
           onManageBrackets={(t) => setBracketTournament(t)}
+          onManageSchedules={(t) => setScheduleTournament(t)}
           onManageRegistrations={(t) => setSelectedTournament(t)}
           onSwitchWorkspace={() => setOrganizerWorkspaceOpen(false)}
         />
@@ -978,6 +991,13 @@ function HomeFeed({
                       <LocationPinIcon size={11} color="#94A3B8" />
                       <Text style={s.scoreFootText} numberOfLines={1}>
                         {m.score?.detailedScorecardJson?.currentStatus ||
+                          (isCompleted && m.winnerTeamId
+                            ? `Winner: ${
+                                m.winnerTeamId === m.homeTeamId
+                                  ? m.homeTeam?.teamName || 'Home'
+                                  : m.awayTeam?.teamName || 'Away'
+                              }`
+                            : null) ||
                           m.venue?.venueName ||
                           'Tap to inspect scorecard'}
                       </Text>

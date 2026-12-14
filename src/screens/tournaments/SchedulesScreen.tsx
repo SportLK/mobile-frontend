@@ -28,6 +28,7 @@ interface Props {
   tournament: Tournament;
   onBack: () => void;
   onNavigateToBrackets?: () => void;
+  onMatchUpdated?: () => void;
 }
 
 type FilterStatus = 'ALL' | 'LIVE' | 'SCHEDULED' | 'COMPLETED';
@@ -36,6 +37,7 @@ export default function SchedulesScreen({
   tournament,
   onBack,
   onNavigateToBrackets,
+  onMatchUpdated,
 }: Props) {
   const { accessToken, userId, roles } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -83,6 +85,7 @@ export default function SchedulesScreen({
         matchStatus: 'LIVE',
       });
       await loadSchedules();
+      onMatchUpdated?.();
     } catch (err: any) {
       setActionError(err?.message || 'Could not start match.');
     } finally {
@@ -403,6 +406,7 @@ export default function SchedulesScreen({
         onClose={() => setEditingMatch(null)}
         onSaved={() => {
           void loadSchedules();
+          onMatchUpdated?.();
         }}
       />
     </View>

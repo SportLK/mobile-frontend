@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Match } from '../types/match.types';
 import { Colors } from '../theme/colors';
-import { LocationPinIcon, SportIcon } from './AppIcons';
+import { LocationPinIcon, SportIcon, TrophyIcon } from './AppIcons';
 
 interface MatchCardProps {
   match: Match;
@@ -13,6 +13,13 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
   const isLive = match.matchStatus === 'LIVE';
   const isScheduled = match.matchStatus === 'SCHEDULED';
   const isCompleted = match.matchStatus === 'COMPLETED';
+  const homeWon = isCompleted && match.winnerTeamId === match.homeTeamId;
+  const awayWon = isCompleted && match.winnerTeamId === match.awayTeamId;
+  const winnerName = homeWon
+    ? match.homeTeam.teamName
+    : awayWon
+    ? match.awayTeam.teamName
+    : null;
 
   return (
     <TouchableOpacity
@@ -63,8 +70,10 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
           <View style={[styles.teamAvatar, { backgroundColor: Colors.primary }]}>
             <Text style={styles.teamAvatarText}>{match.homeTeam.shortName || 'HT'}</Text>
           </View>
-          <Text style={styles.teamName} numberOfLines={1}>{match.homeTeam.teamName}</Text>
-          <Text style={styles.teamScore}>
+          <Text style={[styles.teamName, homeWon && styles.winningTeamName]} numberOfLines={1}>
+            {match.homeTeam.teamName}
+          </Text>
+          <Text style={[styles.teamScore, homeWon && styles.winningTeamScore]}>
             {match.score?.homeTeamScoreDisplay || (isScheduled ? '-' : '0')}
           </Text>
         </View>
@@ -83,6 +92,9 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
               {new Date(match.scheduledStartTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </Text>
           )}
+          {isCompleted && (
+            <Text style={styles.finalCenterLabel}>FINAL</Text>
+          )}
         </View>
 
         {/* Away Team */}
@@ -90,12 +102,23 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
           <View style={[styles.teamAvatar, { backgroundColor: '#3B82F6' }]}>
             <Text style={styles.teamAvatarText}>{match.awayTeam.shortName || 'AT'}</Text>
           </View>
-          <Text style={styles.teamName} numberOfLines={1}>{match.awayTeam.teamName}</Text>
-          <Text style={styles.teamScore}>
+          <Text style={[styles.teamName, awayWon && styles.winningTeamName]} numberOfLines={1}>
+            {match.awayTeam.teamName}
+          </Text>
+          <Text style={[styles.teamScore, awayWon && styles.winningTeamScore]}>
             {match.score?.awayTeamScoreDisplay || (isScheduled ? '-' : '0')}
           </Text>
         </View>
       </View>
+
+      {isCompleted && winnerName && (
+        <View style={styles.winnerStrip}>
+          <TrophyIcon size={12} color="#065F46" />
+          <Text style={styles.winnerStripText} numberOfLines={1}>
+            Winner: {winnerName}
+          </Text>
+        </View>
+      )}
 
       {/* Card Footer / Status ticker */}
       <View style={styles.footerRow}>
@@ -103,11 +126,11 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
           {match.score?.detailedScorecardJson?.currentStatus || (
             isLive ? 'Match currently in progress' :
             isScheduled ? `Scheduled for ${new Date(match.scheduledStartTime).toLocaleDateString()}` :
-            'Match completed'
+            winnerName ? `${winnerName} won the match` : 'Match completed'
           )}
         </Text>
         <Text style={styles.viewLinkText}>
-          {isLive ? 'Live Scoreboard →' : 'Details →'}
+          {isLive ? 'Live Scoreboard →' : isCompleted ? 'Result →' : 'Details →'}
         </Text>
       </View>
     </TouchableOpacity>
@@ -280,6 +303,35 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Colors.textSecondary,
     marginRight: 8,
+  },
+  winningTeamName: {
+    fontWeight: '800',
+    color: Colors.primaryDark,
+  },
+  winningTeamScore: {
+    color: Colors.primaryDark,
+  },
+  finalCenterLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: Colors.textSecondary,
+    marginTop: 2,
+  },
+  winnerStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#ECFDF5',
+    borderRadius: 8,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    marginTop: 8,
+  },
+  winnerStripText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#065F46',
   },
   footerTextLive: {
     color: '#D97706',
