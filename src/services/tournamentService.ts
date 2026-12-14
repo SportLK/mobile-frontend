@@ -113,12 +113,17 @@ export const tournamentService = {
     token: string,
     tournamentId: string,
     teamId: string,
+    payment?: { receiptImageUrl?: string; paymentReference?: string },
   ): Promise<TournamentRegistration> {
     return apiRequest<TournamentRegistration>(
       `/tournaments/${tournamentId}/register`,
       {
         method: 'POST',
-        body: JSON.stringify({ teamId }),
+        body: JSON.stringify({
+          teamId,
+          ...(payment?.receiptImageUrl ? { receiptImageUrl: payment.receiptImageUrl } : {}),
+          ...(payment?.paymentReference ? { paymentReference: payment.paymentReference } : {}),
+        }),
       },
       token,
     );
