@@ -9,12 +9,16 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Colors } from '../theme/colors';
+import { useAuth } from '../context/AuthContext';
 import { Match, TimelineEvent } from '../types/match.types';
 import { socketService } from '../services/socketService';
 import { matchService } from '../services/matchService';
+import OrganizerScoreModal from '../components/OrganizerScoreModal';
 import {
   ChevronLeftIcon,
   CircleDotIcon,
+  EditIcon,
+  PlayIcon,
   ScoreboardIcon,
   SportIcon,
   StarIcon,
@@ -28,10 +32,22 @@ interface LiveMatchScreenProps {
 }
 
 export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBack }) => {
+  const { accessToken, userId, roles } = useAuth();
   const [match, setMatch] = useState<Match | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<'feed' | 'scorecard' | 'info'>('feed');
   const [isLiveConnected, setIsLiveConnected] = useState<boolean>(false);
+  const [scoreModalOpen, setScoreModalOpen] = useState<boolean>(false);
+  const [startingMatch, setStartingMatch] = useState<boolean>(false);
+  const [orgActionError, setOrgActionError] = useState<string | null>(null);
+
+  const isMatchOrganizer = Boolean(
+    accessToken &&
+      roles.includes('organizer') &&
+      match &&
+      (!match.tournament?.organizerId ||
+        String(match.tournament.organizerId) === String(userId)),
+  );
 
   // Pulse animation for LIVE badge
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -194,6 +210,22 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
     );
   }
 
+  const handleQuickStartMatch = async () => {
+    if (!match || !accessToken || !isMatchOrganizer) return;
+    setStartingMatch(true);
+    setOrgActionError(null);
+    try {
+      const updated = await matchService.updateMatchStatus(accessToken, match.id, {
+        matchStatus: 'LIVE',
+      });
+      setMatch((prev) => (prev ? { ...prev, ...updated } : updated));
+    } catch (err: any) {
+      setOrgActionError(err?.message || 'Could not start match.');
+    } finally {
+      setStartingMatch(false);
+    }
+  };
+
   const homeTeamName = match.homeTeam?.teamName || 'Home Team';
   const homeTeamShort = match.homeTeam?.shortName || homeTeamName.slice(0, 3).toUpperCase();
   const awayTeamName = match.awayTeam?.teamName || 'Away Team';
@@ -277,6 +309,44 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
             </Text>
           </View>
         </View>
+
+        {/* ORGANIZER LIVE SCORING BAR */}
+        {isMatchOrganizer && (
+          <View style={styles.organizerControlCard}>
+            <View style={styles.organizerControlHeader}>
+              <Text style={styles.organizerControlTitle}>ORGANIZER MATCH CONTROL</Text>
+              <Text style={styles.organizerControlSubtitle}>Live database & WebSocket sync</Text>
+            </View>
+            {orgActionError && (
+              <Text style={styles.organizerErrorText}>{orgActionError}</Text>
+            )}
+            <View style={styles.organizerControlRow}>
+              {(match.matchStatus === 'SCHEDULED' ||
+                match.matchStatus === 'POSTPONED') && (
+                <TouchableOpacity
+                  style={[styles.orgStartBtn, startingMatch && { opacity: 0.6 }]}
+                  disabled={startingMatch}
+                  onPress={handleQuickStartMatch}
+                >
+                  <PlayIcon size={14} color="#FFFFFF" />
+                  <Text style={styles.orgBtnText}>
+                    {startingMatch ? 'Starting...' : 'Start Match'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                style={styles.orgScoreBtn}
+                onPress={() => {
+                  setOrgActionError(null);
+                  setScoreModalOpen(true);
+                }}
+              >
+                <EditIcon size={14} color="#FFFFFF" />
+                <Text style={styles.orgBtnText}>Update Live Score</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {/* Recent Balls Strip (Cricket) */}
         {match.sportType === 'CRICKET' && (match.score?.detailedScorecardJson?.timeline?.length ?? 0) > 0 && (
@@ -488,6 +558,25 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
 
         <View style={{ height: 40 }} />
       </ScrollView>
+
+      <OrganizerScoreModal
+        visible={scoreModalOpen}
+        match={match}
+        accessToken={accessToken}
+        onClose={() => setScoreModalOpen(false)}
+        onSaved={({ match: updatedMatch, score: updatedScore }) => {
+          setMatch((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              ...(updatedMatch || {}),
+              score: updatedScore
+                ? { ...prev.score, ...updatedScore }
+                : updatedMatch?.score ?? prev.score,
+            };
+          });
+        }}
+      />
     </View>
   );
 };
@@ -859,5 +948,66 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: Colors.borderLight,
     marginVertical: 4,
+  },
+  organizerControlCard: {
+    marginHorizontal: 16,
+    marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  organizerControlHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  organizerControlTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#111827',
+    letterSpacing: 0.6,
+  },
+  organizerControlSubtitle: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#059669',
+  },
+  organizerErrorText: {
+    fontSize: 12,
+    color: '#DC2626',
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  organizerControlRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  orgStartBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#111827',
+    borderRadius: 10,
+    paddingVertical: 10,
+  },
+  orgScoreBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#10B981',
+    borderRadius: 10,
+    paddingVertical: 10,
+  },
+  orgBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
   },
 });

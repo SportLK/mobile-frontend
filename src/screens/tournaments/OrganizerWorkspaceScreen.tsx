@@ -12,13 +12,15 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../api';
 import { tournamentService } from '../../services/tournamentService';
-import { Tournament, OrganizerWorkspaceStats } from '../../types/tournament.types';
+import { Tournament, OrganizerWorkspaceStats, TournamentStatus } from '../../types/tournament.types';
 import { COLORS } from '../../constants/colors';
 import {
   AwardIcon,
   BracketIcon,
+  CheckIcon,
   EditIcon,
   LivePulseIcon,
+  PlayIcon,
   PlusIcon,
   SportIcon,
   TrophyIcon,
@@ -44,12 +46,13 @@ export default function OrganizerWorkspaceScreen({
   onManageRegistrations,
   onSwitchWorkspace,
 }: Props) {
-  const { accessToken, userName } = useAuth();
+  const { accessToken, userId, userName } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [updatingTournamentId, setUpdatingTournamentId] = useState<string | null>(null);
   const [managerApplications, setManagerApplications] = useState<Array<{ id: string; organization: string; experience: string; user?: { fullName?: string; displayName?: string; email?: string } }>>([]);
   const [stats, setStats] = useState<OrganizerWorkspaceStats>({
     totalTournaments: 0,
@@ -147,8 +150,31 @@ export default function OrganizerWorkspaceScreen({
         return { label: 'COMPLETED', bg: '#E0E7FF', text: '#3730A3' };
       case 'REGISTRATION_CLOSED':
         return { label: 'REGISTRATION CLOSED', bg: '#FEF3C7', text: '#92400E' };
+      case 'CANCELLED':
+        return { label: 'SUSPENDED', bg: '#FEE2E2', text: '#991B1B' };
       default:
         return { label: status, bg: '#F3F4F6', text: '#4B5563' };
+    }
+  };
+
+  const handleQuickStatusChange = async (
+    tournament: Tournament,
+    nextStatus: TournamentStatus,
+  ) => {
+    if (!accessToken) return;
+    setUpdatingTournamentId(tournament.id);
+    try {
+      await tournamentService.updateTournament(accessToken, tournament.id, {
+        tournamentStatus: nextStatus,
+      });
+      await loadWorkspaceData();
+    } catch (err: any) {
+      Alert.alert(
+        'Status Update Error',
+        err?.message || 'Could not update tournament status.',
+      );
+    } finally {
+      setUpdatingTournamentId(null);
     }
   };
 
@@ -372,6 +398,61 @@ export default function OrganizerWorkspaceScreen({
                   <View style={[s.progressBarFill, { width: `${fillRatio * 100}%` }]} />
                 </View>
               </View>
+
+              {/* Quick Lifecycle Status Controls (Organizer Owner) */}
+              {String(tournament.organizerId) === String(userId) &&
+                tournament.tournamentStatus !== 'CANCELLED' &&
+                tournament.tournamentStatus !== 'COMPLETED' && (
+                  <View style={s.quickStatusRow}>
+                    {(tournament.tournamentStatus === 'DRAFT' ||
+                      tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' ||
+                      tournament.tournamentStatus === 'REGISTRATION_CLOSED') && (
+                      <Pressable
+                        style={[
+                          s.quickStartBtn,
+                          updatingTournamentId === tournament.id && { opacity: 0.6 },
+                        ]}
+                        disabled={updatingTournamentId === tournament.id}
+                        onPress={() => handleQuickStatusChange(tournament, 'ONGOING')}
+                      >
+                        {updatingTournamentId === tournament.id ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <>
+                            <PlayIcon size={12} color="#FFFFFF" />
+                            <Text style={s.quickStartText}>Start Tournament</Text>
+                          </>
+                        )}
+                      </Pressable>
+                    )}
+
+                    {tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' && (
+                      <Pressable
+                        style={s.quickSecondaryBtn}
+                        disabled={updatingTournamentId === tournament.id}
+                        onPress={() =>
+                          handleQuickStatusChange(tournament, 'REGISTRATION_CLOSED')
+                        }
+                      >
+                        <Text style={s.quickSecondaryText}>Close Entry</Text>
+                      </Pressable>
+                    )}
+
+                    {tournament.tournamentStatus === 'ONGOING' && (
+                      <Pressable
+                        style={[
+                          s.quickCompleteBtn,
+                          updatingTournamentId === tournament.id && { opacity: 0.6 },
+                        ]}
+                        disabled={updatingTournamentId === tournament.id}
+                        onPress={() => handleQuickStatusChange(tournament, 'COMPLETED')}
+                      >
+                        <CheckIcon size={12} color="#FFFFFF" />
+                        <Text style={s.quickStartText}>Complete Tournament</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                )}
 
               {/* Action Buttons Row */}
               <View style={s.cardActionsRow}>
@@ -799,6 +880,53 @@ const s = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#065F46',
+  },
+  quickStatusRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  quickStartBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#10B981',
+    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+  },
+  quickCompleteBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#111827',
+    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+  },
+  quickStartText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  quickSecondaryBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  quickSecondaryText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#111827',
   },
 });
 

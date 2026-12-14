@@ -58,6 +58,7 @@ export interface Match {
   tournament?: {
     id: string;
     tournamentName: string;
+    organizerId?: string;
   };
   sportType: SportType;
   homeTeamId: string;

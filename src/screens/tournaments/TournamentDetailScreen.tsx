@@ -18,6 +18,7 @@ import {
   RegistrationStatus,
   Tournament,
   TournamentRegistration,
+  TournamentStatus,
 } from '../../types/tournament.types';
 import {
   formatCoordinates,
@@ -35,6 +36,7 @@ import {
   CompassIcon,
   LocationPinIcon,
   MapViewIcon,
+  PlayIcon,
   RocketIcon,
   TrophyIcon,
   UsersIcon,
@@ -57,7 +59,7 @@ export default function TournamentDetailScreen({
   onOpenSchedules,
   onTournamentUpdated,
 }: Props) {
-  const { accessToken, roles, workspace } = useAuth();
+  const { accessToken, userId, roles, workspace } = useAuth();
 
   const [activeTab, setActiveTab] = useState<DetailTab>('OVERVIEW');
   const [tournament, setTournament] = useState<Tournament>(initialTournament);
@@ -67,6 +69,8 @@ export default function TournamentDetailScreen({
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingRegId, setUpdatingRegId] = useState<string | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState<TournamentStatus | null>(null);
+  const [statusFeedback, setStatusFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
 
   // Team Registration Modal (for Team Managers)
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
@@ -77,6 +81,11 @@ export default function TournamentDetailScreen({
   const [registering, setRegistering] = useState(false);
 
   const isOrganizer = workspace === 'organizer' || roles.includes('organizer');
+  const isTournamentOwner = Boolean(
+    accessToken &&
+      roles.includes('organizer') &&
+      String(tournament.organizerId) === String(userId),
+  );
   const canRegisterTeam = roles.includes('team_manager');
 
   const loadManagerTeams = useCallback(async () => {
@@ -154,8 +163,45 @@ export default function TournamentDetailScreen({
         return { label: 'COMPLETED', bg: '#E0E7FF', text: '#3730A3' };
       case 'REGISTRATION_CLOSED':
         return { label: 'REGISTRATION CLOSED', bg: '#FEF3C7', text: '#92400E' };
+      case 'CANCELLED':
+        return { label: 'SUSPENDED', bg: '#FEE2E2', text: '#991B1B' };
       default:
         return { label: status, bg: '#F3F4F6', text: '#4B5563' };
+    }
+  };
+
+  const handleUpdateTournamentStatus = async (nextStatus: TournamentStatus) => {
+    if (!accessToken || !isTournamentOwner) return;
+    setUpdatingStatus(nextStatus);
+    setStatusFeedback(null);
+    try {
+      const updated = await tournamentService.updateTournament(
+        accessToken,
+        tournament.id,
+        { tournamentStatus: nextStatus },
+      );
+      setTournament((prev) => ({
+        ...prev,
+        ...updated,
+        tournamentStatus: updated?.tournamentStatus ?? nextStatus,
+      }));
+      const label =
+        nextStatus === 'ONGOING'
+          ? 'Tournament started and is now live.'
+          : nextStatus === 'COMPLETED'
+          ? 'Tournament marked as completed.'
+          : nextStatus === 'OPEN_FOR_REGISTRATION'
+          ? 'Registration is now open.'
+          : 'Registration closed.';
+      setStatusFeedback({ text: label });
+      if (onTournamentUpdated) onTournamentUpdated();
+    } catch (err: any) {
+      setStatusFeedback({
+        text: err?.message || 'Failed to update tournament status.',
+        isError: true,
+      });
+    } finally {
+      setUpdatingStatus(null);
     }
   };
 
@@ -322,6 +368,134 @@ export default function TournamentDetailScreen({
             </Pressable>
           )}
         </View>
+
+        {/* ── Organizer Tournament Lifecycle Controls ─────────────── */}
+        {isTournamentOwner && (
+          <View style={s.organizerStatusCard}>
+            <View style={s.organizerStatusHeader}>
+              <Text style={s.organizerStatusEyebrow}>ORGANIZER EVENT CONTROLS</Text>
+              <Text style={s.organizerStatusValue}>
+                {statusBadge.label}
+              </Text>
+            </View>
+
+            {statusFeedback && (
+              <View
+                style={[
+                  s.statusFeedbackBox,
+                  statusFeedback.isError && s.statusFeedbackError,
+                ]}
+              >
+                <Text
+                  style={[
+                    s.statusFeedbackText,
+                    statusFeedback.isError && s.statusFeedbackErrorText,
+                  ]}
+                >
+                  {statusFeedback.text}
+                </Text>
+              </View>
+            )}
+
+            {tournament.tournamentStatus === 'CANCELLED' ? (
+              <Text style={s.suspendedNoticeText}>
+                This tournament has been suspended by an administrator.
+              </Text>
+            ) : tournament.tournamentStatus === 'COMPLETED' ? (
+              <View style={s.completedNoticeRow}>
+                <CheckIcon size={15} color="#065F46" />
+                <Text style={s.completedNoticeText}>
+                  Tournament completed. Final brackets and results are locked in.
+                </Text>
+              </View>
+            ) : (
+              <View style={s.organizerStatusBtnRow}>
+                {(tournament.tournamentStatus === 'DRAFT' ||
+                  tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' ||
+                  tournament.tournamentStatus === 'REGISTRATION_CLOSED') && (
+                  <Pressable
+                    style={[
+                      s.orgStatusPrimaryBtn,
+                      Boolean(updatingStatus) && s.btnDisabled,
+                    ]}
+                    disabled={Boolean(updatingStatus)}
+                    onPress={() => handleUpdateTournamentStatus('ONGOING')}
+                  >
+                    {updatingStatus === 'ONGOING' ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <>
+                        <PlayIcon size={14} color="#FFFFFF" />
+                        <Text style={s.orgStatusPrimaryText}>Start Tournament</Text>
+                      </>
+                    )}
+                  </Pressable>
+                )}
+
+                {(tournament.tournamentStatus === 'DRAFT' ||
+                  tournament.tournamentStatus === 'REGISTRATION_CLOSED') && (
+                  <Pressable
+                    style={[
+                      s.orgStatusSecondaryBtn,
+                      Boolean(updatingStatus) && s.btnDisabled,
+                    ]}
+                    disabled={Boolean(updatingStatus)}
+                    onPress={() =>
+                      handleUpdateTournamentStatus('OPEN_FOR_REGISTRATION')
+                    }
+                  >
+                    <Text style={s.orgStatusSecondaryText}>
+                      {updatingStatus === 'OPEN_FOR_REGISTRATION'
+                        ? 'Updating...'
+                        : 'Open Registration'}
+                    </Text>
+                  </Pressable>
+                )}
+
+                {tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' && (
+                  <Pressable
+                    style={[
+                      s.orgStatusSecondaryBtn,
+                      Boolean(updatingStatus) && s.btnDisabled,
+                    ]}
+                    disabled={Boolean(updatingStatus)}
+                    onPress={() =>
+                      handleUpdateTournamentStatus('REGISTRATION_CLOSED')
+                    }
+                  >
+                    <Text style={s.orgStatusSecondaryText}>
+                      {updatingStatus === 'REGISTRATION_CLOSED'
+                        ? 'Updating...'
+                        : 'Close Entry'}
+                    </Text>
+                  </Pressable>
+                )}
+
+                {tournament.tournamentStatus === 'ONGOING' && (
+                  <Pressable
+                    style={[
+                      s.orgStatusDarkBtn,
+                      Boolean(updatingStatus) && s.btnDisabled,
+                    ]}
+                    disabled={Boolean(updatingStatus)}
+                    onPress={() => handleUpdateTournamentStatus('COMPLETED')}
+                  >
+                    {updatingStatus === 'COMPLETED' ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <>
+                        <CheckIcon size={14} color="#FFFFFF" />
+                        <Text style={s.orgStatusPrimaryText}>
+                          Mark Completed
+                        </Text>
+                      </>
+                    )}
+                  </Pressable>
+                )}
+              </View>
+            )}
+          </View>
+        )}
 
         {/* ── Tab Switcher ────────────────────────────────────────── */}
         <View style={s.tabBar}>
@@ -1303,6 +1477,116 @@ const s = StyleSheet.create({
   },
   btnDisabled: {
     opacity: 0.6,
+  },
+  organizerStatusCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    marginBottom: 14,
+  },
+  organizerStatusHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  organizerStatusEyebrow: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#111827',
+    letterSpacing: 0.7,
+  },
+  organizerStatusValue: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#059669',
+  },
+  statusFeedbackBox: {
+    backgroundColor: '#ECFDF5',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 10,
+  },
+  statusFeedbackError: {
+    backgroundColor: '#FEF2F2',
+  },
+  statusFeedbackText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#065F46',
+  },
+  statusFeedbackErrorText: {
+    color: '#B91C1C',
+  },
+  suspendedNoticeText: {
+    fontSize: 12,
+    color: '#B91C1C',
+    fontWeight: '600',
+  },
+  completedNoticeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  completedNoticeText: {
+    fontSize: 12,
+    color: '#065F46',
+    fontWeight: '600',
+    flex: 1,
+  },
+  organizerStatusBtnRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  orgStatusPrimaryBtn: {
+    flex: 1,
+    minWidth: 140,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#10B981',
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  orgStatusDarkBtn: {
+    flex: 1,
+    minWidth: 140,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#111827',
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  orgStatusPrimaryText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  orgStatusSecondaryBtn: {
+    flex: 1,
+    minWidth: 120,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F3F4F6',
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  orgStatusSecondaryText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#111827',
   },
 });
 

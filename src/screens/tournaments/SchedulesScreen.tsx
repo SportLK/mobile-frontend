@@ -8,14 +8,19 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useAuth } from '../../context/AuthContext';
+import { matchService } from '../../services/matchService';
 import { tournamentService } from '../../services/tournamentService';
 import { Match, MatchStatus } from '../../types/match.types';
 import { Tournament } from '../../types/tournament.types';
+import OrganizerScoreModal from '../../components/OrganizerScoreModal';
 import {
   BackIcon,
   CalendarIcon,
+  EditIcon,
   LivePulseIcon,
   LocationPinIcon,
+  PlayIcon,
   TrophyIcon,
 } from '../../components/AppIcons';
 
@@ -32,10 +37,20 @@ export default function SchedulesScreen({
   onBack,
   onNavigateToBrackets,
 }: Props) {
+  const { accessToken, userId, roles } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [matches, setMatches] = useState<Match[]>([]);
   const [filter, setFilter] = useState<FilterStatus>('ALL');
+  const [editingMatch, setEditingMatch] = useState<Match | null>(null);
+  const [startingMatchId, setStartingMatchId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const isTournamentOrganizer = Boolean(
+    accessToken &&
+      roles.includes('organizer') &&
+      String(tournament.organizerId) === String(userId),
+  );
 
   const loadSchedules = useCallback(async () => {
     try {
@@ -57,6 +72,22 @@ export default function SchedulesScreen({
   const onRefresh = () => {
     setRefreshing(true);
     loadSchedules();
+  };
+
+  const handleStartMatch = async (matchId: string) => {
+    if (!accessToken || !isTournamentOrganizer) return;
+    setStartingMatchId(matchId);
+    setActionError(null);
+    try {
+      await matchService.updateMatchStatus(accessToken, matchId, {
+        matchStatus: 'LIVE',
+      });
+      await loadSchedules();
+    } catch (err: any) {
+      setActionError(err?.message || 'Could not start match.');
+    } finally {
+      setStartingMatchId(null);
+    }
   };
 
   const filteredMatches = matches.filter((m) => {
@@ -180,6 +211,12 @@ export default function SchedulesScreen({
             </Pressable>
           ))}
         </View>
+
+        {actionError && (
+          <View style={s.errorBanner}>
+            <Text style={s.errorBannerText}>{actionError}</Text>
+          </View>
+        )}
 
         {/* ── Match List ──────────────────────────────────────────── */}
         {loading ? (
@@ -306,12 +343,68 @@ export default function SchedulesScreen({
                       </Text>
                     </View>
                   )}
+
+                  {isTournamentOrganizer &&
+                    tournament.tournamentStatus !== 'CANCELLED' && (
+                      <View style={s.orgActionsRow}>
+                        {(m.matchStatus === 'SCHEDULED' ||
+                          m.matchStatus === 'POSTPONED') && (
+                          <Pressable
+                            style={[
+                              s.orgStartMatchBtn,
+                              startingMatchId === m.id && { opacity: 0.6 },
+                            ]}
+                            disabled={startingMatchId === m.id}
+                            onPress={() => handleStartMatch(m.id)}
+                          >
+                            {startingMatchId === m.id ? (
+                              <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                              <>
+                                <PlayIcon size={12} color="#FFFFFF" />
+                                <Text style={s.orgStartMatchText}>Start Match</Text>
+                              </>
+                            )}
+                          </Pressable>
+                        )}
+                        <Pressable
+                          style={
+                            isLive ? s.orgScorePrimaryBtn : s.orgScoreSecondaryBtn
+                          }
+                          onPress={() => setEditingMatch(m)}
+                        >
+                          <EditIcon
+                            size={12}
+                            color={isLive ? '#FFFFFF' : '#111827'}
+                          />
+                          <Text
+                            style={
+                              isLive
+                                ? s.orgScorePrimaryText
+                                : s.orgScoreSecondaryText
+                            }
+                          >
+                            {isLive ? 'Update Live Score' : 'Manage Score'}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    )}
                 </View>
               );
             })}
           </View>
         )}
       </ScrollView>
+
+      <OrganizerScoreModal
+        visible={Boolean(editingMatch)}
+        match={editingMatch}
+        accessToken={accessToken}
+        onClose={() => setEditingMatch(null)}
+        onSaved={() => {
+          void loadSchedules();
+        }}
+      />
     </View>
   );
 }
@@ -630,6 +723,75 @@ const s = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: '#DC2626',
+  },
+  errorBanner: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 12,
+  },
+  errorBannerText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#B91C1C',
+  },
+  orgActionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  orgStartMatchBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#111827',
+    borderRadius: 8,
+    paddingVertical: 9,
+  },
+  orgStartMatchText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  orgScorePrimaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#10B981',
+    borderRadius: 8,
+    paddingVertical: 9,
+  },
+  orgScorePrimaryText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  orgScoreSecondaryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  orgScoreSecondaryText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#111827',
   },
 });
 
