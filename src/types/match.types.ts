@@ -84,5 +84,11 @@ export interface Match {
   scheduledStartTime: string;
   matchStatus: MatchStatus;
   winnerTeamId?: string;
+  winnerTeam?: {
+    id: string;
+    teamName: string;
+    shortName?: string;
+    logoUrl?: string;
+  };
   score?: MatchScorecard;
 }

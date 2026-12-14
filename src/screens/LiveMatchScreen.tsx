@@ -23,6 +23,7 @@ import {
   SportIcon,
   StarIcon,
   TargetIcon,
+  TrophyIcon,
   ZapIcon,
 } from '../components/AppIcons';
 
@@ -307,6 +308,17 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
             <Text style={styles.equationText}>
               {match.score?.detailedScorecardJson?.currentStatus || `${homeTeamName} vs ${awayTeamName}`}
             </Text>
+            {match.matchStatus === 'COMPLETED' && match.winnerTeamId && (
+              <View style={styles.finalWinnerRow}>
+                <TrophyIcon size={13} color="#FDE68A" />
+                <Text style={styles.finalWinnerText}>
+                  Winner:{' '}
+                  {match.winnerTeamId === match.homeTeamId
+                    ? homeTeamName
+                    : awayTeamName}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -342,7 +354,11 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
                 }}
               >
                 <EditIcon size={14} color="#FFFFFF" />
-                <Text style={styles.orgBtnText}>Update Live Score</Text>
+                <Text style={styles.orgBtnText}>
+                  {match.matchStatus === 'COMPLETED'
+                    ? 'Update Match Result'
+                    : 'Update Live Score'}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1007,6 +1023,18 @@ const styles = StyleSheet.create({
   },
   orgBtnText: {
     color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  finalWinnerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    marginTop: 6,
+  },
+  finalWinnerText: {
+    color: '#FDE68A',
     fontSize: 12,
     fontWeight: '800',
   },

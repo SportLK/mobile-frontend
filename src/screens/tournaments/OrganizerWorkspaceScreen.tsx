@@ -33,6 +33,7 @@ interface Props {
   onCreateTournament?: () => void;
   onSelectTournament?: (tournament: Tournament) => void;
   onManageBrackets?: (tournament: Tournament) => void;
+  onManageSchedules?: (tournament: Tournament) => void;
   onManageRegistrations?: (tournament: Tournament) => void;
   onSwitchWorkspace?: () => void;
 }
@@ -43,6 +44,7 @@ export default function OrganizerWorkspaceScreen({
   onCreateTournament,
   onSelectTournament,
   onManageBrackets,
+  onManageSchedules,
   onManageRegistrations,
   onSwitchWorkspace,
 }: Props) {
@@ -401,30 +403,42 @@ export default function OrganizerWorkspaceScreen({
 
               {/* Quick Lifecycle Status Controls (Organizer Owner) */}
               {String(tournament.organizerId) === String(userId) &&
-                tournament.tournamentStatus !== 'CANCELLED' &&
-                tournament.tournamentStatus !== 'COMPLETED' && (
+                tournament.tournamentStatus !== 'CANCELLED' && (
                   <View style={s.quickStatusRow}>
                     {(tournament.tournamentStatus === 'DRAFT' ||
                       tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' ||
-                      tournament.tournamentStatus === 'REGISTRATION_CLOSED') && (
-                      <Pressable
-                        style={[
-                          s.quickStartBtn,
-                          updatingTournamentId === tournament.id && { opacity: 0.6 },
-                        ]}
-                        disabled={updatingTournamentId === tournament.id}
-                        onPress={() => handleQuickStatusChange(tournament, 'ONGOING')}
-                      >
-                        {updatingTournamentId === tournament.id ? (
-                          <ActivityIndicator size="small" color="#FFFFFF" />
-                        ) : (
-                          <>
-                            <PlayIcon size={12} color="#FFFFFF" />
-                            <Text style={s.quickStartText}>Start Tournament</Text>
-                          </>
-                        )}
-                      </Pressable>
-                    )}
+                      tournament.tournamentStatus === 'REGISTRATION_CLOSED') &&
+                      (confirmedCount >= Math.max(2, tournament.minParticipatingTeams || 2) ? (
+                        <Pressable
+                          style={[
+                            s.quickStartBtn,
+                            updatingTournamentId === tournament.id && { opacity: 0.6 },
+                          ]}
+                          disabled={updatingTournamentId === tournament.id}
+                          onPress={() => handleQuickStatusChange(tournament, 'ONGOING')}
+                        >
+                          {updatingTournamentId === tournament.id ? (
+                            <ActivityIndicator size="small" color="#FFFFFF" />
+                          ) : (
+                            <>
+                              <PlayIcon size={12} color="#FFFFFF" />
+                              <Text style={s.quickStartText}>Start Tournament</Text>
+                            </>
+                          )}
+                        </Pressable>
+                      ) : (
+                        <Pressable
+                          style={s.quickSecondaryBtn}
+                          onPress={() =>
+                            onManageRegistrations && onManageRegistrations(tournament)
+                          }
+                        >
+                          <Text style={s.quickSecondaryText}>
+                            Confirm Teams ({confirmedCount}/
+                            {Math.max(2, tournament.minParticipatingTeams || 2)})
+                          </Text>
+                        </Pressable>
+                      ))}
 
                     {tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' && (
                       <Pressable
@@ -439,16 +453,38 @@ export default function OrganizerWorkspaceScreen({
                     )}
 
                     {tournament.tournamentStatus === 'ONGOING' && (
+                      <>
+                        {onManageSchedules && (
+                          <Pressable
+                            style={s.quickStartBtn}
+                            onPress={() => onManageSchedules(tournament)}
+                          >
+                            <LivePulseIcon size={12} color="#FFFFFF" />
+                            <Text style={s.quickStartText}>Live Scores</Text>
+                          </Pressable>
+                        )}
+                        <Pressable
+                          style={[
+                            s.quickCompleteBtn,
+                            updatingTournamentId === tournament.id && { opacity: 0.6 },
+                          ]}
+                          disabled={updatingTournamentId === tournament.id}
+                          onPress={() => handleQuickStatusChange(tournament, 'COMPLETED')}
+                        >
+                          <CheckIcon size={12} color="#FFFFFF" />
+                          <Text style={s.quickStartText}>Finish Tournament</Text>
+                        </Pressable>
+                      </>
+                    )}
+
+                    {tournament.tournamentStatus === 'COMPLETED' && onManageSchedules && (
                       <Pressable
-                        style={[
-                          s.quickCompleteBtn,
-                          updatingTournamentId === tournament.id && { opacity: 0.6 },
-                        ]}
-                        disabled={updatingTournamentId === tournament.id}
-                        onPress={() => handleQuickStatusChange(tournament, 'COMPLETED')}
+                        style={s.quickSecondaryBtn}
+                        onPress={() => onManageSchedules(tournament)}
                       >
-                        <CheckIcon size={12} color="#FFFFFF" />
-                        <Text style={s.quickStartText}>Complete Tournament</Text>
+                        <Text style={s.quickSecondaryText}>
+                          View / Update Match Results
+                        </Text>
                       </Pressable>
                     )}
                   </View>

@@ -23,12 +23,14 @@ import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
 import { teamService } from '../../services/teamService';
 import { Team } from '../../types/team.types';
+import { Match } from '../../types/match.types';
 import {
   RegistrationStatus,
   Tournament,
   TournamentRegistration,
   TournamentStatus,
 } from '../../types/tournament.types';
+import OrganizerScoreModal from '../../components/OrganizerScoreModal';
 import {
   formatCoordinates,
   getGoogleMapsUrl,
@@ -43,6 +45,8 @@ import {
   ClockIcon,
   CloseIcon,
   CompassIcon,
+  EditIcon,
+  LivePulseIcon,
   LocationPinIcon,
   MapViewIcon,
   PlayIcon,
@@ -56,16 +60,18 @@ interface Props {
   onBack: () => void;
   onOpenBrackets?: (tournament: Tournament) => void;
   onOpenSchedules?: (tournament: Tournament) => void;
+  onSelectMatch?: (match: Match) => void;
   onTournamentUpdated?: () => void;
 }
 
-type DetailTab = 'OVERVIEW' | 'TEAMS' | 'RULES';
+type DetailTab = 'OVERVIEW' | 'RESULTS' | 'TEAMS' | 'RULES';
 
 export default function TournamentDetailScreen({
   tournament: initialTournament,
   onBack,
   onOpenBrackets,
   onOpenSchedules,
+  onSelectMatch,
   onTournamentUpdated,
 }: Props) {
   const { accessToken, userId, roles, workspace } = useAuth();
@@ -80,6 +86,8 @@ export default function TournamentDetailScreen({
   const [updatingRegId, setUpdatingRegId] = useState<string | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState<TournamentStatus | null>(null);
   const [statusFeedback, setStatusFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [matches, setMatches] = useState<Match[]>(initialTournament.matches || []);
+  const [editingMatch, setEditingMatch] = useState<Match | null>(null);
 
   // Team Registration Modal (for Team Managers)
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
@@ -281,19 +289,26 @@ export default function TournamentDetailScreen({
     }
   };
 
-  // Load fresh details and registrations
+  // Load fresh details, registrations, and matches/results
   const loadData = useCallback(async () => {
     try {
-      const [freshTournament, freshRegistrations] = await Promise.all([
+      const [freshTournament, freshRegistrations, freshMatches] = await Promise.all([
         tournamentService.getTournamentDetails(tournament.id).catch(() => null),
         tournamentService.getTournamentRegistrations(tournament.id).catch(() => null),
+        tournamentService.getTournamentSchedules(tournament.id).catch(() => null),
       ]);
 
       if (freshTournament) {
         setTournament(freshTournament);
+        if (!freshMatches && Array.isArray(freshTournament.matches)) {
+          setMatches(freshTournament.matches);
+        }
       }
       if (freshRegistrations) {
         setRegistrations(freshRegistrations);
+      }
+      if (Array.isArray(freshMatches)) {
+        setMatches(freshMatches);
       }
     } catch {
       // Keep existing data
@@ -345,11 +360,15 @@ export default function TournamentDetailScreen({
         ...updated,
         tournamentStatus: updated?.tournamentStatus ?? nextStatus,
       }));
+      if (Array.isArray(updated?.matches)) {
+        setMatches(updated.matches);
+      }
+      await loadData();
       const label =
         nextStatus === 'ONGOING'
-          ? 'Tournament started and is now live.'
+          ? 'Tournament started and match fixtures are ready for live scoring!'
           : nextStatus === 'COMPLETED'
-          ? 'Tournament marked as completed.'
+          ? 'Tournament finished! Completed match results are now published.'
           : nextStatus === 'OPEN_FOR_REGISTRATION'
           ? 'Registration is now open.'
           : 'Registration closed.';
@@ -447,6 +466,28 @@ export default function TournamentDetailScreen({
 
   const statusBadge = getStatusBadge(tournament.tournamentStatus);
   const confirmedTeams = registrations.filter((r) => r.registrationStatus === 'CONFIRMED');
+
+  const minRequiredTeams = Math.max(2, tournament.minParticipatingTeams || 2);
+  const confirmedTeamsCount = registrations.filter(
+    (r) => r.registrationStatus === 'CONFIRMED',
+  ).length;
+  const pendingTeamsCount = registrations.filter(
+    (r) => r.registrationStatus === 'PAYMENT_PENDING',
+  ).length;
+  const allRequiredTeamsReady = confirmedTeamsCount >= minRequiredTeams;
+  const completedMatches = matches.filter((m) => m.matchStatus === 'COMPLETED');
+  const activeOrUpcomingMatches = matches.filter(
+    (m) => m.matchStatus === 'LIVE' || m.matchStatus === 'SCHEDULED',
+  );
+  const championMatch = [...completedMatches]
+    .reverse()
+    .find((m) => Boolean(m.winnerTeamId));
+  const championTeamName = championMatch
+    ? championMatch.winnerTeam?.teamName ||
+      (championMatch.winnerTeamId === championMatch.homeTeamId
+        ? championMatch.homeTeam?.teamName
+        : championMatch.awayTeam?.teamName)
+    : null;
 
   return (
     <View style={s.container}>
@@ -576,104 +617,166 @@ export default function TournamentDetailScreen({
                 This tournament has been suspended by an administrator.
               </Text>
             ) : tournament.tournamentStatus === 'COMPLETED' ? (
-              <View style={s.completedNoticeRow}>
-                <CheckIcon size={15} color="#065F46" />
-                <Text style={s.completedNoticeText}>
-                  Tournament completed. Final brackets and results are locked in.
-                </Text>
+              <View style={{ gap: 10 }}>
+                <View style={s.completedNoticeRow}>
+                  <CheckIcon size={15} color="#065F46" />
+                  <Text style={s.completedNoticeText}>
+                    Tournament finished. Users can view all completed match results below.
+                  </Text>
+                </View>
+                {onOpenSchedules && (
+                  <Pressable
+                    style={s.orgStatusDarkBtn}
+                    onPress={() => onOpenSchedules(tournament)}
+                  >
+                    <EditIcon size={14} color="#FFFFFF" />
+                    <Text style={s.orgStatusPrimaryText}>
+                      Update Match Results & Scores
+                    </Text>
+                  </Pressable>
+                )}
               </View>
             ) : (
-              <View style={s.organizerStatusBtnRow}>
-                {(tournament.tournamentStatus === 'DRAFT' ||
-                  tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' ||
-                  tournament.tournamentStatus === 'REGISTRATION_CLOSED') && (
-                  <Pressable
-                    style={[
-                      s.orgStatusPrimaryBtn,
-                      Boolean(updatingStatus) && s.btnDisabled,
-                    ]}
-                    disabled={Boolean(updatingStatus)}
-                    onPress={() => handleUpdateTournamentStatus('ONGOING')}
-                  >
-                    {updatingStatus === 'ONGOING' ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <>
-                        <PlayIcon size={14} color="#FFFFFF" />
-                        <Text style={s.orgStatusPrimaryText}>Start Tournament</Text>
-                      </>
-                    )}
-                  </Pressable>
-                )}
+              <View style={{ gap: 10 }}>
+                <View style={s.readinessBox}>
+                  <Text style={s.readinessText}>
+                    Teams ready: {confirmedTeamsCount} / {minRequiredTeams} required
+                    {pendingTeamsCount > 0 ? ` (${pendingTeamsCount} pending review)` : ''}
+                  </Text>
+                </View>
 
-                {(tournament.tournamentStatus === 'DRAFT' ||
-                  tournament.tournamentStatus === 'REGISTRATION_CLOSED') && (
-                  <Pressable
-                    style={[
-                      s.orgStatusSecondaryBtn,
-                      Boolean(updatingStatus) && s.btnDisabled,
-                    ]}
-                    disabled={Boolean(updatingStatus)}
-                    onPress={() =>
-                      handleUpdateTournamentStatus('OPEN_FOR_REGISTRATION')
-                    }
-                  >
-                    <Text style={s.orgStatusSecondaryText}>
-                      {updatingStatus === 'OPEN_FOR_REGISTRATION'
-                        ? 'Updating...'
-                        : 'Open Registration'}
-                    </Text>
-                  </Pressable>
-                )}
+                <View style={s.organizerStatusBtnRow}>
+                  {(tournament.tournamentStatus === 'DRAFT' ||
+                    tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' ||
+                    tournament.tournamentStatus === 'REGISTRATION_CLOSED') && (
+                    <Pressable
+                      style={[
+                        s.orgStatusPrimaryBtn,
+                        (!allRequiredTeamsReady || Boolean(updatingStatus)) && s.btnDisabled,
+                      ]}
+                      disabled={Boolean(updatingStatus)}
+                      onPress={() => {
+                        if (!allRequiredTeamsReady) {
+                          setStatusFeedback({
+                            text: `Confirm at least ${minRequiredTeams} teams in the Teams tab before starting (${confirmedTeamsCount} confirmed).`,
+                            isError: true,
+                          });
+                          setActiveTab('TEAMS');
+                          return;
+                        }
+                        void handleUpdateTournamentStatus('ONGOING');
+                      }}
+                    >
+                      {updatingStatus === 'ONGOING' ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <>
+                          <PlayIcon size={14} color="#FFFFFF" />
+                          <Text style={s.orgStatusPrimaryText}>
+                            {allRequiredTeamsReady
+                              ? 'Start Tournament'
+                              : `Need ${minRequiredTeams - confirmedTeamsCount} More Team(s)`}
+                          </Text>
+                        </>
+                      )}
+                    </Pressable>
+                  )}
 
-                {tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' && (
-                  <Pressable
-                    style={[
-                      s.orgStatusSecondaryBtn,
-                      Boolean(updatingStatus) && s.btnDisabled,
-                    ]}
-                    disabled={Boolean(updatingStatus)}
-                    onPress={() =>
-                      handleUpdateTournamentStatus('REGISTRATION_CLOSED')
-                    }
-                  >
-                    <Text style={s.orgStatusSecondaryText}>
-                      {updatingStatus === 'REGISTRATION_CLOSED'
-                        ? 'Updating...'
-                        : 'Close Entry'}
-                    </Text>
-                  </Pressable>
-                )}
+                  {(tournament.tournamentStatus === 'DRAFT' ||
+                    tournament.tournamentStatus === 'REGISTRATION_CLOSED') && (
+                    <Pressable
+                      style={[
+                        s.orgStatusSecondaryBtn,
+                        Boolean(updatingStatus) && s.btnDisabled,
+                      ]}
+                      disabled={Boolean(updatingStatus)}
+                      onPress={() =>
+                        handleUpdateTournamentStatus('OPEN_FOR_REGISTRATION')
+                      }
+                    >
+                      <Text style={s.orgStatusSecondaryText}>
+                        {updatingStatus === 'OPEN_FOR_REGISTRATION'
+                          ? 'Updating...'
+                          : 'Open Registration'}
+                      </Text>
+                    </Pressable>
+                  )}
 
-                {tournament.tournamentStatus === 'ONGOING' && (
-                  <Pressable
-                    style={[
-                      s.orgStatusDarkBtn,
-                      Boolean(updatingStatus) && s.btnDisabled,
-                    ]}
-                    disabled={Boolean(updatingStatus)}
-                    onPress={() => handleUpdateTournamentStatus('COMPLETED')}
-                  >
-                    {updatingStatus === 'COMPLETED' ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <>
-                        <CheckIcon size={14} color="#FFFFFF" />
-                        <Text style={s.orgStatusPrimaryText}>
-                          Mark Completed
-                        </Text>
-                      </>
-                    )}
-                  </Pressable>
-                )}
+                  {tournament.tournamentStatus === 'OPEN_FOR_REGISTRATION' && (
+                    <Pressable
+                      style={[
+                        s.orgStatusSecondaryBtn,
+                        Boolean(updatingStatus) && s.btnDisabled,
+                      ]}
+                      disabled={Boolean(updatingStatus)}
+                      onPress={() =>
+                        handleUpdateTournamentStatus('REGISTRATION_CLOSED')
+                      }
+                    >
+                      <Text style={s.orgStatusSecondaryText}>
+                        {updatingStatus === 'REGISTRATION_CLOSED'
+                          ? 'Updating...'
+                          : 'Close Entry'}
+                      </Text>
+                    </Pressable>
+                  )}
+
+                  {tournament.tournamentStatus === 'ONGOING' && (
+                    <>
+                      {onOpenSchedules && (
+                        <Pressable
+                          style={s.orgStatusPrimaryBtn}
+                          onPress={() => onOpenSchedules(tournament)}
+                        >
+                          <LivePulseIcon size={14} color="#FFFFFF" />
+                          <Text style={s.orgStatusPrimaryText}>
+                            Live Scoring ({activeOrUpcomingMatches.length})
+                          </Text>
+                        </Pressable>
+                      )}
+                      <Pressable
+                        style={[
+                          s.orgStatusDarkBtn,
+                          Boolean(updatingStatus) && s.btnDisabled,
+                        ]}
+                        disabled={Boolean(updatingStatus)}
+                        onPress={() => handleUpdateTournamentStatus('COMPLETED')}
+                      >
+                        {updatingStatus === 'COMPLETED' ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <>
+                            <CheckIcon size={14} color="#FFFFFF" />
+                            <Text style={s.orgStatusPrimaryText}>
+                              Finish Tournament
+                            </Text>
+                          </>
+                        )}
+                      </Pressable>
+                    </>
+                  )}
+                </View>
               </View>
             )}
           </View>
         )}
 
+        {/* ── Champion Banner (when Tournament Completed) ────────── */}
+        {tournament.tournamentStatus === 'COMPLETED' && championTeamName && (
+          <View style={s.championBanner}>
+            <View style={s.championIconWrap}>
+              <TrophyIcon size={20} color="#92400E" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.championEyebrow}>TOURNAMENT CHAMPION</Text>
+              <Text style={s.championTitle}>{championTeamName}</Text>
+            </View>
+          </View>
+        )}
+
         {/* ── Tab Switcher ────────────────────────────────────────── */}
         <View style={s.tabBar}>
-          {(['OVERVIEW', 'TEAMS', 'RULES'] as DetailTab[]).map((tab) => (
+          {(['OVERVIEW', 'RESULTS', 'TEAMS', 'RULES'] as DetailTab[]).map((tab) => (
             <Pressable
               key={tab}
               style={[s.tabButton, activeTab === tab && s.tabButtonActive]}
@@ -682,9 +785,11 @@ export default function TournamentDetailScreen({
               <Text style={[s.tabText, activeTab === tab && s.tabTextActive]}>
                 {tab === 'OVERVIEW'
                   ? 'Overview'
+                  : tab === 'RESULTS'
+                  ? `Results (${completedMatches.length})`
                   : tab === 'TEAMS'
                   ? `Teams (${registrations.length})`
-                  : 'Rules & Venue'}
+                  : 'Rules'}
               </Text>
             </Pressable>
           ))}
@@ -795,6 +900,45 @@ export default function TournamentDetailScreen({
               )}
             </View>
 
+            {/* Completed Matches Snapshot (in Overview for immediate visibility) */}
+            {completedMatches.length > 0 && (
+              <View style={s.card}>
+                <View style={s.cardHeaderRow}>
+                  <Text style={s.cardHeader}>COMPLETED MATCH RESULTS</Text>
+                  <Pressable onPress={() => setActiveTab('RESULTS')}>
+                    <Text style={s.capacityCount}>See all ({completedMatches.length}) →</Text>
+                  </Pressable>
+                </View>
+                {completedMatches.slice(0, 3).map((m) => {
+                  const winnerName =
+                    m.winnerTeamId === m.homeTeamId
+                      ? m.homeTeam?.teamName
+                      : m.winnerTeamId === m.awayTeamId
+                      ? m.awayTeam?.teamName
+                      : null;
+                  return (
+                    <Pressable
+                      key={m.id}
+                      style={s.miniResultRow}
+                      onPress={() => onSelectMatch && onSelectMatch(m)}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.miniResultTeams} numberOfLines={1}>
+                          {m.homeTeam?.teamName || 'Home'} vs {m.awayTeam?.teamName || 'Away'}
+                        </Text>
+                        <Text style={s.miniResultMeta} numberOfLines={1}>
+                          {winnerName ? `Winner: ${winnerName}` : 'Completed'}
+                        </Text>
+                      </View>
+                      <Text style={s.miniResultScore}>
+                        {m.score?.homeTeamScoreDisplay || '0'} - {m.score?.awayTeamScoreDisplay || '0'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+
             {/* Organizer Profile Card */}
             <View style={s.card}>
               <Text style={s.cardHeader}>ORGANIZER ACCREDITATION</Text>
@@ -820,7 +964,144 @@ export default function TournamentDetailScreen({
           </View>
         )}
 
-        {/* ── TAB 2: TEAMS & REGISTRATIONS ───────────────────────── */}
+        {/* ── TAB 2: MATCHES & RESULTS ──────────────────────────── */}
+        {activeTab === 'RESULTS' && (
+          <View style={s.tabContent}>
+            {matches.length === 0 ? (
+              <View style={s.emptyCard}>
+                <View style={{ marginBottom: 10 }}><TrophyIcon size={32} color="#111827" /></View>
+                <Text style={s.emptyTitle}>No Matches Scheduled Yet</Text>
+                <Text style={s.emptySubtitle}>
+                  Once required teams are confirmed and the organizer starts the tournament, fixtures, live scores, and completed match results appear here.
+                </Text>
+              </View>
+            ) : (
+              [...matches]
+                .sort((a, b) => {
+                  const order: Record<string, number> = {
+                    COMPLETED: 0,
+                    LIVE: 1,
+                    SCHEDULED: 2,
+                  };
+                  return (order[a.matchStatus] ?? 9) - (order[b.matchStatus] ?? 9);
+                })
+                .map((m, idx) => {
+                  const isDone = m.matchStatus === 'COMPLETED';
+                  const isLiveMatch = m.matchStatus === 'LIVE';
+                  const winnerName =
+                    m.winnerTeamId === m.homeTeamId
+                      ? m.homeTeam?.teamName
+                      : m.winnerTeamId === m.awayTeamId
+                      ? m.awayTeam?.teamName
+                      : null;
+                  return (
+                    <View key={m.id || idx} style={s.resultCard}>
+                      <View style={s.resultCardTop}>
+                        <Text style={s.resultMatchDate}>
+                          {m.scheduledStartTime
+                            ? new Date(m.scheduledStartTime).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                              })
+                            : 'Match'}
+                        </Text>
+                        <View
+                          style={[
+                            s.resultStatusPill,
+                            isDone
+                              ? { backgroundColor: '#D1FAE5' }
+                              : isLiveMatch
+                              ? { backgroundColor: '#FEE2E2' }
+                              : { backgroundColor: '#E0E7FF' },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              s.resultStatusText,
+                              isDone
+                                ? { color: '#065F46' }
+                                : isLiveMatch
+                                ? { color: '#DC2626' }
+                                : { color: '#3730A3' },
+                            ]}
+                          >
+                            {isDone ? 'COMPLETED' : isLiveMatch ? 'LIVE' : 'SCHEDULED'}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={s.resultTeamsRow}>
+                        <Text
+                          style={[
+                            s.resultTeamName,
+                            m.winnerTeamId === m.homeTeamId && s.resultWinnerTeam,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {m.homeTeam?.teamName || 'Home Team'}
+                        </Text>
+                        <Text style={s.resultScoreVal}>
+                          {m.score?.homeTeamScoreDisplay || (m.matchStatus === 'SCHEDULED' ? '-' : '0')}
+                        </Text>
+                      </View>
+
+                      <View style={s.resultTeamsRow}>
+                        <Text
+                          style={[
+                            s.resultTeamName,
+                            m.winnerTeamId === m.awayTeamId && s.resultWinnerTeam,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {m.awayTeam?.teamName || 'Away Team'}
+                        </Text>
+                        <Text style={s.resultScoreVal}>
+                          {m.score?.awayTeamScoreDisplay || (m.matchStatus === 'SCHEDULED' ? '-' : '0')}
+                        </Text>
+                      </View>
+
+                      {isDone && (
+                        <View style={s.resultWinnerBanner}>
+                          <TrophyIcon size={13} color="#065F46" />
+                          <Text style={s.resultWinnerBannerText} numberOfLines={1}>
+                            {winnerName
+                              ? `Winner: ${winnerName}`
+                              : m.score?.detailedScorecardJson?.currentStatus || 'Match Completed'}
+                          </Text>
+                        </View>
+                      )}
+
+                      <View style={s.resultActionsRow}>
+                        {onSelectMatch && (
+                          <Pressable
+                            style={s.resultViewBtn}
+                            onPress={() => onSelectMatch(m)}
+                          >
+                            <Text style={s.resultViewBtnText}>
+                              {isLiveMatch ? 'Watch Live →' : 'View Full Scorecard →'}
+                            </Text>
+                          </Pressable>
+                        )}
+                        {isTournamentOwner && tournament.tournamentStatus !== 'CANCELLED' && (
+                          <Pressable
+                            style={s.resultEditBtn}
+                            onPress={() => setEditingMatch(m)}
+                          >
+                            <EditIcon size={12} color="#111827" />
+                            <Text style={s.resultEditBtnText}>
+                              {isDone ? 'Update Result' : 'Live Score'}
+                            </Text>
+                          </Pressable>
+                        )}
+                      </View>
+                    </View>
+                  );
+                })
+            )}
+          </View>
+        )}
+
+        {/* ── TAB 3: TEAMS & REGISTRATIONS ───────────────────────── */}
         {activeTab === 'TEAMS' && (
           <View style={s.tabContent}>
             <View style={s.listHeaderRow}>
@@ -917,7 +1198,7 @@ export default function TournamentDetailScreen({
                     )}
 
                     {/* Organizer Status Change Actions */}
-                    {isOrganizer && (
+                    {isTournamentOwner && (
                       <View style={s.regActionsRow}>
                         <Text style={s.actionsLabel}>ORGANIZER ACTION:</Text>
                         {isUpdating ? (
@@ -1040,6 +1321,17 @@ export default function TournamentDetailScreen({
           </View>
         )}
       </ScrollView>
+
+      <OrganizerScoreModal
+        visible={Boolean(editingMatch)}
+        match={editingMatch}
+        accessToken={accessToken}
+        onClose={() => setEditingMatch(null)}
+        onSaved={() => {
+          void loadData();
+          onTournamentUpdated?.();
+        }}
+      />
 
       {/* ── Modal: Register Team (For Team Managers) ─────────────── */}
       <Modal
@@ -2197,6 +2489,182 @@ const s = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#F3F4F6',
     marginTop: 8,
+  },
+  readinessBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  readinessText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  championBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FCD34D',
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 14,
+  },
+  championIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FDE68A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  championEyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#92400E',
+    letterSpacing: 0.7,
+  },
+  championTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#78350F',
+    marginTop: 2,
+  },
+  miniResultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+    gap: 10,
+  },
+  miniResultTeams: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  miniResultMeta: {
+    fontSize: 11,
+    color: '#059669',
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  miniResultScore: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#111827',
+    backgroundColor: '#F3F4F6',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  resultCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  resultCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  resultMatchDate: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#6B7280',
+  },
+  resultStatusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  resultStatusText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  resultTeamsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+    gap: 10,
+  },
+  resultTeamName: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  resultWinnerTeam: {
+    fontWeight: '900',
+    color: '#065F46',
+  },
+  resultScoreVal: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#111827',
+  },
+  resultWinnerBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#ECFDF5',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginTop: 8,
+  },
+  resultWinnerBannerText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#065F46',
+    flex: 1,
+  },
+  resultActionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  resultViewBtn: {
+    flex: 1,
+    backgroundColor: '#111827',
+    borderRadius: 8,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  resultViewBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  resultEditBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#F3F4F6',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+  },
+  resultEditBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#111827',
   },
 });
 

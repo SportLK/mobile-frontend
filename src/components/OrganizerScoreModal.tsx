@@ -493,48 +493,54 @@ export default function OrganizerScoreModal({
               )}
             </Pressable>
 
-            {/* Finalize / Complete Match Section */}
-            {match.matchStatus !== 'COMPLETED' && (
-              <View style={s.completeSection}>
-                <View style={s.completeHeader}>
-                  <TrophyIcon size={14} color="#111827" />
-                  <Text style={s.completeTitle}>FINISH MATCH & SET WINNER</Text>
-                </View>
-                <View style={s.winnerChipsRow}>
-                  {[
-                    { id: match.homeTeamId, label: homeName },
-                    { id: match.awayTeamId, label: awayName },
-                    { id: '', label: 'Draw / N/R' },
-                  ].map((opt) => {
-                    const selected = winnerTeamId === opt.id;
-                    return (
-                      <Pressable
-                        key={opt.id || 'draw'}
-                        style={[s.winnerChip, selected && s.winnerChipActive]}
-                        onPress={() => setWinnerTeamId(opt.id)}
-                      >
-                        <Text
-                          style={[
-                            s.winnerChipText,
-                            selected && s.winnerChipTextActive,
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <Pressable
-                  style={[s.completeBtn, saving && s.disabledBtn]}
-                  disabled={saving}
-                  onPress={handleCompleteMatch}
-                >
-                  <Text style={s.completeBtnText}>Complete Match</Text>
-                </Pressable>
+            {/* Finish Match / Update Final Match Result Section */}
+            <View style={s.completeSection}>
+              <View style={s.completeHeader}>
+                <TrophyIcon size={14} color="#111827" />
+                <Text style={s.completeTitle}>
+                  {match.matchStatus === 'COMPLETED'
+                    ? 'UPDATE MATCH RESULT & WINNER'
+                    : 'FINISH MATCH & SET WINNER'}
+                </Text>
               </View>
-            )}
+              <View style={s.winnerChipsRow}>
+                {[
+                  { id: match.homeTeamId, label: homeName },
+                  { id: match.awayTeamId, label: awayName },
+                  { id: '', label: 'Draw / N/R' },
+                ].map((opt) => {
+                  const selected = winnerTeamId === opt.id;
+                  return (
+                    <Pressable
+                      key={opt.id || 'draw'}
+                      style={[s.winnerChip, selected && s.winnerChipActive]}
+                      onPress={() => setWinnerTeamId(opt.id)}
+                    >
+                      <Text
+                        style={[
+                          s.winnerChipText,
+                          selected && s.winnerChipTextActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Pressable
+                style={[s.completeBtn, saving && s.disabledBtn]}
+                disabled={saving}
+                onPress={handleCompleteMatch}
+              >
+                <Text style={s.completeBtnText}>
+                  {match.matchStatus === 'COMPLETED'
+                    ? 'Update Match Result'
+                    : 'Complete Match'}
+                </Text>
+              </Pressable>
+            </View>
           </ScrollView>
         </View>
       </View>

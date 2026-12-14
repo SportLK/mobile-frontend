@@ -334,10 +334,11 @@ export default function MainApp() {
           setLiveMatches((prev) =>
             prev.map((m) =>
               m.id === payload.matchId
-                ? { ...m, matchStatus: payload.match.matchStatus }
+                ? { ...m, ...payload.match }
                 : m,
             ),
           );
+          void loadHomeMatches();
         }
       });
     } catch {
@@ -818,6 +819,109 @@ export default function MainApp() {
         onClose={() => setReportingPost(null)}
         onSubmit={submitReport}
       />
+
+      <Modal visible={createTournamentOpen} animationType="slide" onRequestClose={() => setCreateTournamentOpen(false)}>
+        <CreateTournamentScreen
+          onBack={() => {
+            setCreateTournamentOpen(false);
+            if (returnToOrganizerAfterCreate) setTimeout(() => setOrganizerWorkspaceOpen(true), 500);
+            setReturnToOrganizerAfterCreate(false);
+          }}
+          onCreateSuccess={() => {
+            setCreateTournamentOpen(false);
+            setWorkspaceRefreshKey((k) => k + 1);
+            if (returnToOrganizerAfterCreate) setTimeout(() => setOrganizerWorkspaceOpen(true), 500);
+            setReturnToOrganizerAfterCreate(false);
+          }}
+        />
+      </Modal>
+
+      <Modal visible={Boolean(selectedTournament)} animationType="slide" onRequestClose={() => setSelectedTournament(null)}>
+        {selectedTournament && (
+          <TournamentDetailScreen
+            tournament={selectedTournament}
+            onBack={() => setSelectedTournament(null)}
+            onTournamentUpdated={() => {
+              setWorkspaceRefreshKey((k) => k + 1);
+              void loadHomeMatches();
+            }}
+            onOpenBrackets={(t) => setBracketTournament(t)}
+            onOpenSchedules={(t) => setScheduleTournament(t)}
+            onSelectMatch={(m) => {
+              setSelectedTournament(null);
+              openMatchDetails(m);
+            }}
+          />
+        )}
+      </Modal>
+
+      <Modal visible={Boolean(bracketTournament)} animationType="slide" onRequestClose={() => setBracketTournament(null)}>
+        {bracketTournament && (
+          <BracketTreeScreen
+            tournament={bracketTournament}
+            onBack={() => setBracketTournament(null)}
+            onTournamentUpdated={() => setWorkspaceRefreshKey((k) => k + 1)}
+          />
+        )}
+      </Modal>
+
+      <Modal visible={Boolean(scheduleTournament)} animationType="slide" onRequestClose={() => setScheduleTournament(null)}>
+        {scheduleTournament && (
+          <SchedulesScreen
+            tournament={scheduleTournament}
+            onBack={() => setScheduleTournament(null)}
+            onMatchUpdated={() => {
+              setWorkspaceRefreshKey((k) => k + 1);
+              void loadHomeMatches();
+            }}
+            onNavigateToBrackets={() => {
+              const t = scheduleTournament;
+              setScheduleTournament(null);
+              setBracketTournament(t);
+            }}
+          />
+        )}
+      </Modal>
+
+      <Modal visible={organizerWorkspaceOpen} animationType="slide" onRequestClose={() => setOrganizerWorkspaceOpen(false)}>
+        <OrganizerWorkspaceScreen
+          key={workspaceRefreshKey}
+          onCreateTournament={() => openTournamentCreator(true)}
+          onSelectTournament={(t) => setSelectedTournament(t)}
+          onManageBrackets={(t) => setBracketTournament(t)}
+          onManageSchedules={(t) => setScheduleTournament(t)}
+          onManageRegistrations={(t) => setSelectedTournament(t)}
+          onSwitchWorkspace={() => setOrganizerWorkspaceOpen(false)}
+        />
+      </Modal>
+
+      {/* Teams & Squads Modal */}
+      <Modal visible={teamsModalOpen} animationType="slide" onRequestClose={() => setTeamsModalOpen(false)}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <TeamsScreen onBack={() => setTeamsModalOpen(false)} />
+        </SafeAreaView>
+      </Modal>
+
+      {/* Notifications Modal */}
+      <Modal visible={alertsModalOpen} animationType="slide" onRequestClose={() => setAlertsModalOpen(false)}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#FBFAF8' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#E5E7EB', backgroundColor: '#FFFFFF' }}>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827' }}>Notifications</Text>
+            <TouchableOpacity onPress={() => setAlertsModalOpen(false)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, padding: 6 }}>
+              <CloseIcon size={16} color="#111827" />
+              <Text style={{ fontSize: 15, fontWeight: '700', color: '#111827' }}>Close</Text>
+            </TouchableOpacity>
+          </View>
+          <Alerts
+            notifications={notifications}
+            setNotifications={setNotifications}
+            onMarkAll={markAllRead}
+            onRead={(id) => {
+              if (accessToken) apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }, accessToken).catch(() => undefined);
+            }}
+          />
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1033,6 +1137,13 @@ function HomeFeed({
                       <LocationPinIcon size={11} color="#94A3B8" />
                       <Text style={s.scoreFootText} numberOfLines={1}>
                         {m.score?.detailedScorecardJson?.currentStatus ||
+                          (isCompleted && m.winnerTeamId
+                            ? `Winner: ${
+                                m.winnerTeamId === m.homeTeamId
+                                  ? m.homeTeam?.teamName || 'Home'
+                                  : m.awayTeam?.teamName || 'Away'
+                              }`
+                            : null) ||
                           m.venue?.venueName ||
                           'Tap to inspect scorecard'}
                       </Text>
