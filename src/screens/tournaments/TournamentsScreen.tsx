@@ -18,7 +18,6 @@ import {
   CalendarIcon,
   SettingsIcon,
   StadiumIcon,
-  TicketIcon,
   TrophyIcon,
   UsersIcon,
 } from '../../components/AppIcons';
@@ -29,7 +28,6 @@ interface TournamentsScreenProps {
   onOpenSchedules: (tournament: Tournament) => void;
   onCreateTournament: () => void;
   onOpenOrganizerWorkspace: () => void;
-  onApplyOrganizer: () => void;
 }
 
 const FALLBACK_TOURNAMENTS: Tournament[] = [];
@@ -42,7 +40,6 @@ export default function TournamentsScreen({
   onOpenSchedules,
   onCreateTournament,
   onOpenOrganizerWorkspace,
-  onApplyOrganizer,
 }: TournamentsScreenProps) {
   const { roles } = useAuth();
   const isOrganizer = roles.includes('organizer');
@@ -112,18 +109,11 @@ export default function TournamentsScreen({
       {/* Top Header */}
       <View style={s.header}>
         <Text style={s.headerTitle}>Tournaments</Text>
-        {isOrganizer ? (
+        {isOrganizer && (
           <TouchableOpacity style={s.organizerBtn} onPress={onOpenOrganizerWorkspace}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Text style={s.organizerBtnText}>Organizer Workspace</Text>
               <SettingsIcon size={13} color="#FFFFFF" />
-            </View>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity style={s.applyBtn} onPress={onApplyOrganizer}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Text style={s.applyBtnText}>Host a Tournament</Text>
-              <TicketIcon size={13} color="#111827" />
             </View>
           </TouchableOpacity>
         )}
@@ -303,18 +293,6 @@ const s = StyleSheet.create({
   },
   organizerBtnText: {
     color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  applyBtn: {
-    borderWidth: 1,
-    borderColor: '#059669',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  applyBtnText: {
-    color: '#059669',
     fontSize: 11,
     fontWeight: '700',
   },
