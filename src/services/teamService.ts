@@ -157,12 +157,19 @@ export const teamService = {
     return apiRequest<TeamInvitation[]>(`/teams/${teamId}/invitations`, {}, token);
   },
 
-  async createInvitation(teamId: string, invitedUserId: string, token?: string): Promise<TeamInvitation> {
+  async createInvitation(
+    teamId: string,
+    payload: string | { email?: string; invitedUserId?: string },
+    token?: string,
+  ): Promise<TeamInvitation> {
+    const body = typeof payload === 'string'
+      ? (payload.includes('@') ? { email: payload.trim() } : { invitedUserId: payload.trim() })
+      : payload;
     return apiRequest<TeamInvitation>(
       `/teams/${teamId}/invitations`,
       {
         method: 'POST',
-        body: JSON.stringify({ invitedUserId }),
+        body: JSON.stringify(body),
       },
       token,
     );
@@ -178,6 +185,32 @@ export const teamService = {
       {
         method: 'DELETE',
       },
+      token,
+    );
+  },
+
+  async getMyInvitations(token?: string): Promise<TeamInvitation[]> {
+    return apiRequest<TeamInvitation[]>('/teams/invitations/mine', {}, token);
+  },
+
+  async acceptMyInvitation(
+    invitationId: string,
+    token?: string,
+  ): Promise<{ success: boolean; member: TeamMember; invitation: TeamInvitation }> {
+    return apiRequest<{ success: boolean; member: TeamMember; invitation: TeamInvitation }>(
+      `/teams/invitations/${invitationId}/accept`,
+      { method: 'POST' },
+      token,
+    );
+  },
+
+  async declineMyInvitation(
+    invitationId: string,
+    token?: string,
+  ): Promise<{ success: boolean; message: string }> {
+    return apiRequest<{ success: boolean; message: string }>(
+      `/teams/invitations/${invitationId}/decline`,
+      { method: 'POST' },
       token,
     );
   },
