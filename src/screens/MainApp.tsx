@@ -30,7 +30,6 @@ import {
 import { Community, FeedComment, FeedPost, Notification, RoleApplication, Workspace } from '../types';
 import SportsHubScreen from './SportsHubScreen';
 import TournamentsScreen from './tournaments/TournamentsScreen';
-import OrganizerApplicationScreen from './tournaments/OrganizerApplicationScreen';
 import OrganizerWorkspaceScreen from './tournaments/OrganizerWorkspaceScreen';
 import CreateTournamentScreen from './tournaments/CreateTournamentScreen';
 import TournamentDetailScreen from './tournaments/TournamentDetailScreen';
@@ -69,7 +68,6 @@ import {
   SparkleIcon,
   SportIcon,
   SunIcon,
-  TicketIcon,
   TrophyIcon,
   UserIcon,
   UsersIcon,
@@ -128,7 +126,6 @@ export default function MainApp() {
   const [profileEditOpen, setProfileEditOpen] = useState(false);
   const [profileNameDraft, setProfileNameDraft] = useState('');
   const [profileCityDraft, setProfileCityDraft] = useState('');
-  const [organizerAppOpen, setOrganizerAppOpen] = useState(false);
   const [createTournamentOpen, setCreateTournamentOpen] = useState(false);
   const [returnToOrganizerAfterCreate, setReturnToOrganizerAfterCreate] = useState(false);
   const [workspaceRefreshKey, setWorkspaceRefreshKey] = useState(0);
@@ -469,7 +466,6 @@ export default function MainApp() {
             onOpenSchedules={(t) => setScheduleTournament(t)}
             onCreateTournament={() => setCreateTournamentOpen(true)}
             onOpenOrganizerWorkspace={() => setOrganizerWorkspaceOpen(true)}
-            onApplyOrganizer={() => setOrganizerAppOpen(true)}
           />
         )}
 
@@ -489,8 +485,10 @@ export default function MainApp() {
             onToggleInterest={toggleInterest}
             onWorkspace={setWorkspace}
             onOpenTeams={() => setTeamsModalOpen(true)}
-            onApply={() => setApplicationOpen(true)}
-            onOpenOrganizerApp={() => setOrganizerAppOpen(true)}
+            onApply={(role) => {
+              if (role) setRoleChoice(role);
+              setApplicationOpen(true);
+            }}
             onOpenOrganizerWorkspace={() => setOrganizerWorkspaceOpen(true)}
             onOpenAlerts={() => setAlertsModalOpen(true)}
             onEdit={() => {
@@ -593,17 +591,6 @@ export default function MainApp() {
         onClose={() => setReportingPost(null)}
         onSubmit={submitReport}
       />
-
-      <Modal visible={organizerAppOpen} animationType="slide" onRequestClose={() => setOrganizerAppOpen(false)}>
-        <OrganizerApplicationScreen
-          onBack={() => setOrganizerAppOpen(false)}
-          onNavigateToWorkspace={() => {
-            setOrganizerAppOpen(false);
-            setWorkspace('organizer');
-            setOrganizerWorkspaceOpen(true);
-          }}
-        />
-      </Modal>
 
       <Modal visible={createTournamentOpen} animationType="slide" onRequestClose={() => setCreateTournamentOpen(false)}>
         <CreateTournamentScreen
@@ -1273,7 +1260,6 @@ function Profile({
   onApply,
   onEdit,
   onSignOut,
-  onOpenOrganizerApp,
   onOpenOrganizerWorkspace,
   onOpenAlerts,
 }: {
@@ -1289,10 +1275,9 @@ function Profile({
   onToggleInterest: (sport: string) => void;
   onWorkspace: (w: Workspace) => void;
   onOpenTeams: () => void;
-  onApply: () => void;
+  onApply: (role?: Exclude<Workspace, 'player'>) => void;
   onEdit: () => void;
   onSignOut: () => void;
-  onOpenOrganizerApp: () => void;
   onOpenOrganizerWorkspace: () => void;
   onOpenAlerts: () => void;
 }) {
@@ -1372,10 +1357,8 @@ function Profile({
                   onWorkspace(item.key);
                   if (item.key === 'team_manager') onOpenTeams();
                   if (item.key === 'organizer') onOpenOrganizerWorkspace();
-                } else if (item.key === 'organizer') {
-                  onOpenOrganizerApp();
                 } else {
-                  onApply();
+                  onApply(item.key as Exclude<Workspace, 'player'>);
                 }
               }}
               style={[s.workspaceRow, index < workspaces.length - 1 && s.workspaceRowBorder]}
@@ -1403,15 +1386,7 @@ function Profile({
             </Pressable>
           );
         })}
-        <Pressable style={s.applyRoleButton} onPress={onOpenOrganizerApp}>
-          <View style={[s.applyPlus, { backgroundColor: '#D1FAE5' }]}><TicketIcon size={15} color="#111827" /></View>
-          <View style={s.applyRoleCopy}>
-            <Text style={s.applyRoleTitle}>Tournament Organizer Accreditation</Text>
-            <Text style={s.applyRoleSub}>{roles.includes('organizer') ? 'Verified Organizer · View status & workspace' : 'Apply to host and sanction tournaments'}</Text>
-          </View>
-          <ChevronRightIcon size={16} color="#111827" />
-        </Pressable>
-        <Pressable style={s.applyRoleButton} onPress={onApply}>
+        <Pressable style={s.applyRoleButton} onPress={() => onApply()}>
           <View style={s.applyPlus}><PlusIcon size={15} color="#111827" /></View>
           <View style={s.applyRoleCopy}>
             <Text style={s.applyRoleTitle}>{applications.some((a) => a.status === 'Pending') ? 'Apply for another role' : 'Grow into a new role'}</Text>
