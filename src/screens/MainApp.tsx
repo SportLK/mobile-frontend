@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -12,6 +13,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -38,6 +40,9 @@ import SchedulesScreen from './tournaments/SchedulesScreen';
 import TeamsScreen from './teams/TeamsScreen';
 import RoleApplicationModal, { RoleApplicationSubmitPayload } from '../components/RoleApplicationModal';
 import { Tournament } from '../types/tournament.types';
+import { Match } from '../types/match.types';
+import { matchService } from '../services/matchService';
+import { socketService } from '../services/socketService';
 import {
   HomeIcon,
   CommunityIcon,
@@ -56,13 +61,15 @@ import {
   CloseIcon,
   CommentIcon,
   CricketIcon,
-  ExternalArrowIcon,
   FlagIcon,
   HeartIcon,
+  InfoIcon,
+  LivePulseIcon,
   LocationPinIcon,
   LockIcon,
   MoreDotsIcon,
   PlusIcon,
+  ScoreboardIcon,
   SearchIcon,
   ShareIcon,
   SparkleIcon,
@@ -99,6 +106,10 @@ export default function MainApp() {
 
   const [tab, setTab] = useState<MainTab>('Home');
   const [sportsHubTab, setSportsHubTab] = useState<'matches' | 'live' | 'stats'>('matches');
+  const [selectedHubMatch, setSelectedHubMatch] = useState<Match | null>(null);
+  const [matchSelectionVersion, setMatchSelectionVersion] = useState(0);
+  const [liveMatches, setLiveMatches] = useState<Match[]>([]);
+  const [loadingMatches, setLoadingMatches] = useState(true);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, FeedComment[]>>({});
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -232,6 +243,83 @@ export default function MainApp() {
       }))))
       .catch(() => undefined);
   }, [accessToken]);
+
+  // Fetch real live & recent matches for Home horizontal slider + listen for live updates
+  const loadHomeMatches = useCallback(async () => {
+    try {
+      const [liveList, allList] = await Promise.all([
+        matchService.getLiveMatches().catch(() => [] as Match[]),
+        matchService.getMatches('ALL').catch(() => [] as Match[]),
+      ]);
+
+      const mergedMap = new Map<string, Match>();
+      for (const m of [...(Array.isArray(liveList) ? liveList : []), ...(Array.isArray(allList) ? allList : [])]) {
+        if (m?.id && !mergedMap.has(m.id)) mergedMap.set(m.id, m);
+      }
+
+      const priorityOrder: Record<string, number> = {
+        LIVE: 0,
+        SCHEDULED: 1,
+        COMPLETED: 2,
+        POSTPONED: 3,
+        ABANDONED: 4,
+      };
+
+      const sorted = Array.from(mergedMap.values()).sort((a, b) => {
+        const pa = priorityOrder[a.matchStatus] ?? 9;
+        const pb = priorityOrder[b.matchStatus] ?? 9;
+        if (pa !== pb) return pa - pb;
+        return new Date(b.scheduledStartTime).getTime() - new Date(a.scheduledStartTime).getTime();
+      });
+
+      setLiveMatches(sorted.slice(0, 12));
+    } catch {
+      setLiveMatches([]);
+    } finally {
+      setLoadingMatches(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHomeMatches();
+    const timer = setInterval(loadHomeMatches, 20000);
+
+    try {
+      socketService.onScoreUpdated((payload) => {
+        if (payload?.matchId && payload?.score) {
+          setLiveMatches((prev) =>
+            prev.map((m) =>
+              m.id === payload.matchId
+                ? { ...m, score: { ...m.score, ...payload.score } }
+                : m,
+            ),
+          );
+        }
+      });
+      socketService.onStatusChanged((payload) => {
+        if (payload?.matchId && payload?.match) {
+          setLiveMatches((prev) =>
+            prev.map((m) =>
+              m.id === payload.matchId
+                ? { ...m, matchStatus: payload.match.matchStatus }
+                : m,
+            ),
+          );
+        }
+      });
+    } catch {
+      // Non-blocking socket setup
+    }
+
+    return () => clearInterval(timer);
+  }, [loadHomeMatches]);
+
+  function openMatchDetails(match: Match) {
+    setSelectedHubMatch(match);
+    setSportsHubTab('live');
+    setMatchSelectionVersion((v) => v + 1);
+    setTab('Matches');
+  }
 
   // Actions
   function toggleLike(id: string) {
@@ -403,13 +491,17 @@ export default function MainApp() {
           <HomeFeed
             firstName={firstName}
             currentDate={currentDateFormatted}
+            matches={liveMatches}
+            loadingMatches={loadingMatches}
             posts={posts}
             commentsByPost={commentsByPost}
             communities={communities}
-            joinedCount={joinedCount}
             onCompose={() => setComposerOpen(true)}
+            onSelectMatch={openMatchDetails}
             onNavigateTab={(targetTab, subTab) => {
+              setSelectedHubMatch(null);
               if (subTab) setSportsHubTab(subTab);
+              setMatchSelectionVersion((v) => v + 1);
               setTab(targetTab);
             }}
             onOpenTeams={() => setTeamsModalOpen(true)}
@@ -453,7 +545,13 @@ export default function MainApp() {
           />
         )}
 
-        {tab === 'Matches' && <SportsHubScreen initialTab={sportsHubTab} />}
+        {tab === 'Matches' && (
+          <SportsHubScreen
+            initialTab={sportsHubTab}
+            initialMatch={selectedHubMatch}
+            selectionVersion={matchSelectionVersion}
+          />
+        )}
 
         {tab === 'Profile' && (
           <Profile
@@ -504,7 +602,9 @@ export default function MainApp() {
           <Pressable
             style={s.tabButton}
             onPress={() => {
+              setSelectedHubMatch(null);
               setSportsHubTab('matches');
+              setMatchSelectionVersion((v) => v + 1);
               setTab('Matches');
             }}
           >
@@ -671,11 +771,13 @@ export default function MainApp() {
 function HomeFeed({
   firstName,
   currentDate,
+  matches,
+  loadingMatches,
   posts,
   commentsByPost,
   communities,
-  joinedCount,
   onCompose,
+  onSelectMatch,
   onNavigateTab,
   onOpenTeams,
   onLike,
@@ -688,11 +790,13 @@ function HomeFeed({
 }: {
   firstName: string;
   currentDate: string;
+  matches: Match[];
+  loadingMatches: boolean;
   posts: FeedPost[];
   commentsByPost: Record<string, FeedComment[]>;
   communities: Community[];
-  joinedCount: number;
   onCompose: () => void;
+  onSelectMatch: (match: Match) => void;
   onNavigateTab: (tab: MainTab, sportsHubSubTab?: 'matches' | 'live' | 'stats') => void;
   onOpenTeams: () => void;
   onLike: (id: string) => void;
@@ -703,6 +807,10 @@ function HomeFeed({
   setCommentText: (v: string) => void;
   onSubmitComment: (id: string) => void;
 }) {
+  const { width } = useWindowDimensions();
+  const cardWidth = Math.min(Math.max(Math.min(width, 640) - 56, 260), 336);
+  const liveCount = matches.filter((m) => m.matchStatus === 'LIVE').length;
+
   return (
     <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false}>
       {/* Real-time Date and Dynamic Greeting */}
@@ -718,26 +826,172 @@ function HomeFeed({
         <View style={s.dayChip}><Text style={s.dayChipText}>LK · 32°</Text></View>
       </View>
 
-      {/* Hero Banner Card */}
-      <View style={s.heroCard}>
-        <View style={s.heroGlow} />
-        <View>
-          <Text style={s.heroEyebrow}>THE SPORTLK COMMUNITY</Text>
-          <Text style={s.heroTitle}>Your game.{"\n"}Your people.</Text>
-          <Text style={s.heroDescription}>Find your team, share your wins, and play more grassroots sports.</Text>
-          <Pressable style={s.heroButton} onPress={onCompose}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text style={s.heroButtonText}>Share an update</Text>
-              <ExternalArrowIcon size={13} color="#111827" />
+      {/* Live Scores & Matches Horizontal Slider */}
+      <View style={s.liveSection}>
+        <View style={s.liveCarouselHead}>
+          <View style={s.liveCarouselTitleRow}>
+            <LivePulseIcon size={15} color="#111827" />
+            <Text style={s.sectionTitle}>Live scores &amp; matches</Text>
+            {liveCount > 0 && (
+              <View style={s.liveHeaderPill}>
+                <View style={s.liveHeaderDot} />
+                <Text style={s.liveHeaderPillText}>{liveCount} LIVE</Text>
+              </View>
+            )}
+          </View>
+          <TouchableOpacity onPress={() => onNavigateTab('Matches', 'matches')}>
+            <Text style={s.sectionArrow}>All matches →</Text>
+          </TouchableOpacity>
+        </View>
+
+        {loadingMatches && matches.length === 0 ? (
+          <View style={s.liveEmptyCard}>
+            <ActivityIndicator size="small" color="#FFFFFF" />
+            <Text style={s.liveEmptySub}>Loading live match scores…</Text>
+          </View>
+        ) : matches.length === 0 ? (
+          <Pressable
+            style={s.liveEmptyCard}
+            onPress={() => onNavigateTab('Matches', 'matches')}
+          >
+            <View style={s.liveEmptyIconWrap}>
+              <ScoreboardIcon size={22} color="#FFFFFF" />
+            </View>
+            <Text style={s.liveEmptyTitle}>No active matches right now</Text>
+            <Text style={s.liveEmptySub}>
+              Live ball-by-ball scores and scheduled fixtures will appear here to swipe.
+            </Text>
+            <View style={s.liveEmptyBtn}>
+              <Text style={s.liveEmptyBtnText}>Browse Match Hub</Text>
+              <ChevronRightIcon size={13} color="#111827" />
             </View>
           </Pressable>
-        </View>
-        <View style={s.heroBall}><Text style={s.heroBallText}>S</Text><View style={s.heroBallArc} /></View>
-        <View style={s.heroFoot}>
-          <Text style={s.heroFootStrong}>{joinedCount} communities joined</Text>
-          <Text style={s.heroFootDivider}>·</Text>
-          <Text style={{ color: '#C6D2DE', fontSize: 8 }}>Explore upcoming matches & tournaments</Text>
-        </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={cardWidth + 12}
+            snapToAlignment="start"
+            contentContainerStyle={s.liveCarouselTrack}
+          >
+            {matches.map((m) => {
+              const isLive = m.matchStatus === 'LIVE';
+              const isScheduled = m.matchStatus === 'SCHEDULED';
+              const isCompleted = m.matchStatus === 'COMPLETED';
+              const homeShort =
+                m.homeTeam?.shortName ||
+                (m.homeTeam?.teamName || 'HM').slice(0, 3).toUpperCase();
+              const awayShort =
+                m.awayTeam?.shortName ||
+                (m.awayTeam?.teamName || 'AW').slice(0, 3).toUpperCase();
+              const homeScore = m.score?.homeTeamScoreDisplay || (isScheduled ? '-' : '0');
+              const awayScore = m.score?.awayTeamScoreDisplay || (isScheduled ? '-' : '0');
+              const centerMeta = isLive
+                ? m.score?.detailedScorecardJson?.overs
+                  ? `Ov ${m.score.detailedScorecardJson.overs}`
+                  : m.score?.detailedScorecardJson?.clock || 'LIVE'
+                : isScheduled
+                ? new Date(m.scheduledStartTime).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                : 'FINAL';
+
+              return (
+                <Pressable
+                  key={m.id}
+                  onPress={() => onSelectMatch(m)}
+                  style={({ pressed }) => [
+                    s.scoreSlideCard,
+                    { width: cardWidth },
+                    pressed && s.scoreSlideCardPressed,
+                  ]}
+                >
+                  {/* Top Row: Tournament & Status */}
+                  <View style={s.scoreCardTop}>
+                    <View style={s.scoreCardSportWrap}>
+                      <SportIcon sport={m.sportType} size={13} color="#D5B568" />
+                      <Text style={s.scoreCardTournament} numberOfLines={1}>
+                        {m.tournament?.tournamentName || `${m.sportType} Match`}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        s.scoreStatusPill,
+                        isLive
+                          ? s.scoreStatusLive
+                          : isCompleted
+                          ? s.scoreStatusFinal
+                          : s.scoreStatusScheduled,
+                      ]}
+                    >
+                      {isLive && <View style={s.scoreLiveDot} />}
+                      <Text
+                        style={[
+                          s.scoreStatusText,
+                          isLive
+                            ? s.scoreStatusTextLive
+                            : isCompleted
+                            ? s.scoreStatusTextFinal
+                            : s.scoreStatusTextScheduled,
+                        ]}
+                      >
+                        {isLive ? 'LIVE' : isCompleted ? 'FINAL' : 'UPCOMING'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Center Teams & Scores */}
+                  <View style={s.scoreTeamsRow}>
+                    <View style={s.scoreTeamCol}>
+                      <View style={s.scoreTeamBadge}>
+                        <Text style={s.scoreTeamCode}>{homeShort}</Text>
+                      </View>
+                      <Text style={s.scoreTeamName} numberOfLines={1}>
+                        {m.homeTeam?.teamName || 'Home Team'}
+                      </Text>
+                      <Text style={s.scoreBigVal}>{homeScore}</Text>
+                    </View>
+
+                    <View style={s.scoreCenterCol}>
+                      <Text style={s.scoreVs}>VS</Text>
+                      <Text style={s.scoreClockText} numberOfLines={1}>
+                        {centerMeta}
+                      </Text>
+                    </View>
+
+                    <View style={s.scoreTeamCol}>
+                      <View style={s.scoreTeamBadgeAlt}>
+                        <Text style={s.scoreTeamCode}>{awayShort}</Text>
+                      </View>
+                      <Text style={s.scoreTeamName} numberOfLines={1}>
+                        {m.awayTeam?.teamName || 'Away Team'}
+                      </Text>
+                      <Text style={s.scoreBigVal}>{awayScore}</Text>
+                    </View>
+                  </View>
+
+                  {/* Footer Venue & Tap CTA */}
+                  <View style={s.scoreCardFoot}>
+                    <View style={s.scoreFootVenue}>
+                      <LocationPinIcon size={11} color="#94A3B8" />
+                      <Text style={s.scoreFootText} numberOfLines={1}>
+                        {m.score?.detailedScorecardJson?.currentStatus ||
+                          m.venue?.venueName ||
+                          'Tap to inspect scorecard'}
+                      </Text>
+                    </View>
+                    <View style={s.scoreFootCta}>
+                      <Text style={s.scoreFootCtaText}>Details</Text>
+                      <ChevronRightIcon size={13} color="#D5B568" />
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
       </View>
 
       {/* Unified 4-Module Quick Cards */}
@@ -1614,56 +1868,252 @@ const s = StyleSheet.create({
   dayChip: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, backgroundColor: '#F0EEE8', marginBottom: 2 },
   dayChipText: { color: '#78766F', fontSize: 9, fontWeight: '700' },
 
-  // Hero Card
-  heroCard: {
-    minHeight: 185,
-    overflow: 'hidden',
-    position: 'relative',
-    borderRadius: 16,
-    paddingHorizontal: 18,
-    paddingRight: 88,
-    paddingTop: 16,
-    paddingBottom: 14,
-    backgroundColor: '#17263B',
+  // Live Scores Carousel (Home Top Section)
+  liveSection: {
     marginBottom: 16,
   },
-  heroGlow: { position: 'absolute', width: 210, height: 210, borderRadius: 105, right: -43, top: -30, backgroundColor: 'rgba(213,181,104,.13)' },
-  heroEyebrow: { color: '#D6BC7F', fontSize: 8, letterSpacing: 1.35, fontWeight: '800' },
-  heroTitle: { marginTop: 6, color: '#FFFDF6', fontSize: 26, lineHeight: 28, letterSpacing: -1, fontWeight: '800' },
-  heroDescription: { marginTop: 6, maxWidth: 220, color: '#BCC5D0', fontSize: 10, lineHeight: 14 },
-  heroButton: { alignSelf: 'flex-start', marginTop: 12, backgroundColor: '#D6B66B', borderRadius: 7, paddingVertical: 7, paddingHorizontal: 11 },
-  heroButtonText: { color: '#283244', fontSize: 10, fontWeight: '700' },
-  heroArrow: { fontSize: 12 },
-  heroBall: {
-    position: 'absolute',
-    right: 22,
-    top: 50,
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+  liveCarouselHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  liveCarouselTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  liveHeaderPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEE2E2',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  liveHeaderDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#DC2626',
+  },
+  liveHeaderPillText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#DC2626',
+  },
+  liveCarouselTrack: {
+    gap: 12,
+    paddingRight: 16,
+  },
+  scoreSlideCard: {
+    borderRadius: 16,
+    paddingHorizontal: 15,
+    paddingVertical: 14,
+    backgroundColor: '#111A2B',
     borderWidth: 1,
-    borderColor: 'rgba(223,195,130,.62)',
-    backgroundColor: 'rgba(229,205,151,.12)',
+    borderColor: '#1E293B',
+  },
+  scoreSlideCardPressed: {
+    opacity: 0.92,
+  },
+  scoreCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 12,
+  },
+  scoreCardSportWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  scoreCardTournament: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#E2E8F0',
+    flex: 1,
+  },
+  scoreStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: 6,
+  },
+  scoreStatusLive: {
+    backgroundColor: 'rgba(239, 68, 68, 0.2)',
+  },
+  scoreStatusFinal: {
+    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+  },
+  scoreStatusScheduled: {
+    backgroundColor: 'rgba(213, 181, 104, 0.2)',
+  },
+  scoreLiveDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: '#EF4444',
+  },
+  scoreStatusText: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  scoreStatusTextLive: {
+    color: '#FCA5A5',
+  },
+  scoreStatusTextFinal: {
+    color: '#CBD5E1',
+  },
+  scoreStatusTextScheduled: {
+    color: '#E9D49E',
+  },
+  scoreTeamsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  scoreTeamCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  scoreTeamBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
     alignItems: 'center',
     justifyContent: 'center',
-    transform: [{ rotate: '-16deg' }],
+    marginBottom: 5,
   },
-  heroBallText: { color: '#E2C578', fontSize: 36, fontWeight: '900', fontStyle: 'italic' },
-  heroBallArc: { position: 'absolute', width: 68, height: 32, borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(224,195,128,.65)', transform: [{ rotate: '53deg' }] },
-  heroFoot: {
-    position: 'absolute',
-    left: 18,
-    right: 18,
-    bottom: 10,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,.12)',
-    paddingTop: 8,
-    flexDirection: 'row',
-    gap: 7,
+  scoreTeamBadgeAlt: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
     alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 5,
   },
-  heroFootStrong: { color: '#E9D49E', fontSize: 9, fontWeight: '700' },
-  heroFootDivider: { color: '#8090A1', fontSize: 11 },
+  scoreTeamCode: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#F8FAFC',
+  },
+  scoreTeamName: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#CBD5E1',
+    maxWidth: 100,
+    textAlign: 'center',
+    marginBottom: 3,
+  },
+  scoreBigVal: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: -0.5,
+  },
+  scoreCenterCol: {
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scoreVs: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#64748B',
+    letterSpacing: 1,
+  },
+  scoreClockText: {
+    marginTop: 4,
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#D5B568',
+  },
+  scoreCardFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 9,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    gap: 8,
+  },
+  scoreFootVenue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
+  },
+  scoreFootText: {
+    fontSize: 10,
+    color: '#94A3B8',
+    flex: 1,
+  },
+  scoreFootCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  scoreFootCtaText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#D5B568',
+  },
+  liveEmptyCard: {
+    borderRadius: 16,
+    padding: 18,
+    backgroundColor: '#111A2B',
+    alignItems: 'center',
+    gap: 6,
+  },
+  liveEmptyIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  liveEmptyTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  liveEmptySub: {
+    fontSize: 11,
+    color: '#94A3B8',
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+  liveEmptyBtn: {
+    marginTop: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#D6B66B',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  liveEmptyBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#111827',
+  },
 
   // Hub Cards (All 4 Members)
   hubCardsRow: {

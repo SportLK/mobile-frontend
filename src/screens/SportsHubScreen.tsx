@@ -17,15 +17,26 @@ export type SportsHubTab = 'matches' | 'live' | 'stats';
 
 interface SportsHubScreenProps {
   initialTab?: SportsHubTab;
+  initialMatch?: Match | null;
+  selectionVersion?: number;
 }
 
-export default function SportsHubScreen({ initialTab = 'matches' }: SportsHubScreenProps): React.JSX.Element {
+export default function SportsHubScreen({
+  initialTab = 'matches',
+  initialMatch = null,
+  selectionVersion = 0,
+}: SportsHubScreenProps): React.JSX.Element {
   const [currentTab, setCurrentTab] = useState<SportsHubTab>(initialTab);
-  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
+  const [selectedMatch, setSelectedMatch] = useState<Match | null>(initialMatch);
 
   useEffect(() => {
-    setCurrentTab(initialTab);
-  }, [initialTab]);
+    setSelectedMatch(initialMatch);
+    if (initialMatch) {
+      setCurrentTab('live');
+    } else {
+      setCurrentTab(initialTab);
+    }
+  }, [initialTab, initialMatch, selectionVersion]);
 
   const handleSelectMatch = (match: Match) => {
     setSelectedMatch(match);
