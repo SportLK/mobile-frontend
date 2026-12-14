@@ -8,66 +8,52 @@ import {
   TextInput,
   Modal,
   Alert,
-  ActivityIndicator,
   RefreshControl,
-  Image,
 } from 'react-native';
-import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { teamService } from '../../services/teamService';
 import {
   Team,
   TeamMember,
   TeamInvitation,
-  TeamChallenge,
   SportType,
   TeamMemberRole,
 } from '../../types/team.types';
 import {
   BackIcon,
-  CalendarIcon,
+  CheckIcon,
   CloseIcon,
   LocationPinIcon,
   MailIcon,
   PlusIcon,
-  StadiumIcon,
-  SwordsIcon,
 } from '../../components/AppIcons';
 
 interface TeamsScreenProps {
   onBack?: () => void;
 }
 
-const FALLBACK_TEAMS: Team[] = [];
-const FALLBACK_INVITATIONS: TeamInvitation[] = [];
-const FALLBACK_JOIN_REQUESTS: TeamInvitation[] = [];
-const FALLBACK_CHALLENGES: TeamChallenge[] = [];
-
 export default function TeamsScreen({ onBack }: TeamsScreenProps) {
   const { accessToken, userId, userName, userEmail, userCity, roles } = useAuth();
 
   // Navigation & Sub-views
-  const [mainTab, setMainTab] = useState<'my_teams' | 'browse' | 'challenges'>('my_teams');
+  const [mainTab, setMainTab] = useState<'my_teams' | 'browse' | 'invites'>('my_teams');
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
-  const [teamProfileTab, setTeamProfileTab] = useState<'roster' | 'join_requests' | 'invitations' | 'challenges'>('roster');
+  const [teamProfileTab, setTeamProfileTab] = useState<'roster' | 'join_requests' | 'invitations'>('roster');
 
   // Data states
-  const [teams, setTeams] = useState<Team[]>(FALLBACK_TEAMS);
-  const [invitations, setInvitations] = useState<TeamInvitation[]>(FALLBACK_INVITATIONS);
-  const [joinRequests, setJoinRequests] = useState<TeamInvitation[]>(FALLBACK_JOIN_REQUESTS);
-  const [challenges, setChallenges] = useState<TeamChallenge[]>(FALLBACK_CHALLENGES);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [invitations, setInvitations] = useState<TeamInvitation[]>([]);
+  const [joinRequests, setJoinRequests] = useState<TeamInvitation[]>([]);
+  const [myInvitations, setMyInvitations] = useState<TeamInvitation[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
-  const [selectedSport, setSelectedSport] = useState('All');
 
   // Modals
   const [createTeamModal, setCreateTeamModal] = useState(false);
   const [editTeamModal, setEditTeamModal] = useState(false);
-  const [addMemberModal, setAddMemberModal] = useState(false);
   const [editMemberModal, setEditMemberModal] = useState(false);
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
   const [inviteModal, setInviteModal] = useState(false);
-  const [challengeModal, setChallengeModal] = useState(false);
 
   // Form fields: Team
   const [formTeamName, setFormTeamName] = useState('');
@@ -75,50 +61,46 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
   const [formCity, setFormCity] = useState(userCity || 'Colombo');
   const [formBio, setFormBio] = useState('');
 
-  // Form fields: Member & Role
-  const [formMemberName, setFormMemberName] = useState('');
-  const [formMemberUserId, setFormMemberUserId] = useState('');
-  const [registeredPlayers, setRegisteredPlayers] = useState<Array<{ id: string; fullName: string; email: string }>>([]);
+  // Form fields: Squad Role & Jersey assignment among joined players
   const [formMemberRole, setFormMemberRole] = useState<TeamMemberRole>('SQUAD_PLAYER');
   const [formJersey, setFormJersey] = useState('');
+  const [savingRole, setSavingRole] = useState(false);
 
-  // Form fields: Invite & Challenge
-  const [formInviteUser, setFormInviteUser] = useState('');
-  const [formChallengeTargetId, setFormChallengeTargetId] = useState('');
-  const [formChallengeVenue, setFormChallengeVenue] = useState('Colombo Oval');
-  const [formChallengeDate, setFormChallengeDate] = useState('2026-11-25T15:00:00Z');
+  // Form fields: Email Invitation
+  const [formInviteEmail, setFormInviteEmail] = useState('');
+  const [matchingPlayers, setMatchingPlayers] = useState<Array<{ id: string; fullName: string; email: string }>>([]);
+  const [sendingInvite, setSendingInvite] = useState(false);
 
+  // Search matching registered SportLK players as email is typed
   useEffect(() => {
-    if (!addMemberModal || formMemberName.trim().length < 2 || !accessToken) {
-      setRegisteredPlayers([]);
+    if (!inviteModal || formInviteEmail.trim().length < 2 || !accessToken) {
+      setMatchingPlayers([]);
       return;
     }
     const timer = setTimeout(() => {
-      teamService.searchRegisteredPlayers(formMemberName, accessToken)
-        .then(setRegisteredPlayers)
-        .catch(() => setRegisteredPlayers([]));
+      teamService
+        .searchRegisteredPlayers(formInviteEmail.trim(), accessToken)
+        .then(setMatchingPlayers)
+        .catch(() => setMatchingPlayers([]));
     }, 250);
     return () => clearTimeout(timer);
-  }, [accessToken, addMemberModal, formMemberName]);
+  }, [accessToken, inviteModal, formInviteEmail]);
 
-  // Load teams & related records
+  // Load teams & incoming player invitations
   const loadData = useCallback(async () => {
     try {
-      const [data, openChallenges] = await Promise.all([
+      const [data, receivedInvites] = await Promise.all([
         teamService.getTeams({
-          sportType: selectedSport === 'All' ? undefined : selectedSport.toUpperCase(),
           search: search.trim() || undefined,
         }).catch(() => []),
-        teamService.getOpenChallenges().catch(() => []),
+        accessToken ? teamService.getMyInvitations(accessToken).catch(() => []) : Promise.resolve([]),
       ]);
       setTeams(Array.isArray(data) ? data : []);
-      if (Array.isArray(openChallenges) && openChallenges.length > 0) {
-        setChallenges(openChallenges);
-      }
+      setMyInvitations(Array.isArray(receivedInvites) ? receivedInvites : []);
     } catch {
-      // Kept fallback teams
+      // Keep current state
     }
-  }, [selectedSport, search]);
+  }, [accessToken, search]);
 
   useEffect(() => {
     loadData();
@@ -130,33 +112,49 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
     setRefreshing(false);
   };
 
-  // Helper: check if logged-in user manages this team
-  const isManagerOfTeam = (team: Team) => {
-    return (
-      Boolean(userId) && (team.managerId === userId || team.manager?.id === userId)
+  // Helper: check if logged-in user manages or is a joined member of this team
+  const isManagerOfTeam = (team: Team) =>
+    Boolean(userId) && (String(team.managerId) === String(userId) || String(team.manager?.id) === String(userId));
+
+  const isMemberOfTeam = (team: Team) =>
+    Boolean(userId) &&
+    (team.members || []).some(
+      (m) => String(m.userId) === String(userId) || String(m.user?.id) === String(userId),
     );
+
+  const getMemberName = (member: TeamMember): string =>
+    member.user?.displayName || (member.user as { fullName?: string } | undefined)?.fullName || member.user?.email || 'Joined Player';
+
+  const getInvitePlayerName = (inv: TeamInvitation): string =>
+    inv.invitedUser?.displayName || (inv.invitedUser as { fullName?: string } | undefined)?.fullName || inv.invitedUser?.email || 'Invited Player';
+
+  const refreshSelectedTeam = async (teamId: string, managerCheck?: boolean) => {
+    const fullTeam = await teamService.getTeamById(teamId);
+    if (fullTeam) {
+      setSelectedTeam(fullTeam);
+      setTeams((prev) => prev.map((t) => (t.id === fullTeam.id ? fullTeam : t)));
+    }
+    const isMgr = managerCheck ?? (fullTeam ? isManagerOfTeam(fullTeam) : false);
+    if (accessToken && isMgr) {
+      const [invs, reqs] = await Promise.all([
+        teamService.getTeamInvitations(teamId, accessToken).catch(() => []),
+        teamService.getJoinRequests(teamId, accessToken).catch(() => []),
+      ]);
+      setInvitations(invs || []);
+      setJoinRequests(reqs || []);
+    }
   };
 
   const openTeamProfile = async (team: Team) => {
     setSelectedTeam(team);
     setTeamProfileTab('roster');
-    if (accessToken && !team.id.startsWith('team-local-')) {
+    setInvitations([]);
+    setJoinRequests([]);
+    if (!team.id.startsWith('team-local-')) {
       try {
-        const fullTeam = await teamService.getTeamById(team.id);
-        if (fullTeam) {
-          setSelectedTeam(fullTeam);
-          setTeams((prev) => prev.map((t) => (t.id === fullTeam.id ? fullTeam : t)));
-        }
-        if (isManagerOfTeam(team)) {
-          const [invs, reqs] = await Promise.all([
-            teamService.getTeamInvitations(team.id, accessToken).catch(() => []),
-            teamService.getJoinRequests(team.id, accessToken).catch(() => []),
-          ]);
-          setInvitations(invs || []);
-          setJoinRequests(reqs || []);
-        }
+        await refreshSelectedTeam(team.id, isManagerOfTeam(team));
       } catch {
-        // Fallback
+        // Keep initial snapshot
       }
     }
   };
@@ -176,57 +174,25 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
       return;
     }
 
-    const newTeam: Team = {
-      id: `team-local-${Date.now()}`,
-      managerId: userId,
-      teamName: formTeamName.trim(),
-      sportType: formSportType,
-      primaryLocationCity: formCity.trim() || userCity || 'Colombo',
-      teamBio: formBio.trim(),
-      status: 'ACTIVE',
-      createdAt: new Date().toISOString().split('T')[0],
-      playersCount: 1,
-      manager: {
-        id: userId,
-        displayName: userName,
-        email: userEmail,
-      },
-      members: [
-        {
-          id: `m-${Date.now()}`,
-          teamId: `team-local-${Date.now()}`,
-          userId,
-          memberRole: 'CAPTAIN',
-          jerseyNumber: 1,
-          joinedAt: new Date().toISOString().split('T')[0],
-          user: { id: userId, displayName: userName, email: userEmail },
-        },
-      ],
-    };
-
     try {
       const created = await teamService.createTeam(
         {
           managerId: userId,
-          teamName: newTeam.teamName,
-          sportType: newTeam.sportType,
-          primaryLocationCity: newTeam.primaryLocationCity || undefined,
-          teamBio: newTeam.teamBio || undefined,
+          teamName: formTeamName.trim(),
+          sportType: formSportType,
+          primaryLocationCity: formCity.trim() || userCity || 'Colombo',
+          teamBio: formBio.trim() || undefined,
         },
         accessToken,
       );
-      newTeam.id = created.id;
       await loadData();
+      setCreateTeamModal(false);
+      setFormTeamName('');
+      setFormBio('');
+      Alert.alert('Team Created', `"${created.teamName || formTeamName.trim()}" has been established! You are registered as Captain.`);
     } catch (error) {
       Alert.alert('Team not created', error instanceof Error ? error.message : 'The backend could not create this team.');
-      return;
     }
-
-    setTeams((prev) => [newTeam, ...prev.filter((t) => t.id !== newTeam.id)]);
-    setCreateTeamModal(false);
-    setFormTeamName('');
-    setFormBio('');
-    Alert.alert('Team Created', `"${newTeam.teamName}" has been established! You are registered as Captain.`);
   };
 
   // ── 1b. Update Team Profile ────────────────────────────────────────────────
@@ -241,8 +207,8 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
     };
 
     try {
-      if (accessToken && !selectedTeam.id.startsWith('team-demo-')) {
-        await teamService.updateTeam(
+      if (accessToken && !selectedTeam.id.startsWith('team-local-')) {
+        const saved = await teamService.updateTeam(
           selectedTeam.id,
           {
             teamName: updated.teamName,
@@ -251,345 +217,206 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
           },
           accessToken,
         );
+        setSelectedTeam(saved);
+        setTeams((prev) => prev.map((t) => (t.id === saved.id ? saved : t)));
       }
-    } catch {
-      // Fallback
-    }
-
-    setSelectedTeam(updated);
-    setTeams((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-    setEditTeamModal(false);
-    Alert.alert('Profile Updated', 'Team details have been updated.');
-  };
-
-  // ── 2 & 4. Add Member to Roster ───────────────────────────────────────────
-  const handleAddMember = async () => {
-    if (!selectedTeam || !formMemberUserId) {
-      Alert.alert('Select a registered player', 'Search by name and select an active SportLK account.');
-      return;
-    }
-
-    const newMember: TeamMember = {
-      id: `m-${Date.now()}`,
-      teamId: selectedTeam.id,
-      userId: formMemberUserId,
-      memberRole: formMemberRole,
-      jerseyNumber: formJersey ? parseInt(formJersey, 10) : undefined,
-      joinedAt: new Date().toISOString().split('T')[0],
-      user: {
-        id: formMemberUserId,
-        displayName: formMemberName.trim(),
-        email: registeredPlayers.find((player) => player.id === formMemberUserId)?.email || '',
-      },
-    };
-
-    try {
-      if (!accessToken || selectedTeam.id.startsWith('team-demo-')) throw new Error('This team is not connected to the backend.');
-      await teamService.addTeamMember(selectedTeam.id, {
-        userId: newMember.userId,
-        memberRole: newMember.memberRole,
-        jerseyNumber: newMember.jerseyNumber || undefined,
-      }, accessToken);
+      setEditTeamModal(false);
+      Alert.alert('Profile Updated', 'Team details have been updated.');
     } catch (error) {
-      Alert.alert('Player not added', error instanceof Error ? error.message : 'The backend could not add this player.');
+      Alert.alert('Update failed', error instanceof Error ? error.message : 'Could not update team profile.');
+    }
+  };
+
+  // ── 2. Assign Squad Role & Jersey among Joined Players ─────────────────────
+  const openAssignRoleModal = (memberToSelect?: TeamMember) => {
+    const joined = selectedTeam?.members || [];
+    const target = memberToSelect || joined[0] || null;
+    if (!target) {
+      Alert.alert('No Joined Players', 'Invite a player by email first. Once they join, you can select their squad role and jersey number.');
+      return;
+    }
+    setSelectedMember(target);
+    setFormMemberRole(target.memberRole || 'SQUAD_PLAYER');
+    setFormJersey(target.jerseyNumber !== null && target.jerseyNumber !== undefined ? String(target.jerseyNumber) : '');
+    setEditMemberModal(true);
+  };
+
+  const handleSelectJoinedPlayerForRole = (member: TeamMember) => {
+    setSelectedMember(member);
+    setFormMemberRole(member.memberRole || 'SQUAD_PLAYER');
+    setFormJersey(member.jerseyNumber !== null && member.jerseyNumber !== undefined ? String(member.jerseyNumber) : '');
+  };
+
+  const handleUpdateMemberRole = async () => {
+    if (!selectedTeam || !selectedMember || !accessToken) return;
+
+    const parsedJersey = formJersey.trim() ? parseInt(formJersey.trim(), 10) : undefined;
+    if (formJersey.trim() && (Number.isNaN(parsedJersey) || (parsedJersey ?? 0) < 0 || (parsedJersey ?? 0) > 999)) {
+      Alert.alert('Invalid Jersey Number', 'Please enter a valid jersey number between 0 and 999.');
       return;
     }
 
-    const currentMembers = selectedTeam.members || [];
-    const updatedTeam = {
-      ...selectedTeam,
-      playersCount: (selectedTeam.playersCount || currentMembers.length) + 1,
-      members: [...currentMembers, newMember],
-    };
-
-    setSelectedTeam(updatedTeam);
-    setTeams((prev) => prev.map((t) => (t.id === updatedTeam.id ? updatedTeam : t)));
-    setAddMemberModal(false);
-    setFormMemberName('');
-    setFormMemberUserId('');
-    setFormJersey('');
-    Alert.alert('Player Added', `${newMember.user?.displayName} has been added to the squad roster.`);
-  };
-
-  // ── 4b. Update Member Role & Jersey ────────────────────────────────────────
-  const handleUpdateMemberRole = async () => {
-    if (!selectedTeam || !selectedMember) return;
-
-    const updatedMembers = (selectedTeam.members || []).map((m) => {
-      if (m.id === selectedMember.id) {
-        return {
-          ...m,
-          memberRole: formMemberRole,
-          jerseyNumber: formJersey ? parseInt(formJersey, 10) : m.jerseyNumber,
-        };
-      }
-      return m;
-    });
-
+    setSavingRole(true);
     try {
-      if (accessToken && !selectedTeam.id.startsWith('team-demo-')) {
-        await teamService.updateMemberRole(
-          selectedTeam.id,
-          selectedMember.id,
-          {
-            memberRole: formMemberRole,
-            jerseyNumber: formJersey ? parseInt(formJersey, 10) : undefined,
-          },
-          accessToken,
-        );
-      }
-    } catch {
-      // Fallback
+      await teamService.updateMemberRole(
+        selectedTeam.id,
+        selectedMember.id,
+        {
+          memberRole: formMemberRole,
+          ...(parsedJersey !== undefined ? { jerseyNumber: parsedJersey } : {}),
+        },
+        accessToken,
+      );
+      await refreshSelectedTeam(selectedTeam.id, true);
+      setEditMemberModal(false);
+      setSelectedMember(null);
+      Alert.alert('Squad Updated', 'Squad role and jersey number have been updated.');
+    } catch (error) {
+      Alert.alert('Update Failed', error instanceof Error ? error.message : 'Could not update squad role and jersey.');
+    } finally {
+      setSavingRole(false);
     }
-
-    const updatedTeam = { ...selectedTeam, members: updatedMembers };
-    setSelectedTeam(updatedTeam);
-    setTeams((prev) => prev.map((t) => (t.id === updatedTeam.id ? updatedTeam : t)));
-    setEditMemberModal(false);
-    setSelectedMember(null);
-    Alert.alert('Roster Updated', 'Player role and jersey number updated.');
   };
 
-  // ── 4c. Remove Member ──────────────────────────────────────────────────────
+  // ── 2b. Remove Joined Member ───────────────────────────────────────────────
   const handleRemoveMember = (member: TeamMember) => {
-    if (!selectedTeam) return;
+    if (!selectedTeam || !accessToken) return;
 
-    Alert.alert('Remove Player', `Remove ${member.user?.displayName || 'player'} from the roster?`, [
+    Alert.alert('Remove Player', `Remove ${getMemberName(member)} from the squad?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
         style: 'destructive',
         onPress: async () => {
           try {
-            if (accessToken && !selectedTeam.id.startsWith('team-demo-')) {
-              await teamService.removeTeamMember(selectedTeam.id, member.id, accessToken);
-            }
-          } catch {
-            // Fallback
+            await teamService.removeTeamMember(selectedTeam.id, member.id, accessToken);
+            await refreshSelectedTeam(selectedTeam.id, true);
+          } catch (error) {
+            Alert.alert('Remove Failed', error instanceof Error ? error.message : 'Could not remove player.');
           }
-
-          const currentMembers = selectedTeam.members || [];
-          const updatedMembers = currentMembers.filter((m) => m.id !== member.id);
-          const updatedTeam = {
-            ...selectedTeam,
-            playersCount: Math.max(1, (selectedTeam.playersCount || 1) - 1),
-            members: updatedMembers,
-          };
-
-          setSelectedTeam(updatedTeam);
-          setTeams((prev) => prev.map((t) => (t.id === updatedTeam.id ? updatedTeam : t)));
         },
       },
     ]);
   };
 
-  // ── 5. Invitations (Manager -> Player) ─────────────────────────────────────
+  // ── 3. Invite Player using Email (Manager -> Player) ──────────────────────
   const handleSendInvitation = async () => {
-    if (!selectedTeam || !formInviteUser.trim()) {
-      Alert.alert('Required', 'Please enter player username or email');
+    if (!selectedTeam || !accessToken) return;
+    const email = formInviteEmail.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      Alert.alert('Valid Email Required', 'Please enter a valid registered player email address.');
       return;
     }
 
-    const newInvite: TeamInvitation = {
-      id: `inv-${Date.now()}`,
-      teamId: selectedTeam.id,
-      invitedUserId: formInviteUser.trim(),
-      inviteType: 'MANAGER_TO_PLAYER',
-      status: 'PENDING',
-      createdAt: new Date().toISOString().split('T')[0],
-      invitedUser: {
-        id: formInviteUser.trim(),
-        displayName: formInviteUser.trim(),
-        email: `${formInviteUser.trim().toLowerCase().replace(/\s+/g, '')}@sportlk.com`,
-      },
-    };
-
+    setSendingInvite(true);
     try {
-      if (accessToken && !selectedTeam.id.startsWith('team-demo-')) {
-        await teamService.createInvitation(selectedTeam.id, newInvite.invitedUserId, accessToken);
-      }
-    } catch {
-      // Fallback
+      const savedInvite = await teamService.createInvitation(selectedTeam.id, { email }, accessToken);
+      setInvitations((prev) => [savedInvite, ...prev.filter((i) => i.id !== savedInvite.id)]);
+      setInviteModal(false);
+      setFormInviteEmail('');
+      setMatchingPlayers([]);
+      setTeamProfileTab('invitations');
+      Alert.alert(
+        'Invitation Sent',
+        `Invitation sent to ${email}. Once they accept from Teams & Squads → Invites, they will appear in Joined Players where you can assign their squad role and jersey number.`,
+      );
+    } catch (error) {
+      Alert.alert('Invitation Failed', error instanceof Error ? error.message : 'Could not send email invitation.');
+    } finally {
+      setSendingInvite(false);
     }
-
-    setInvitations((prev) => [newInvite, ...prev]);
-    setInviteModal(false);
-    setFormInviteUser('');
-    Alert.alert('Invitation Sent', `Formal invitation sent to ${newInvite.invitedUser?.displayName}.`);
   };
 
   const handleCancelInvitation = async (invitationId: string) => {
-    if (!selectedTeam) return;
+    if (!selectedTeam || !accessToken) return;
 
     try {
-      if (accessToken && !selectedTeam.id.startsWith('team-demo-')) {
-        await teamService.cancelInvitation(selectedTeam.id, invitationId, accessToken);
-      }
-    } catch {
-      // Fallback
+      await teamService.cancelInvitation(selectedTeam.id, invitationId, accessToken);
+      setInvitations((prev) => prev.filter((i) => i.id !== invitationId));
+      Alert.alert('Cancelled', 'Player invitation cancelled.');
+    } catch (error) {
+      Alert.alert('Cancel Failed', error instanceof Error ? error.message : 'Could not cancel invitation.');
     }
-
-    setInvitations((prev) => prev.filter((i) => i.id !== invitationId));
-    Alert.alert('Cancelled', 'Player invitation cancelled.');
   };
 
-  // ── 6. Join Requests (Player -> Team) ──────────────────────────────────────
+  // ── 4. Player Response to Received Invitations ────────────────────────────
+  const handleRespondToMyInvitation = async (invitation: TeamInvitation, accept: boolean) => {
+    if (!accessToken) return;
+    try {
+      if (accept) {
+        await teamService.acceptMyInvitation(invitation.id, accessToken);
+        await loadData();
+        setMainTab('my_teams');
+        Alert.alert(
+          'Joined Squad!',
+          `You have joined ${invitation.team?.teamName || 'the team'}. Your manager can now select your squad role and jersey number.`,
+        );
+      } else {
+        await teamService.declineMyInvitation(invitation.id, accessToken);
+        await loadData();
+        Alert.alert('Invitation Declined', 'You declined the team invitation.');
+      }
+    } catch (error) {
+      Alert.alert('Action Failed', error instanceof Error ? error.message : 'Could not process invitation.');
+    }
+  };
+
+  // ── 5. Join Requests (Player -> Team) ──────────────────────────────────────
   const handleSendJoinRequest = async (team: Team) => {
+    if (!accessToken || !userId) {
+      Alert.alert('Sign in required', 'Sign in before requesting to join a team.');
+      return;
+    }
+
     Alert.alert('Request to Join', `Send a join request to ${team.teamName}?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Send Request',
         onPress: async () => {
-          const req: TeamInvitation = {
-            id: `req-${Date.now()}`,
-            teamId: team.id,
-            invitedUserId: userName,
-            inviteType: 'PLAYER_REQUEST_TO_JOIN',
-            status: 'PENDING',
-            createdAt: new Date().toISOString().split('T')[0],
-            invitedUser: { id: userName, displayName: userName, email: userEmail },
-          };
-
           try {
-            if (accessToken && !team.id.startsWith('team-demo-')) {
-              await teamService.createJoinRequest(team.id, userName, accessToken);
-            }
-          } catch {
-            // Fallback
+            await teamService.createJoinRequest(team.id, userId, accessToken);
+            Alert.alert('Request Sent', `Your request to join ${team.teamName} has been submitted to the manager.`);
+          } catch (error) {
+            Alert.alert('Request Failed', error instanceof Error ? error.message : 'Could not submit join request.');
           }
-
-          setJoinRequests((prev) => [req, ...prev]);
-          Alert.alert('Request Sent', `Your request to join ${team.teamName} has been submitted to the manager.`);
         },
       },
     ]);
   };
 
   const handleAcceptJoinRequest = async (request: TeamInvitation) => {
-    if (!selectedTeam) return;
+    if (!selectedTeam || !accessToken) return;
 
     try {
-      if (accessToken && !selectedTeam.id.startsWith('team-demo-')) {
-        await teamService.acceptJoinRequest(selectedTeam.id, request.id, accessToken);
-      }
-    } catch {
-      // Fallback
+      await teamService.acceptJoinRequest(selectedTeam.id, request.id, accessToken);
+      await refreshSelectedTeam(selectedTeam.id, true);
+      setTeamProfileTab('roster');
+      Alert.alert('Request Accepted', `${getInvitePlayerName(request)} has joined the squad! You can now select their squad role and jersey number.`);
+    } catch (error) {
+      Alert.alert('Accept Failed', error instanceof Error ? error.message : 'Could not accept join request.');
     }
-
-    // Add player to roster
-    const newMember: TeamMember = {
-      id: `m-req-${Date.now()}`,
-      teamId: selectedTeam.id,
-      userId: request.invitedUserId,
-      memberRole: 'SQUAD_PLAYER',
-      jerseyNumber: (selectedTeam.members?.length || 0) + 1,
-      joinedAt: new Date().toISOString().split('T')[0],
-      user: request.invitedUser,
-    };
-
-    const updatedTeam = {
-      ...selectedTeam,
-      playersCount: (selectedTeam.playersCount || 0) + 1,
-      members: [...(selectedTeam.members || []), newMember],
-    };
-
-    setSelectedTeam(updatedTeam);
-    setTeams((prev) => prev.map((t) => (t.id === updatedTeam.id ? updatedTeam : t)));
-    setJoinRequests((prev) => prev.filter((r) => r.id !== request.id));
-    Alert.alert('Request Accepted', `${request.invitedUser?.displayName} is now a roster squad player!`);
   };
 
   const handleRejectJoinRequest = async (requestId: string) => {
-    if (!selectedTeam) return;
+    if (!selectedTeam || !accessToken) return;
 
     try {
-      if (accessToken && !selectedTeam.id.startsWith('team-demo-')) {
-        await teamService.rejectJoinRequest(selectedTeam.id, requestId, accessToken);
-      }
-    } catch {
-      // Fallback
+      await teamService.rejectJoinRequest(selectedTeam.id, requestId, accessToken);
+      setJoinRequests((prev) => prev.filter((r) => r.id !== requestId));
+      Alert.alert('Declined', 'Join request was declined.');
+    } catch (error) {
+      Alert.alert('Decline Failed', error instanceof Error ? error.message : 'Could not decline join request.');
     }
-
-    setJoinRequests((prev) => prev.filter((r) => r.id !== requestId));
-    Alert.alert('Declined', 'Join request was declined.');
-  };
-
-  // ── 7. Team Challenges ─────────────────────────────────────────────────────
-  const handleCreateChallenge = async () => {
-    if (!selectedTeam) return;
-    const targetTeam = teams.find((t) => t.id === formChallengeTargetId);
-    if (!targetTeam) {
-      Alert.alert('Required', 'Please select an opponent team to challenge');
-      return;
-    }
-
-    const newCh: TeamChallenge = {
-      id: `ch-${Date.now()}`,
-      challengerTeamId: selectedTeam.id,
-      challengedTeamId: targetTeam.id,
-      sportType: selectedTeam.sportType,
-      proposedMatchDate: formChallengeDate,
-      venueName: formChallengeVenue.trim() || 'Colombo Oval',
-      status: 'PENDING',
-      createdAt: new Date().toISOString().split('T')[0],
-      challengerTeam: selectedTeam,
-      challengedTeam: targetTeam,
-    };
-
-    try {
-      if (accessToken && !selectedTeam.id.startsWith('team-demo-')) {
-        await teamService.createChallenge(
-          selectedTeam.id,
-          {
-            challengedTeamId: targetTeam.id,
-            sportType: selectedTeam.sportType,
-            proposedMatchDate: formChallengeDate,
-            venueId: undefined,
-          },
-          accessToken,
-        );
-      }
-    } catch {
-      // Fallback
-    }
-
-    setChallenges((prev) => [newCh, ...prev]);
-    setChallengeModal(false);
-    Alert.alert('Challenge Dispatched', `Match challenge issued to ${targetTeam.teamName}!`);
-  };
-
-  // ── 8. Challenge Responses ─────────────────────────────────────────────────
-  const handleChallengeResponse = async (challenge: TeamChallenge, accept: boolean) => {
-    const nextStatus = accept ? 'ACCEPTED' : 'DECLINED';
-
-    try {
-      if (accessToken && !challenge.id.startsWith('ch-')) {
-        await teamService.respondToChallenge(
-          challenge.challengedTeamId,
-          challenge.id,
-          nextStatus,
-          accessToken,
-        );
-      }
-    } catch {
-      // Fallback
-    }
-
-    setChallenges((prev) =>
-      prev.map((c) => (c.id === challenge.id ? { ...c, status: nextStatus } : c))
-    );
-
-    Alert.alert(
-      accept ? 'Challenge Accepted' : 'Challenge Declined',
-      accept
-        ? `Match scheduled against ${challenge.challengerTeam?.teamName || 'the challenger'}! Prepare your squad.`
-        : 'The match challenge was declined.'
-    );
   };
 
   // Filtered views
-  const myTeams = teams.filter((t) => isManagerOfTeam(t));
-  const otherTeams = teams.filter((t) => !isManagerOfTeam(t));
+  const myTeams = teams.filter((t) => isManagerOfTeam(t) || isMemberOfTeam(t));
+  const otherTeams = teams.filter((t) => !isManagerOfTeam(t) && !isMemberOfTeam(t));
+  const joinedMembers = selectedTeam?.members || [];
+  const usedJerseyHint = joinedMembers
+    .filter((m) => m.id !== selectedMember?.id && m.jerseyNumber !== null && m.jerseyNumber !== undefined)
+    .map((m) => `#${m.jerseyNumber} (${getMemberName(m).split(' ')[0]})`)
+    .join(', ');
 
   return (
     <View style={s.container}>
@@ -604,12 +431,14 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
           )}
           <Text style={s.headerTitle}>Teams & Squads</Text>
         </View>
-        {roles.includes('team_manager') && <TouchableOpacity style={s.createBtn} onPress={() => setCreateTeamModal(true)}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <PlusIcon size={14} color="#FFFFFF" />
-            <Text style={s.createBtnText}>Create Team</Text>
-          </View>
-        </TouchableOpacity>}
+        {roles.includes('team_manager') && (
+          <TouchableOpacity style={s.createBtn} onPress={() => setCreateTeamModal(true)}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <PlusIcon size={14} color="#FFFFFF" />
+              <Text style={s.createBtnText}>Create Team</Text>
+            </View>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* ── Navigation Tabs ─────────────────────────────────────────────────── */}
@@ -627,15 +456,15 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
           onPress={() => setMainTab('browse')}
         >
           <Text style={[s.navTabText, mainTab === 'browse' && s.navTabTextActive]}>
-            Explore Teams ({otherTeams.length})
+            Explore ({otherTeams.length})
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[s.navTab, mainTab === 'challenges' && s.navTabActive]}
-          onPress={() => setMainTab('challenges')}
+          style={[s.navTab, mainTab === 'invites' && s.navTabActive]}
+          onPress={() => setMainTab('invites')}
         >
-          <Text style={[s.navTabText, mainTab === 'challenges' && s.navTabTextActive]}>
-            Challenges ({challenges.length})
+          <Text style={[s.navTabText, mainTab === 'invites' && s.navTabTextActive]}>
+            Invites ({myInvitations.length})
           </Text>
         </TouchableOpacity>
       </View>
@@ -646,59 +475,66 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {/* TAB 1: MY TEAMS */}
+        {/* TAB 1: MY SQUADS */}
         {mainTab === 'my_teams' && (
           <View style={s.section}>
             {myTeams.length === 0 ? (
               <View style={s.emptyBox}>
-                <Text style={s.emptyTitle}>You haven't created a squad yet</Text>
-                <Text style={s.emptySub}>Build your sports team, recruit squad players, manage roster, and issue match challenges.</Text>
-                {roles.includes('team_manager') && <TouchableOpacity style={s.primaryBtn} onPress={() => setCreateTeamModal(true)}>
-                  <Text style={s.primaryBtnText}>Create Your First Team</Text>
-                </TouchableOpacity>}
+                <Text style={s.emptyTitle}>No squads yet</Text>
+                <Text style={s.emptySub}>
+                  {roles.includes('team_manager')
+                    ? 'Create a sports team, invite players by email, and assign squad roles & jersey numbers once they join.'
+                    : 'Check your Invites tab for email invitations or explore existing teams to request to join.'}
+                </Text>
+                {roles.includes('team_manager') && (
+                  <TouchableOpacity style={s.primaryBtn} onPress={() => setCreateTeamModal(true)}>
+                    <Text style={s.primaryBtnText}>Create Your First Team</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             ) : (
-              myTeams.map((team) => (
-                <View key={team.id} style={s.teamCard}>
-                  <View style={s.teamCardHeader}>
-                    <View style={s.sportTag}>
-                      <Text style={s.sportTagText}>{team.sportType}</Text>
-                    </View>
-                    <View style={[s.cityTag, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
-                      <LocationPinIcon size={11} color="#111827" />
-                      <Text style={s.cityTagText}>{team.primaryLocationCity || 'Colombo'}</Text>
-                    </View>
-                  </View>
-                  <Text style={s.teamName}>{team.teamName}</Text>
-                  {Boolean(team.teamBio) && <Text style={s.teamBio} numberOfLines={2}>{team.teamBio}</Text>}
-                  <View style={s.teamMeta}>
-                    <Text style={s.metaText}>Manager: <Text style={s.metaBold}>{team.manager?.displayName || userName}</Text></Text>
-                    <Text style={s.metaDot}>·</Text>
-                    <Text style={s.metaText}>{team.members?.length || team.playersCount || 1} Roster Players</Text>
-                  </View>
-                  <View style={s.teamCardActions}>
-                    <TouchableOpacity
-                      style={s.outlineActionBtn}
-                      onPress={() => openTeamProfile(team)}
-                    >
-                      <Text style={s.outlineActionText}>View Full Profile & Roster →</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={s.primaryActionBtn}
-                      onPress={() => {
-                        setSelectedTeam(team);
-                        setFormChallengeTargetId('');
-                        setChallengeModal(true);
-                      }}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                        <Text style={s.primaryActionText}>Issue Challenge</Text>
-                        <SwordsIcon size={13} color="#FFFFFF" />
+              myTeams.map((team) => {
+                const managerView = isManagerOfTeam(team);
+                return (
+                  <View key={team.id} style={s.teamCard}>
+                    <View style={s.teamCardHeader}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View style={s.sportTag}>
+                          <Text style={s.sportTagText}>{team.sportType}</Text>
+                        </View>
+                        <View style={[s.roleOwnerBadge, !managerView && s.roleJoinedBadge]}>
+                          <Text style={[s.roleOwnerBadgeText, !managerView && s.roleJoinedBadgeText]}>
+                            {managerView ? 'MANAGER' : 'JOINED'}
+                          </Text>
+                        </View>
                       </View>
-                    </TouchableOpacity>
+                      <View style={[s.cityTag, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
+                        <LocationPinIcon size={11} color="#111827" />
+                        <Text style={s.cityTagText}>{team.primaryLocationCity || 'Colombo'}</Text>
+                      </View>
+                    </View>
+                    <Text style={s.teamName}>{team.teamName}</Text>
+                    {Boolean(team.teamBio) && <Text style={s.teamBio} numberOfLines={2}>{team.teamBio}</Text>}
+                    <View style={s.teamMeta}>
+                      <Text style={s.metaText}>
+                        Manager: <Text style={s.metaBold}>{team.manager?.displayName || (team.manager as any)?.fullName || userName}</Text>
+                      </Text>
+                      <Text style={s.metaDot}>·</Text>
+                      <Text style={s.metaText}>{team.members?.length || team.playersCount || 1} Joined Players</Text>
+                    </View>
+                    <View style={s.teamCardActions}>
+                      <TouchableOpacity
+                        style={s.outlineActionBtn}
+                        onPress={() => openTeamProfile(team)}
+                      >
+                        <Text style={s.outlineActionText}>
+                          {managerView ? 'Manage Joined Players & Invites →' : 'View Squad Profile & Roster →'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                </View>
-              ))
+                );
+              })
             )}
           </View>
         )}
@@ -716,128 +552,118 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
               />
             </View>
 
-            {otherTeams.map((team) => (
-              <View key={team.id} style={s.teamCard}>
-                <View style={s.teamCardHeader}>
-                  <View style={s.sportTag}>
-                    <Text style={s.sportTagText}>{team.sportType}</Text>
-                  </View>
-                  <View style={[s.cityTag, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
-                    <LocationPinIcon size={11} color="#111827" />
-                    <Text style={s.cityTagText}>{team.primaryLocationCity || 'Sri Lanka'}</Text>
-                  </View>
-                </View>
-                <Text style={s.teamName}>{team.teamName}</Text>
-                {Boolean(team.teamBio) && <Text style={s.teamBio} numberOfLines={2}>{team.teamBio}</Text>}
-                <View style={s.teamMeta}>
-                  <Text style={s.metaText}>Manager: <Text style={s.metaBold}>{team.manager?.displayName || 'Sports Club'}</Text></Text>
-                  <Text style={s.metaDot}>·</Text>
-                  <Text style={s.metaText}>{team.playersCount || team.members?.length || 1} Players</Text>
-                </View>
-                <View style={s.teamCardActions}>
-                  <TouchableOpacity
-                    style={s.outlineActionBtn}
-                    onPress={() => openTeamProfile(team)}
-                  >
-                    <Text style={s.outlineActionText}>View Team Profile</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={s.primaryActionBtn}
-                    onPress={() => handleSendJoinRequest(team)}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                      <Text style={s.primaryActionText}>Request to Join</Text>
-                      <PlusIcon size={13} color="#FFFFFF" />
-                    </View>
-                  </TouchableOpacity>
-                </View>
+            {otherTeams.length === 0 ? (
+              <View style={s.emptyBox}>
+                <Text style={s.emptyTitle}>No other teams found</Text>
+                <Text style={s.emptySub}>Try clearing your search filter or check back later.</Text>
               </View>
-            ))}
+            ) : (
+              otherTeams.map((team) => (
+                <View key={team.id} style={s.teamCard}>
+                  <View style={s.teamCardHeader}>
+                    <View style={s.sportTag}>
+                      <Text style={s.sportTagText}>{team.sportType}</Text>
+                    </View>
+                    <View style={[s.cityTag, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
+                      <LocationPinIcon size={11} color="#111827" />
+                      <Text style={s.cityTagText}>{team.primaryLocationCity || 'Sri Lanka'}</Text>
+                    </View>
+                  </View>
+                  <Text style={s.teamName}>{team.teamName}</Text>
+                  {Boolean(team.teamBio) && <Text style={s.teamBio} numberOfLines={2}>{team.teamBio}</Text>}
+                  <View style={s.teamMeta}>
+                    <Text style={s.metaText}>
+                      Manager: <Text style={s.metaBold}>{team.manager?.displayName || (team.manager as any)?.fullName || 'Sports Club'}</Text>
+                    </Text>
+                    <Text style={s.metaDot}>·</Text>
+                    <Text style={s.metaText}>{team.playersCount || team.members?.length || 1} Players</Text>
+                  </View>
+                  <View style={s.teamCardActions}>
+                    <TouchableOpacity
+                      style={s.outlineActionBtn}
+                      onPress={() => openTeamProfile(team)}
+                    >
+                      <Text style={s.outlineActionText}>View Team Profile</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={s.primaryActionBtn}
+                      onPress={() => handleSendJoinRequest(team)}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                        <Text style={s.primaryActionText}>Request to Join</Text>
+                        <PlusIcon size={13} color="#FFFFFF" />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))
+            )}
           </View>
         )}
 
-        {/* TAB 3: CHALLENGES */}
-        {mainTab === 'challenges' && (
+        {/* TAB 3: MY RECEIVED INVITATIONS */}
+        {mainTab === 'invites' && (
           <View style={s.section}>
             <View style={s.infoBanner}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={s.infoBannerTitle}>Grassroots Team Challenges</Text>
-                <SwordsIcon size={16} color="#111827" />
+                <MailIcon size={15} color="#065F46" />
+                <Text style={s.infoBannerTitle}>Team Invitations</Text>
               </View>
-              <Text style={s.infoBannerSub}>Challenge rival squads to sanctioned grassroots fixtures and track match responses.</Text>
+              <Text style={s.infoBannerSub}>
+                Invitations sent to {userEmail || 'your account'} appear here. Accept an invitation to join the squad.
+              </Text>
             </View>
 
-            {challenges.map((ch) => {
-              const isChallenged = myTeams.some((t) => t.id === ch.challengedTeamId);
-              const challengerName = ch.challengerTeam?.teamName || 'Challenger XI';
-              const challengedName = ch.challengedTeam?.teamName || 'Opponent XI';
-
-              return (
-                <View key={ch.id} style={s.challengeCard}>
-                  <View style={s.challengeHeader}>
-                    <Text style={s.challengeSport}>{ch.sportType} FIXTURE</Text>
-                    <View
-                      style={[
-                        s.statusChip,
-                        ch.status === 'ACCEPTED' && s.statusChipAccepted,
-                        ch.status === 'DECLINED' && s.statusChipDeclined,
-                      ]}
+            {myInvitations.length === 0 ? (
+              <View style={s.emptyBox}>
+                <Text style={s.emptyTitle}>No pending invitations</Text>
+                <Text style={s.emptySub}>When a team manager invites you by email, their invitation will appear here for you to accept.</Text>
+              </View>
+            ) : (
+              myInvitations.map((inv) => (
+                <View key={inv.id} style={s.teamCard}>
+                  <View style={s.teamCardHeader}>
+                    <View style={s.sportTag}>
+                      <Text style={s.sportTagText}>{inv.team?.sportType || 'SQUAD'}</Text>
+                    </View>
+                    <View style={s.statusChip}>
+                      <Text style={s.statusChipText}>INVITED</Text>
+                    </View>
+                  </View>
+                  <Text style={s.teamName}>{inv.team?.teamName || 'SportLK Squad'}</Text>
+                  <Text style={s.metaText}>
+                    Manager:{' '}
+                    <Text style={s.metaBold}>
+                      {inv.team?.manager?.displayName || (inv.team?.manager as any)?.fullName || 'Team Manager'}
+                    </Text>
+                    {inv.team?.primaryLocationCity ? ` · ${inv.team.primaryLocationCity}` : ''}
+                  </Text>
+                  <View style={s.inviteActionsRow}>
+                    <TouchableOpacity
+                      style={s.acceptBtn}
+                      onPress={() => handleRespondToMyInvitation(inv, true)}
                     >
-                      <Text
-                        style={[
-                          s.statusChipText,
-                          ch.status === 'ACCEPTED' && s.statusChipTextAccepted,
-                          ch.status === 'DECLINED' && s.statusChipTextDeclined,
-                        ]}
-                      >
-                        {ch.status}
-                      </Text>
-                    </View>
+                      <Text style={s.acceptBtnText}>Accept & Join Squad</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={s.declineBtn}
+                      onPress={() => handleRespondToMyInvitation(inv, false)}
+                    >
+                      <Text style={s.declineBtnText}>Decline</Text>
+                    </TouchableOpacity>
                   </View>
-
-                  <View style={s.matchupRow}>
-                    <Text style={s.matchupTeam} numberOfLines={1}>{challengerName}</Text>
-                    <Text style={s.matchupVs}>VS</Text>
-                    <Text style={s.matchupTeam} numberOfLines={1}>{challengedName}</Text>
-                  </View>
-
-                  <View style={s.matchupMeta}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <StadiumIcon size={12} color="#111827" />
-                      <Text style={s.matchupMetaText}>{ch.venueName || 'Local Ground'}</Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <CalendarIcon size={12} color="#111827" />
-                      <Text style={s.matchupMetaText}>{new Date(ch.proposedMatchDate).toDateString()}</Text>
-                    </View>
-                  </View>
-
-                  {/* Accept / Decline actions if challenge is pending for my team */}
-                  {ch.status === 'PENDING' && isChallenged && (
-                    <View style={s.challengeActionsRow}>
-                      <TouchableOpacity
-                        style={s.acceptBtn}
-                        onPress={() => handleChallengeResponse(ch, true)}
-                      >
-                        <Text style={s.acceptBtnText}>Accept Challenge</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={s.declineBtn}
-                        onPress={() => handleChallengeResponse(ch, false)}
-                      >
-                        <Text style={s.declineBtnText}>Decline</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
                 </View>
-              );
-            })}
+              ))
+            )}
           </View>
         )}
       </ScrollView>
 
-      {/* ── MODAL: 2. Full Team Profile Screen ─────────────────────────────── */}
-      <Modal visible={Boolean(selectedTeam && !createTeamModal && !editTeamModal && !addMemberModal && !editMemberModal && !inviteModal && !challengeModal)} animationType="slide">
+      {/* ── MODAL: Full Team Profile & Joined Players ────────────────────────── */}
+      <Modal
+        visible={Boolean(selectedTeam && !createTeamModal && !editTeamModal && !editMemberModal && !inviteModal)}
+        animationType="slide"
+      >
         {selectedTeam && (
           <View style={s.fullModalContainer}>
             {/* Header */}
@@ -880,46 +706,42 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                   <View style={s.statusTag}><Text style={s.statusTagText}>{selectedTeam.status}</Text></View>
                 </View>
                 <Text style={s.profileBio}>{selectedTeam.teamBio || 'No team bio provided.'}</Text>
-                <Text style={s.profileManager}>Manager: <Text style={{ fontWeight: '700' }}>{selectedTeam.manager?.displayName || userName}</Text></Text>
+                <Text style={s.profileManager}>
+                  Manager: <Text style={{ fontWeight: '700' }}>{selectedTeam.manager?.displayName || (selectedTeam.manager as any)?.fullName || userName}</Text>
+                </Text>
 
-                {/* Manager Quick Actions */}
+                {/* Manager Quick Actions: Invite Player by Email only */}
                 {isManagerOfTeam(selectedTeam) ? (
                   <View style={s.profileActionsRow}>
-                    <TouchableOpacity style={s.profileActionBtn} onPress={() => setAddMemberModal(true)}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <PlusIcon size={13} color="#111827" />
-                        <Text style={s.profileActionText}>Add Player</Text>
-                      </View>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={s.profileActionBtn} onPress={() => setInviteModal(true)}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <MailIcon size={13} color="#111827" />
-                        <Text style={s.profileActionText}>Invite Player</Text>
-                      </View>
-                    </TouchableOpacity>
                     <TouchableOpacity
-                      style={[s.profileActionBtn, { backgroundColor: '#111827' }]}
+                      style={s.profileActionBtn}
                       onPress={() => {
-                        setFormChallengeTargetId('');
-                        setChallengeModal(true);
+                        setFormInviteEmail('');
+                        setMatchingPlayers([]);
+                        setInviteModal(true);
                       }}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <SwordsIcon size={13} color="#FFFFFF" />
-                        <Text style={[s.profileActionText, { color: '#FFFFFF' }]}>Challenge</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <MailIcon size={14} color="#FFFFFF" />
+                        <Text style={s.profileActionText}>Invite Player by Email</Text>
                       </View>
                     </TouchableOpacity>
                   </View>
-                ) : (
+                ) : !isMemberOfTeam(selectedTeam) ? (
                   <TouchableOpacity
-                    style={[s.profileActionBtn, { backgroundColor: '#059669', alignSelf: 'stretch', marginTop: 12 }]}
+                    style={[s.profileActionBtn, { backgroundColor: '#059669', alignSelf: 'stretch', marginTop: 12, alignItems: 'center' }]}
                     onPress={() => handleSendJoinRequest(selectedTeam)}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                      <Text style={[s.profileActionText, { color: '#FFFFFF' }]}>Request to Join Squad</Text>
+                      <Text style={s.profileActionText}>Request to Join Squad</Text>
                       <PlusIcon size={13} color="#FFFFFF" />
                     </View>
                   </TouchableOpacity>
+                ) : (
+                  <View style={s.joinedMemberBanner}>
+                    <CheckIcon size={13} color="#065F46" />
+                    <Text style={s.joinedMemberBannerText}>You are a joined member of this squad</Text>
+                  </View>
                 )}
               </View>
 
@@ -930,7 +752,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                   onPress={() => setTeamProfileTab('roster')}
                 >
                   <Text style={[s.profileSubTabText, teamProfileTab === 'roster' && s.profileSubTabTextActive]}>
-                    Roster ({selectedTeam.members?.length || 0})
+                    Joined Players ({joinedMembers.length})
                   </Text>
                 </TouchableOpacity>
 
@@ -955,80 +777,77 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                     </Text>
                   </TouchableOpacity>
                 )}
-
-                <TouchableOpacity
-                  style={[s.profileSubTab, teamProfileTab === 'challenges' && s.profileSubTabActive]}
-                  onPress={() => setTeamProfileTab('challenges')}
-                >
-                  <Text style={[s.profileSubTabText, teamProfileTab === 'challenges' && s.profileSubTabTextActive]}>
-                    Matches
-                  </Text>
-                </TouchableOpacity>
               </View>
 
-              {/* TAB CONTENT: 3. ROSTER */}
+              {/* TAB CONTENT: JOINED PLAYERS / ROSTER */}
               {teamProfileTab === 'roster' && (
                 <View style={s.profileTabContent}>
-                  {(selectedTeam.members || []).map((m) => (
-                    <View key={m.id} style={s.memberCard}>
-                      <View style={s.memberAvatar}>
-                        <Text style={s.memberAvatarText}>
-                          {(m.user?.displayName || 'P').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()}
-                        </Text>
-                      </View>
-                      <View style={s.memberInfo}>
-                        <Text style={s.memberName}>{m.user?.displayName || 'Player'}</Text>
-                        <View style={s.memberRoleRow}>
-                          <View
-                            style={[
-                              s.roleChip,
-                              m.memberRole === 'CAPTAIN' && s.roleChipCaptain,
-                              m.memberRole === 'VICE_CAPTAIN' && s.roleChipVice,
-                            ]}
-                          >
-                            <Text
+                  {joinedMembers.length === 0 ? (
+                    <View style={s.emptySmall}>
+                      <Text style={s.emptySmallText}>No players have joined yet. Invite players using their email.</Text>
+                    </View>
+                  ) : (
+                    joinedMembers.map((m) => (
+                      <View key={m.id} style={s.memberCard}>
+                        <View style={s.memberAvatar}>
+                          <Text style={s.memberAvatarText}>
+                            {getMemberName(m).split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()}
+                          </Text>
+                        </View>
+                        <View style={s.memberInfo}>
+                          <Text style={s.memberName}>{getMemberName(m)}</Text>
+                          {Boolean(m.user?.email) && (
+                            <Text style={s.memberEmail}>{m.user?.email}</Text>
+                          )}
+                          <View style={s.memberRoleRow}>
+                            <View
                               style={[
-                                s.roleChipText,
-                                m.memberRole === 'CAPTAIN' && s.roleChipTextCaptain,
-                                m.memberRole === 'VICE_CAPTAIN' && s.roleChipTextVice,
+                                s.roleChip,
+                                m.memberRole === 'CAPTAIN' && s.roleChipCaptain,
+                                m.memberRole === 'VICE_CAPTAIN' && s.roleChipVice,
                               ]}
                             >
-                              {m.memberRole.replace('_', ' ')}
+                              <Text
+                                style={[
+                                  s.roleChipText,
+                                  m.memberRole === 'CAPTAIN' && s.roleChipTextCaptain,
+                                  m.memberRole === 'VICE_CAPTAIN' && s.roleChipTextVice,
+                                ]}
+                              >
+                                {m.memberRole.replace('_', ' ')}
+                              </Text>
+                            </View>
+                            <Text style={s.jerseyText}>
+                              {m.jerseyNumber !== null && m.jerseyNumber !== undefined ? `#${m.jerseyNumber}` : 'No jersey'}
                             </Text>
                           </View>
-                          {Boolean(m.jerseyNumber) && (
-                            <Text style={s.jerseyText}>#{m.jerseyNumber}</Text>
-                          )}
                         </View>
-                      </View>
 
-                      {isManagerOfTeam(selectedTeam) && (
-                        <View style={s.memberActions}>
-                          <TouchableOpacity
-                            style={s.editMemberBtn}
-                            onPress={() => {
-                              setSelectedMember(m);
-                              setFormMemberRole(m.memberRole);
-                              setFormJersey(m.jerseyNumber ? String(m.jerseyNumber) : '');
-                              setEditMemberModal(true);
-                            }}
-                          >
-                            <Text style={s.editMemberText}>Role</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={s.removeMemberBtn}
-                            onPress={() => handleRemoveMember(m)}
-                          >
-                            <CloseIcon size={13} color="#111827" />
-                          </TouchableOpacity>
-                        </View>
-                      )}
-                    </View>
-                  ))}
+                        {isManagerOfTeam(selectedTeam) && (
+                          <View style={s.memberActions}>
+                            <TouchableOpacity
+                              style={s.editMemberBtn}
+                              onPress={() => openAssignRoleModal(m)}
+                            >
+                              <Text style={s.editMemberText}>Role & Jersey</Text>
+                            </TouchableOpacity>
+                            {String(m.userId) !== String(userId) && (
+                              <TouchableOpacity
+                                style={s.removeMemberBtn}
+                                onPress={() => handleRemoveMember(m)}
+                              >
+                                <CloseIcon size={13} color="#111827" />
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        )}
+                      </View>
+                    ))
+                  )}
                 </View>
               )}
 
-              {/* TAB CONTENT: 6. JOIN REQUESTS */}
+              {/* TAB CONTENT: JOIN REQUESTS */}
               {teamProfileTab === 'join_requests' && (
                 <View style={s.profileTabContent}>
                   {joinRequests.length === 0 ? (
@@ -1039,8 +858,11 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                     joinRequests.map((req) => (
                       <View key={req.id} style={s.requestCard}>
                         <View style={s.requestInfo}>
-                          <Text style={s.requestName}>{req.invitedUser?.displayName || 'Interested Player'}</Text>
-                          <Text style={s.requestDate}>Requested on {req.createdAt}</Text>
+                          <Text style={s.requestName}>{getInvitePlayerName(req)}</Text>
+                          {Boolean(req.invitedUser?.email) && (
+                            <Text style={s.requestEmail}>{req.invitedUser?.email}</Text>
+                          )}
+                          <Text style={s.requestDate}>Requested on {String(req.createdAt).split('T')[0]}</Text>
                         </View>
                         <View style={s.requestActions}>
                           <TouchableOpacity
@@ -1062,110 +884,73 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                 </View>
               )}
 
-              {/* TAB CONTENT: 5. INVITATIONS */}
+              {/* TAB CONTENT: SENT EMAIL INVITATIONS */}
               {teamProfileTab === 'invitations' && (
                 <View style={s.profileTabContent}>
-                  <TouchableOpacity style={s.inviteBannerBtn} onPress={() => setInviteModal(true)}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                      <PlusIcon size={14} color="#FFFFFF" />
-                      <Text style={s.inviteBannerBtnText}>Send New Player Invitation</Text>
+                  <TouchableOpacity
+                    style={s.inviteBannerBtn}
+                    onPress={() => {
+                      setFormInviteEmail('');
+                      setMatchingPlayers([]);
+                      setInviteModal(true);
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      <MailIcon size={14} color="#065F46" />
+                      <Text style={s.inviteBannerBtnText}>Invite Player by Email</Text>
                     </View>
                   </TouchableOpacity>
 
                   {invitations.length === 0 ? (
                     <View style={s.emptySmall}>
-                      <Text style={s.emptySmallText}>No active invitations sent</Text>
+                      <Text style={s.emptySmallText}>No email invitations sent yet</Text>
                     </View>
                   ) : (
-                    invitations.map((inv) => (
-                      <View key={inv.id} style={s.requestCard}>
-                        <View style={s.requestInfo}>
-                          <Text style={s.requestName}>{inv.invitedUser?.displayName || inv.invitedUserId}</Text>
-                          <Text style={s.requestDate}>Status: PENDING · Sent {inv.createdAt}</Text>
-                        </View>
-                        <TouchableOpacity
-                          style={s.cancelInviteBtn}
-                          onPress={() => handleCancelInvitation(inv.id)}
-                        >
-                          <Text style={s.cancelInviteText}>Cancel</Text>
-                        </TouchableOpacity>
-                      </View>
-                    ))
-                  )}
-                </View>
-              )}
-
-              {/* TAB CONTENT: 7 & 8. MATCH CHALLENGES */}
-              {teamProfileTab === 'challenges' && (
-                <View style={s.profileTabContent}>
-                  <TouchableOpacity
-                    style={s.inviteBannerBtn}
-                    onPress={() => {
-                      setFormChallengeTargetId('');
-                      setChallengeModal(true);
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                      <SwordsIcon size={14} color="#FFFFFF" />
-                      <Text style={s.inviteBannerBtnText}>Issue Match Challenge to Opponent</Text>
-                    </View>
-                  </TouchableOpacity>
-
-                  {challenges
-                    .filter((c) => c.challengerTeamId === selectedTeam.id || c.challengedTeamId === selectedTeam.id)
-                    .map((ch) => (
-                      <View key={ch.id} style={s.challengeCard}>
-                        <View style={s.challengeHeader}>
-                          <Text style={s.challengeSport}>{ch.sportType}</Text>
-                          <View
-                            style={[
-                              s.statusChip,
-                              ch.status === 'ACCEPTED' && s.statusChipAccepted,
-                              ch.status === 'DECLINED' && s.statusChipDeclined,
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                s.statusChipText,
-                                ch.status === 'ACCEPTED' && s.statusChipTextAccepted,
-                                ch.status === 'DECLINED' && s.statusChipTextDeclined,
-                              ]}
-                            >
-                              {ch.status}
+                    invitations.map((inv) => {
+                      const isAccepted = inv.status === 'ACCEPTED';
+                      const isRejected = inv.status === 'REJECTED';
+                      return (
+                        <View key={inv.id} style={s.requestCard}>
+                          <View style={s.requestInfo}>
+                            <Text style={s.requestName}>{getInvitePlayerName(inv)}</Text>
+                            {Boolean(inv.invitedUser?.email) && (
+                              <Text style={s.requestEmail}>{inv.invitedUser?.email}</Text>
+                            )}
+                            <Text style={s.requestDate}>
+                              Sent {String(inv.createdAt).split('T')[0]}
                             </Text>
                           </View>
-                        </View>
-                        <Text style={s.matchupRowText}>
-                          {ch.challengerTeam?.teamName} vs {ch.challengedTeam?.teamName}
-                        </Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 }}>
-                          <StadiumIcon size={12} color="#111827" />
-                          <Text style={s.detailItem}>{ch.venueName}</Text>
-                        </View>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
-                          <CalendarIcon size={12} color="#111827" />
-                          <Text style={s.detailItem}>{new Date(ch.proposedMatchDate).toDateString()}</Text>
-                        </View>
-
-                        {/* Accept / Decline actions if challenge received */}
-                        {ch.status === 'PENDING' && ch.challengedTeamId === selectedTeam.id && (
-                          <View style={s.challengeActionsRow}>
-                            <TouchableOpacity
-                              style={s.acceptBtn}
-                              onPress={() => handleChallengeResponse(ch, true)}
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <View
+                              style={[
+                                s.statusChip,
+                                isAccepted && s.statusChipAccepted,
+                                isRejected && s.statusChipDeclined,
+                              ]}
                             >
-                              <Text style={s.acceptBtnText}>Accept Challenge</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                              style={s.declineBtn}
-                              onPress={() => handleChallengeResponse(ch, false)}
-                            >
-                              <Text style={s.declineBtnText}>Decline</Text>
-                            </TouchableOpacity>
+                              <Text
+                                style={[
+                                  s.statusChipText,
+                                  isAccepted && s.statusChipTextAccepted,
+                                  isRejected && s.statusChipTextDeclined,
+                                ]}
+                              >
+                                {isAccepted ? 'JOINED' : inv.status}
+                              </Text>
+                            </View>
+                            {inv.status === 'PENDING' && (
+                              <TouchableOpacity
+                                style={s.cancelInviteBtn}
+                                onPress={() => handleCancelInvitation(inv.id)}
+                              >
+                                <Text style={s.cancelInviteText}>Cancel</Text>
+                              </TouchableOpacity>
+                            )}
                           </View>
-                        )}
-                      </View>
-                    ))}
+                        </View>
+                      );
+                    })
+                  )}
                 </View>
               )}
             </ScrollView>
@@ -1173,12 +958,12 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
         )}
       </Modal>
 
-      {/* ── MODAL: 1. Create Team Form ─────────────────────────────────────── */}
+      {/* ── MODAL: Create Team Form ────────────────────────────────────────── */}
       <Modal visible={createTeamModal} animationType="slide" transparent>
         <View style={s.modalOverlay}>
           <View style={s.modalBox}>
             <Text style={s.modalTitle}>Establish Sports Team</Text>
-            <Text style={s.modalSub}>Create your grassroots squad, register roster players, and challenge rivals.</Text>
+            <Text style={s.modalSub}>Create your squad, invite players by email, and assign roles once they join.</Text>
 
             <Text style={s.inputLabel}>TEAM NAME *</Text>
             <TextInput
@@ -1234,7 +1019,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
         </View>
       </Modal>
 
-      {/* ── MODAL: 1b. Edit Team Profile ───────────────────────────────────── */}
+      {/* ── MODAL: Edit Team Profile ───────────────────────────────────────── */}
       <Modal visible={editTeamModal} animationType="slide" transparent>
         <View style={s.modalOverlay}>
           <View style={s.modalBox}>
@@ -1274,78 +1059,42 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
         </View>
       </Modal>
 
-      {/* ── MODAL: 4. Add Player to Roster ──────────────────────────────────── */}
-      <Modal visible={addMemberModal} animationType="slide" transparent>
-        <View style={s.modalOverlay}>
-          <View style={s.modalBox}>
-            <Text style={s.modalTitle}>Add Player to Squad</Text>
-            <Text style={s.modalSub}>Add an athlete directly to the team's active roster.</Text>
-
-            <Text style={s.inputLabel}>PLAYER NAME / USERNAME *</Text>
-            <TextInput
-              style={s.input}
-              placeholder="e.g. Sanath Jayasuriya"
-              value={formMemberName}
-              onChangeText={(value) => {
-                setFormMemberName(value);
-                setFormMemberUserId('');
-              }}
-              placeholderTextColor="#9CA3AF"
-            />
-            {formMemberName.trim().length >= 2 && registeredPlayers.map((player) => (
-              <TouchableOpacity key={player.id} style={s.outlineActionBtn} onPress={() => {
-                setFormMemberUserId(player.id);
-                setFormMemberName(player.fullName);
-              }}>
-                <Text style={s.outlineActionText}>{player.fullName} · {player.email}</Text>
-              </TouchableOpacity>
-            ))}
-
-            <Text style={s.inputLabel}>SQUAD ROLE</Text>
-            <View style={s.chipGroup}>
-              {(['CAPTAIN', 'VICE_CAPTAIN', 'SQUAD_PLAYER'] as TeamMemberRole[]).map((r) => (
-                <TouchableOpacity
-                  key={r}
-                  style={[s.chip, formMemberRole === r && s.chipActive]}
-                  onPress={() => setFormMemberRole(r)}
-                >
-                  <Text style={[s.chipText, formMemberRole === r && s.chipTextActive]}>
-                    {r.replace('_', ' ')}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Text style={s.inputLabel}>JERSEY NUMBER</Text>
-            <TextInput
-              style={s.input}
-              placeholder="e.g. 7"
-              keyboardType="number-pad"
-              value={formJersey}
-              onChangeText={setFormJersey}
-              placeholderTextColor="#9CA3AF"
-            />
-
-            <View style={s.modalActions}>
-              <TouchableOpacity style={s.modalCancel} onPress={() => setAddMemberModal(false)}>
-                <Text style={s.modalCancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.modalSubmit} onPress={handleAddMember}>
-                <Text style={s.modalSubmitText}>Add to Roster</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: 4b. Update Role & Jersey ─────────────────────────────────── */}
+      {/* ── MODAL: Select Squad Role & Jersey among Joined Players ─────────── */}
       <Modal visible={editMemberModal} animationType="fade" transparent>
         <View style={s.modalOverlay}>
           <View style={s.modalBox}>
-            <Text style={s.modalTitle}>Update Roster Role</Text>
-            <Text style={s.modalSub}>Adjust member role and jersey number for {selectedMember?.user?.displayName}.</Text>
+            <Text style={s.modalTitle}>Assign Squad Role & Jersey</Text>
+            <Text style={s.modalSub}>
+              Select a joined player from the squad and assign their role and jersey number.
+            </Text>
 
-            <Text style={s.inputLabel}>SQUAD ROLE</Text>
+            <Text style={s.inputLabel}>SELECT JOINED PLAYER *</Text>
+            <ScrollView style={s.joinedPickerList} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+              {joinedMembers.map((member) => {
+                const active = selectedMember?.id === member.id;
+                return (
+                  <TouchableOpacity
+                    key={member.id}
+                    style={[s.joinedPickerRow, active && s.joinedPickerRowActive]}
+                    onPress={() => handleSelectJoinedPlayerForRole(member)}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={[s.joinedPickerName, active && s.joinedPickerNameActive]}>
+                        {getMemberName(member)}
+                      </Text>
+                      <Text style={s.joinedPickerMeta}>
+                        {member.memberRole.replace('_', ' ')}
+                        {member.jerseyNumber !== null && member.jerseyNumber !== undefined ? ` · #${member.jerseyNumber}` : ''}
+                        {member.user?.email ? ` · ${member.user.email}` : ''}
+                      </Text>
+                    </View>
+                    {active && <CheckIcon size={15} color="#059669" />}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            <Text style={s.inputLabel}>SQUAD ROLE *</Text>
             <View style={s.chipGroup}>
               {(['CAPTAIN', 'VICE_CAPTAIN', 'SQUAD_PLAYER'] as TeamMemberRole[]).map((r) => (
                 <TouchableOpacity
@@ -1367,94 +1116,75 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
               keyboardType="number-pad"
               value={formJersey}
               onChangeText={setFormJersey}
+              placeholderTextColor="#9CA3AF"
+              maxLength={3}
             />
+            {Boolean(usedJerseyHint) && (
+              <Text style={s.jerseyHint}>In use: {usedJerseyHint}</Text>
+            )}
 
             <View style={s.modalActions}>
               <TouchableOpacity style={s.modalCancel} onPress={() => setEditMemberModal(false)}>
                 <Text style={s.modalCancelText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={s.modalSubmit} onPress={handleUpdateMemberRole}>
-                <Text style={s.modalSubmitText}>Update</Text>
+              <TouchableOpacity
+                style={[s.modalSubmit, (savingRole || !selectedMember) && { backgroundColor: '#9CA3AF' }]}
+                disabled={savingRole || !selectedMember}
+                onPress={handleUpdateMemberRole}
+              >
+                <Text style={s.modalSubmitText}>{savingRole ? 'Saving…' : 'Save Role & Jersey'}</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
 
-      {/* ── MODAL: 5. Invite Player ─────────────────────────────────────────── */}
+      {/* ── MODAL: Invite Player by Email ──────────────────────────────────── */}
       <Modal visible={inviteModal} animationType="slide" transparent>
         <View style={s.modalOverlay}>
           <View style={s.modalBox}>
-            <Text style={s.modalTitle}>Invite Player to Team</Text>
-            <Text style={s.modalSub}>Send a squad invitation to an athlete on SportLK.</Text>
+            <Text style={s.modalTitle}>Invite Player by Email</Text>
+            <Text style={s.modalSub}>
+              Enter the registered email address of a SportLK player. Once they accept, they will appear under Joined Players.
+            </Text>
 
-            <Text style={s.inputLabel}>PLAYER USERNAME OR EMAIL *</Text>
+            <Text style={s.inputLabel}>PLAYER EMAIL ADDRESS *</Text>
             <TextInput
               style={s.input}
-              placeholder="e.g. mahela@sportlk.com"
-              value={formInviteUser}
-              onChangeText={setFormInviteUser}
+              placeholder="e.g. player@example.com"
+              value={formInviteEmail}
+              onChangeText={setFormInviteEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
               placeholderTextColor="#9CA3AF"
             />
+
+            {matchingPlayers.length > 0 && (
+              <ScrollView style={s.suggestionList} nestedScrollEnabled>
+                {matchingPlayers.map((player) => (
+                  <TouchableOpacity
+                    key={player.id}
+                    style={s.suggestionRow}
+                    onPress={() => setFormInviteEmail(player.email)}
+                  >
+                    <Text style={s.suggestionName}>{player.fullName}</Text>
+                    <Text style={s.suggestionEmail}>{player.email}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
 
             <View style={s.modalActions}>
               <TouchableOpacity style={s.modalCancel} onPress={() => setInviteModal(false)}>
                 <Text style={s.modalCancelText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={s.modalSubmit} onPress={handleSendInvitation}>
-                <Text style={s.modalSubmitText}>Send Invitation</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: 7. Issue Challenge ──────────────────────────────────────── */}
-      <Modal visible={challengeModal} animationType="slide" transparent>
-        <View style={s.modalOverlay}>
-          <View style={s.modalBox}>
-            <Text style={s.modalTitle}>Issue Match Challenge</Text>
-            <Text style={s.modalSub}>Set date, venue, and challenge an opponent club to a fixture.</Text>
-
-            <Text style={s.inputLabel}>OPPONENT TEAM *</Text>
-            <ScrollView style={{ maxHeight: 120, marginBottom: 10 }} showsVerticalScrollIndicator={false}>
-              {teams
-                .filter((t) => t.id !== selectedTeam?.id)
-                .map((t) => (
-                  <TouchableOpacity
-                    key={t.id}
-                    style={[s.opponentItem, formChallengeTargetId === t.id && s.opponentItemActive]}
-                    onPress={() => setFormChallengeTargetId(t.id)}
-                  >
-                    <Text style={[s.opponentItemText, formChallengeTargetId === t.id && s.opponentItemTextActive]}>
-                      {t.teamName} ({t.sportType})
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-            </ScrollView>
-
-            <Text style={s.inputLabel}>MATCH VENUE / GROUND</Text>
-            <TextInput
-              style={s.input}
-              placeholder="e.g. Colombo Oval"
-              value={formChallengeVenue}
-              onChangeText={setFormChallengeVenue}
-            />
-
-            <Text style={s.inputLabel}>PROPOSED DATE & TIME</Text>
-            <TextInput
-              style={s.input}
-              placeholder="e.g. 2026-11-25T15:00:00Z"
-              value={formChallengeDate}
-              onChangeText={setFormChallengeDate}
-            />
-
-            <View style={s.modalActions}>
-              <TouchableOpacity style={s.modalCancel} onPress={() => setChallengeModal(false)}>
-                <Text style={s.modalCancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.modalSubmit} onPress={handleCreateChallenge}>
-                <Text style={s.modalSubmitText}>Dispatch Challenge</Text>
+              <TouchableOpacity
+                style={[s.modalSubmit, sendingInvite && { backgroundColor: '#9CA3AF' }]}
+                disabled={sendingInvite}
+                onPress={handleSendInvitation}
+              >
+                <Text style={s.modalSubmitText}>{sendingInvite ? 'Sending…' : 'Send Email Invite'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1476,7 +1206,6 @@ const s = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#E5E7EB',
   },
-  headerKicker: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, color: '#059669' },
   headerTitle: { fontSize: 19, fontWeight: '800', color: '#111827' },
   createBtn: { backgroundColor: '#111827', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
   createBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
@@ -1495,9 +1224,13 @@ const s = StyleSheet.create({
   primaryBtn: { backgroundColor: '#059669', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
   primaryBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   teamCard: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: '#E5E7EB', elevation: 1 },
-  teamCardHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  teamCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   sportTag: { backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
   sportTagText: { color: '#059669', fontSize: 10, fontWeight: '800' },
+  roleOwnerBadge: { backgroundColor: '#E0E7FF', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 4 },
+  roleJoinedBadge: { backgroundColor: '#F3F4F6' },
+  roleOwnerBadgeText: { color: '#3730A3', fontSize: 9, fontWeight: '800' },
+  roleJoinedBadgeText: { color: '#4B5563' },
   cityTag: { paddingHorizontal: 4, paddingVertical: 3 },
   cityTagText: { color: '#6B7280', fontSize: 11, fontWeight: '500' },
   teamName: { fontSize: 16, fontWeight: '800', color: '#111827', marginBottom: 4 },
@@ -1507,36 +1240,28 @@ const s = StyleSheet.create({
   metaBold: { fontWeight: '700', color: '#374151' },
   metaDot: { marginHorizontal: 6, color: '#9CA3AF' },
   teamCardActions: { flexDirection: 'row', gap: 8 },
-  outlineActionBtn: { flex: 1.4, borderWidth: 1, borderColor: '#D1D5DB', paddingVertical: 8, borderRadius: 6, alignItems: 'center' },
-  outlineActionText: { fontSize: 11, fontWeight: '600', color: '#374151' },
-  primaryActionBtn: { flex: 1, backgroundColor: '#059669', paddingVertical: 8, borderRadius: 6, alignItems: 'center' },
+  outlineActionBtn: { flex: 1.4, borderWidth: 1, borderColor: '#D1D5DB', paddingVertical: 9, borderRadius: 8, alignItems: 'center' },
+  outlineActionText: { fontSize: 11, fontWeight: '700', color: '#111827' },
+  primaryActionBtn: { flex: 1, backgroundColor: '#059669', paddingVertical: 9, borderRadius: 8, alignItems: 'center' },
   primaryActionText: { fontSize: 11, fontWeight: '700', color: '#FFFFFF' },
 
-  // Challenges View
-  infoBanner: { backgroundColor: '#FEF3C7', borderRadius: 10, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#FDE68A' },
-  infoBannerTitle: { fontSize: 13, fontWeight: '700', color: '#92400E', marginBottom: 2 },
-  infoBannerSub: { fontSize: 11, color: '#78350F', lineHeight: 15 },
-  challengeCard: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#E5E7EB' },
-  challengeHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  challengeSport: { fontSize: 10, fontWeight: '800', color: '#059669', letterSpacing: 0.5 },
+  // Invites tab
+  infoBanner: { backgroundColor: '#ECFDF5', borderRadius: 10, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#A7F3D0' },
+  infoBannerTitle: { fontSize: 13, fontWeight: '800', color: '#065F46', marginBottom: 2 },
+  infoBannerSub: { fontSize: 11, color: '#047857', lineHeight: 15 },
+  inviteActionsRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  acceptBtn: { flex: 1, backgroundColor: '#059669', paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
+  acceptBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  declineBtn: { borderWidth: 1, borderColor: '#DC2626', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
+  declineBtnText: { color: '#DC2626', fontSize: 11, fontWeight: '600' },
+
+  // Status chips
   statusChip: { backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   statusChipAccepted: { backgroundColor: '#D1FAE5' },
   statusChipDeclined: { backgroundColor: '#FEE2E2' },
   statusChipText: { fontSize: 9, fontWeight: '800', color: '#B45309' },
   statusChipTextAccepted: { color: '#065F46' },
   statusChipTextDeclined: { color: '#991B1B' },
-  matchupRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#F3F4F6', marginBottom: 8 },
-  matchupTeam: { flex: 1, fontSize: 13, fontWeight: '700', color: '#111827', textAlign: 'center' },
-  matchupVs: { fontSize: 11, fontWeight: '800', color: '#9CA3AF', paddingHorizontal: 6 },
-  matchupRowText: { fontSize: 13, fontWeight: '700', color: '#111827', marginBottom: 6 },
-  matchupMeta: { gap: 3, marginBottom: 8 },
-  matchupMetaText: { fontSize: 11, color: '#4B5563' },
-  detailItem: { fontSize: 11, color: '#4B5563' },
-  challengeActionsRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  acceptBtn: { flex: 1, backgroundColor: '#059669', paddingVertical: 7, borderRadius: 6, alignItems: 'center' },
-  acceptBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
-  declineBtn: { borderWidth: 1, borderColor: '#DC2626', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 6, alignItems: 'center' },
-  declineBtnText: { color: '#DC2626', fontSize: 11, fontWeight: '600' },
 
   // Full Screen Team Profile View
   fullModalContainer: { flex: 1, backgroundColor: '#FFFFFF' },
@@ -1557,8 +1282,11 @@ const s = StyleSheet.create({
   profileBio: { fontSize: 12, color: '#4B5563', textAlign: 'center', lineHeight: 17, marginBottom: 8, paddingHorizontal: 10 },
   profileManager: { fontSize: 11, color: '#6B7280' },
   profileActionsRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  profileActionBtn: { backgroundColor: '#059669', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
-  profileActionText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  profileActionBtn: { backgroundColor: '#059669', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 8 },
+  profileActionText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  joinedMemberBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
+  joinedMemberBannerText: { color: '#065F46', fontSize: 11, fontWeight: '700' },
+
   profileSubTabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5E7EB', paddingHorizontal: 8 },
   profileSubTab: { flex: 1, paddingVertical: 10, alignItems: 'center' },
   profileSubTabActive: { borderBottomWidth: 2, borderBottomColor: '#059669' },
@@ -1566,13 +1294,14 @@ const s = StyleSheet.create({
   profileSubTabTextActive: { color: '#059669', fontWeight: '800' },
   profileTabContent: { padding: 16 },
 
-  // Roster View
+  // Joined Players / Roster View
   memberCard: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   memberAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   memberAvatarText: { fontSize: 11, fontWeight: '800', color: '#374151' },
   memberInfo: { flex: 1 },
   memberName: { fontSize: 13, fontWeight: '700', color: '#111827' },
-  memberRoleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  memberEmail: { fontSize: 10, color: '#6B7280', marginTop: 1 },
+  memberRoleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   roleChip: { backgroundColor: '#F3F4F6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   roleChipCaptain: { backgroundColor: '#FEF3C7' },
   roleChipVice: { backgroundColor: '#D1FAE5' },
@@ -1581,17 +1310,17 @@ const s = StyleSheet.create({
   roleChipTextVice: { color: '#065F46' },
   jerseyText: { fontSize: 10, fontWeight: '700', color: '#374151' },
   memberActions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  editMemberBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, backgroundColor: '#F3F4F6' },
-  editMemberText: { fontSize: 10, fontWeight: '600', color: '#4B5563' },
+  editMemberBtn: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 6, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
+  editMemberText: { fontSize: 10, fontWeight: '700', color: '#047857' },
   removeMemberBtn: { paddingHorizontal: 6, paddingVertical: 4 },
-  removeMemberText: { fontSize: 12, color: '#DC2626', fontWeight: '800' },
 
   // Join Requests & Invitations
   emptySmall: { padding: 20, alignItems: 'center' },
-  emptySmallText: { fontSize: 12, color: '#9CA3AF' },
-  requestCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, backgroundColor: '#F9FAFB', borderRadius: 10, marginBottom: 10, borderWidth: 1, borderColor: '#E5E7EB' },
+  emptySmallText: { fontSize: 12, color: '#9CA3AF', textAlign: 'center' },
+  requestCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, backgroundColor: '#F9FAFB', borderRadius: 10, marginBottom: 10, borderWidth: 1, borderColor: '#E5E7EB', gap: 8 },
   requestInfo: { flex: 1 },
   requestName: { fontSize: 13, fontWeight: '700', color: '#111827' },
+  requestEmail: { fontSize: 11, color: '#4B5563', marginTop: 1 },
   requestDate: { fontSize: 10, color: '#6B7280', marginTop: 2 },
   requestActions: { flexDirection: 'row', gap: 6 },
   acceptRequestBtn: { backgroundColor: '#059669', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
@@ -1612,14 +1341,21 @@ const s = StyleSheet.create({
   input: { borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 13, color: '#111827', backgroundColor: '#F9FAFB' },
   inputMulti: { height: 60, textAlignVertical: 'top' },
   chipGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
-  chip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, backgroundColor: '#F3F4F6' },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: '#F3F4F6' },
   chipActive: { backgroundColor: '#059669' },
   chipText: { fontSize: 11, color: '#4B5563', fontWeight: '600' },
   chipTextActive: { color: '#FFFFFF' },
-  opponentItem: { padding: 9, borderRadius: 6, borderWidth: 1, borderColor: '#E5E7EB', marginBottom: 6 },
-  opponentItemActive: { borderColor: '#059669', backgroundColor: '#ECFDF5' },
-  opponentItemText: { fontSize: 12, color: '#374151', fontWeight: '600' },
-  opponentItemTextActive: { color: '#059669', fontWeight: '700' },
+  joinedPickerList: { maxHeight: 150, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, marginBottom: 6, backgroundColor: '#F9FAFB' },
+  joinedPickerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#E5E7EB' },
+  joinedPickerRowActive: { backgroundColor: '#ECFDF5' },
+  joinedPickerName: { fontSize: 12, fontWeight: '700', color: '#111827' },
+  joinedPickerNameActive: { color: '#047857' },
+  joinedPickerMeta: { fontSize: 10, color: '#6B7280', marginTop: 2 },
+  jerseyHint: { fontSize: 10, color: '#6B7280', marginTop: 4 },
+  suggestionList: { maxHeight: 120, marginTop: 6, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8 },
+  suggestionRow: { paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  suggestionName: { fontSize: 12, fontWeight: '700', color: '#111827' },
+  suggestionEmail: { fontSize: 10, color: '#059669', marginTop: 1 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
   modalCancel: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6 },
   modalCancelText: { color: '#6B7280', fontWeight: '600', fontSize: 12 },
