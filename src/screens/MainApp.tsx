@@ -1027,7 +1027,7 @@ function HomeFeed({
             <View style={[s.openChip, { backgroundColor: '#FEF3C7' }]}><Text style={[s.openChipText, { color: '#92400E' }]}>SQUAD</Text></View>
           </View>
           <Text style={s.hubCardTitle}>My Teams & Roster</Text>
-          <Text style={s.hubCardSub}>Manage squad players, invitations & challenges</Text>
+          <Text style={s.hubCardSub}>Manage squad players, email invitations & roles</Text>
           <Text style={s.hubCardLink}>Open Team Manager →</Text>
         </TouchableOpacity>
 
@@ -1543,12 +1543,12 @@ function Profile({
 
       {/* Teams & Squads Card */}
       <View style={s.profileSectionHead}>
-        <View><Text style={s.sectionTitle}>Team & Squad Management</Text><Text style={s.sectionSub}>Squad roster, invitations & challenges</Text></View>
+        <View><Text style={s.sectionTitle}>Team & Squad Management</Text><Text style={s.sectionSub}>Squad roster, email invitations & roles</Text></View>
       </View>
       <View style={s.teamsPromoCard}>
         <View style={s.teamsPromoHeader}>
           <Text style={s.teamsPromoTitle}>Club & Squad Hub</Text>
-          <Text style={s.teamsPromoSub}>Manage player roster, invite new athletes, and challenge rival teams.</Text>
+          <Text style={s.teamsPromoSub}>Invite players by email, view joined squad members, and assign roles & jersey numbers.</Text>
         </View>
         <TouchableOpacity style={s.openTeamsBtn} onPress={onOpenTeams}>
           <Text style={s.openTeamsBtnText}>Open Team & Squad Manager →</Text>
