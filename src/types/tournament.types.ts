@@ -34,6 +34,9 @@ export interface TournamentRegistration {
   teamId: string;
   team: TournamentTeam;
   registrationStatus: RegistrationStatus;
+  receiptImageUrl?: string | null;
+  paymentReference?: string | null;
+  receiptUploadedAt?: string | null;
   registeredAt: string;
 }
 
