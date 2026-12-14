@@ -41,6 +41,10 @@ export interface DetailedScorecard {
     possession?: string;
     shots?: string;
   };
+  teamVerificationStatus?: 'CONFIRMED' | 'DISPUTED';
+  verificationNotes?: string;
+  verifiedByTeamId?: string;
+  verifiedAt?: string;
 }
 
 export interface MatchScorecard {

@@ -37,6 +37,7 @@ import SportsHubScreen from './SportsHubScreen';
 import TournamentsScreen from './tournaments/TournamentsScreen';
 import OrganizerWorkspaceScreen from './tournaments/OrganizerWorkspaceScreen';
 import OrganizerShell from './organizer/OrganizerShell';
+import TeamManagerShell from './team_manager/TeamManagerShell';
 import CreateTournamentScreen from './tournaments/CreateTournamentScreen';
 import TournamentDetailScreen from './tournaments/TournamentDetailScreen';
 import BracketTreeScreen from './tournaments/BracketTreeScreen';
@@ -501,10 +502,7 @@ export default function MainApp() {
           setNotifications={setNotifications}
           onMarkAllRead={markAllRead}
           applications={applications}
-          onSwitchWorkspace={(w) => {
-            setWorkspace(w);
-            if (w === 'team_manager') setTeamsModalOpen(true);
-          }}
+          onSwitchWorkspace={(w) => setWorkspace(w)}
           onOpenApplyModal={(role) => {
             if (role) setRoleChoice(role);
             setApplicationOpen(true);
@@ -515,6 +513,27 @@ export default function MainApp() {
             setProfileEditOpen(true);
           }}
           onMatchesChanged={() => {
+            setWorkspaceRefreshKey((k) => k + 1);
+            void loadHomeMatches();
+          }}
+        />
+      ) : workspace === 'team_manager' ? (
+        <TeamManagerShell
+          notifications={notifications}
+          setNotifications={setNotifications}
+          onMarkAllRead={markAllRead}
+          applications={applications}
+          onSwitchWorkspace={(w) => setWorkspace(w)}
+          onOpenApplyModal={(role) => {
+            if (role) setRoleChoice(role);
+            setApplicationOpen(true);
+          }}
+          onOpenEditProfile={() => {
+            setProfileNameDraft(userName);
+            setProfileCityDraft(userCity);
+            setProfileEditOpen(true);
+          }}
+          onDataChanged={() => {
             setWorkspaceRefreshKey((k) => k + 1);
             void loadHomeMatches();
           }}
@@ -944,6 +963,7 @@ export default function MainApp() {
           <Alerts
             notifications={notifications}
             setNotifications={setNotifications}
+            onBack={() => setAlertsModalOpen(false)}
             onMarkAll={markAllRead}
             onRead={(id) => {
               if (accessToken) apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }, accessToken).catch(() => undefined);
@@ -1801,7 +1821,6 @@ function Profile({
               onPress={() => {
                 if (hasRole) {
                   onWorkspace(item.key);
-                  if (item.key === 'team_manager') onOpenTeams();
                 } else {
                   onApply(item.key as Exclude<Workspace, 'player'>);
                 }

@@ -33,6 +33,7 @@ export interface TournamentRegistration {
   tournamentId: string;
   teamId: string;
   team: TournamentTeam;
+  tournament?: Tournament;
   registrationStatus: RegistrationStatus;
   receiptImageUrl?: string | null;
   paymentReference?: string | null;

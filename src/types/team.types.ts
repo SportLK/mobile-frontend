@@ -8,8 +8,6 @@ export type InvitationType = 'MANAGER_TO_PLAYER' | 'PLAYER_REQUEST_TO_JOIN';
 
 export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED';
 
-export type ChallengeStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'COMPLETED' | 'CANCELLED';
-
 export interface TeamMember {
   id: string;
   teamId: string;
@@ -58,20 +56,6 @@ export interface TeamInvitation {
   };
 }
 
-export interface TeamChallenge {
-  id: string;
-  challengerTeamId: string;
-  challengedTeamId: string;
-  venueId?: string | null;
-  proposedMatchDate: string;
-  sportType: SportType;
-  status: ChallengeStatus;
-  createdAt: string;
-  venueName?: string;
-  challengerTeam?: Team;
-  challengedTeam?: Team;
-}
-
 export interface CreateTeamPayload {
   managerId: string;
   teamName: string;
@@ -98,12 +82,5 @@ export interface AddMemberPayload {
 export interface UpdateMemberRolePayload {
   memberRole?: TeamMemberRole;
   jerseyNumber?: number;
-}
-
-export interface CreateChallengePayload {
-  challengedTeamId: string;
-  sportType: SportType;
-  proposedMatchDate: string;
-  venueId?: string;
 }
 

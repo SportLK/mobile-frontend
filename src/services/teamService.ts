@@ -3,13 +3,10 @@ import {
   Team,
   TeamMember,
   TeamInvitation,
-  TeamChallenge,
   CreateTeamPayload,
   UpdateTeamPayload,
   AddMemberPayload,
   UpdateMemberRolePayload,
-  CreateChallengePayload,
-  ChallengeStatus,
 } from '../types/team.types';
 
 export const teamService = {
@@ -211,50 +208,6 @@ export const teamService = {
     return apiRequest<{ success: boolean; message: string }>(
       `/teams/invitations/${invitationId}/decline`,
       { method: 'POST' },
-      token,
-    );
-  },
-
-  // ── 5. Team Challenges & Responses ────────────────────────────────────────
-  async createChallenge(
-    challengerTeamId: string,
-    payload: CreateChallengePayload,
-    token?: string,
-  ): Promise<TeamChallenge> {
-    return apiRequest<TeamChallenge>(
-      `/teams/${challengerTeamId}/challenges`,
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      },
-      token,
-    );
-  },
-
-  async getReceivedChallenges(teamId: string, token?: string): Promise<TeamChallenge[]> {
-    return apiRequest<TeamChallenge[]>(`/teams/${teamId}/challenges/received`, {}, token);
-  },
-
-  async getSentChallenges(teamId: string, token?: string): Promise<TeamChallenge[]> {
-    return apiRequest<TeamChallenge[]>(`/teams/${teamId}/challenges/sent`, {}, token);
-  },
-
-  async getOpenChallenges(): Promise<TeamChallenge[]> {
-    return apiRequest<TeamChallenge[]>('/teams/challenges/open');
-  },
-
-  async respondToChallenge(
-    teamId: string,
-    challengeId: string,
-    status: 'ACCEPTED' | 'DECLINED',
-    token?: string,
-  ): Promise<TeamChallenge> {
-    return apiRequest<TeamChallenge>(
-      `/teams/${teamId}/challenges/${challengeId}/respond`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ status }),
-      },
       token,
     );
   },

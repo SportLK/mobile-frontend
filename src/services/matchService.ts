@@ -34,6 +34,32 @@ export const matchService = {
   },
 
   /**
+   * Get matches for a specific team
+   */
+  async getMatchesByTeam(teamId: string): Promise<Match[]> {
+    return apiFetch<Match[]>(`/matches?teamId=${encodeURIComponent(teamId)}`);
+  },
+
+  /**
+   * Team manager confirms or disputes a completed match result
+   */
+  async verifyMatchResult(
+    token: string,
+    matchId: string,
+    action: 'CONFIRMED' | 'DISPUTED',
+    notes?: string,
+  ): Promise<Match> {
+    return apiRequest<Match>(
+      `/matches/${matchId}/verify-result`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ action, ...(notes ? { notes } : {}) }),
+      },
+      token,
+    );
+  },
+
+  /**
    * Schedule a new match (tournament organizer only)
    */
   async createMatch(

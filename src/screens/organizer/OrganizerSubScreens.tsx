@@ -927,11 +927,13 @@ export function NotificationsView({
 
 // ── 09 / Settings ─────────────────────────────────────────────────────────────
 export function SettingsView({
+  workspaceSubtitle = 'Tournament Organizer workspace active',
   onEditProfile,
   onSwitchWorkspace,
   onApplyWorkspace,
   onSignOut,
 }: {
+  workspaceSubtitle?: string;
   onEditProfile: () => void;
   onSwitchWorkspace: () => void;
   onApplyWorkspace: () => void;
@@ -965,7 +967,7 @@ export function SettingsView({
         </View>
         <View style={s.quickActionCopy}>
           <Text style={s.quickActionTitle}>Switch workspace</Text>
-          <Text style={s.quickActionSub}>Tournament Organizer workspace active</Text>
+          <Text style={s.quickActionSub}>{workspaceSubtitle}</Text>
         </View>
         <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
       </Pressable>

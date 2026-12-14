@@ -42,6 +42,14 @@ export const tournamentService = {
     );
   },
 
+  async getMyTeamRegistrations(token: string): Promise<TournamentRegistration[]> {
+    return apiRequest<TournamentRegistration[]>(
+      '/tournaments/registrations/mine',
+      {},
+      token,
+    );
+  },
+
   // ── 2. Tournaments CRUD & Discovery ──────────────────────────────────────
   async getTournaments(params?: {
     sportType?: string;
