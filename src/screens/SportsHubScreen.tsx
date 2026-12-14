@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  BackHandler,
   StyleSheet,
   View,
   Text,
@@ -37,6 +38,15 @@ export default function SportsHubScreen({
       setCurrentTab(initialTab);
     }
   }, [initialTab, initialMatch, selectionVersion]);
+
+  useEffect(() => {
+    if (currentTab === 'matches') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setCurrentTab('matches');
+      return true;
+    });
+    return () => sub.remove();
+  }, [currentTab]);
 
   const handleSelectMatch = (match: Match) => {
     setSelectedMatch(match);

@@ -153,15 +153,14 @@ export default function BracketTreeScreen({
     <View style={s.container}>
       {/* ── Top Header ────────────────────────────────────────────── */}
       <View style={s.topBar}>
-        <Pressable style={[s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]} onPress={onBack}>
-          <BackIcon size={15} color="#111827" />
-          <Text style={s.backBtnText}>Back</Text>
+        <Pressable style={s.backBtn} onPress={onBack} hitSlop={8} accessibilityLabel="Go back">
+          <BackIcon size={18} color="#111827" />
         </Pressable>
         <View style={s.topBarTitleWrap}>
           <Text style={s.topBarTitle}>Knockout Bracket Tree</Text>
           <Text style={s.topBarSubtitle}>{tournament.tournamentName}</Text>
         </View>
-        <View style={{ width: 60 }} />
+        <View style={{ width: 36 }} />
       </View>
 
       <ScrollView
@@ -440,15 +439,12 @@ const s = StyleSheet.create({
     borderBottomColor: '#E5E7EB',
   },
   backBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
     backgroundColor: '#F3F4F6',
-  },
-  backBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#374151',
   },
   topBarTitleWrap: {
     flex: 1,
