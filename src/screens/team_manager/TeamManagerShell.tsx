@@ -201,7 +201,11 @@ export default function TeamManagerShell({
       if (chosenId) {
         const [ms, statsRes] = await Promise.all([
           matchService.getMatchesByTeam(chosenId).catch(() => [] as Match[]),
-          apiRequest<{ matchesWon?: number; wins?: number }>(
+          apiRequest<{
+            wins?: number;
+            matchesWon?: number;
+            performance?: { wins?: number; totalMatches?: number };
+          }>(
             `/statistics/teams/${chosenId}`,
           ).catch(() => null),
         ]);
@@ -210,7 +214,9 @@ export default function TeamManagerShell({
         const computedWins = matchArr.filter(
           (m) => m.matchStatus === 'COMPLETED' && m.winnerTeamId === chosenId,
         ).length;
-        setTeamWinsCount(statsRes?.matchesWon ?? statsRes?.wins ?? computedWins);
+        setTeamWinsCount(
+          statsRes?.performance?.wins ?? statsRes?.matchesWon ?? statsRes?.wins ?? computedWins,
+        );
       } else {
         setTeamMatches([]);
         setTeamWinsCount(0);
@@ -232,19 +238,23 @@ export default function TeamManagerShell({
     [myTeams, activeTeamId],
   );
 
-  // Switch active team matches cleanly when activeTeamId changes
+  // Switch active team matches and stats cleanly when activeTeamId changes
   useEffect(() => {
     if (!activeTeam?.id) return;
-    matchService
-      .getMatchesByTeam(activeTeam.id)
-      .then((ms) => {
+    const tid = activeTeam.id;
+    Promise.all([
+      matchService.getMatchesByTeam(tid).catch(() => [] as Match[]),
+      apiRequest<{ performance?: { wins?: number } }>(
+        `/statistics/teams/${tid}`,
+      ).catch(() => null),
+    ])
+      .then(([ms, statsRes]) => {
         const arr = Array.isArray(ms) ? ms : [];
         setTeamMatches(arr);
-        setTeamWinsCount(
-          arr.filter(
-            (m) => m.matchStatus === 'COMPLETED' && m.winnerTeamId === activeTeam.id,
-          ).length,
-        );
+        const computedWins = arr.filter(
+          (m) => m.matchStatus === 'COMPLETED' && m.winnerTeamId === tid,
+        ).length;
+        setTeamWinsCount(statsRes?.performance?.wins ?? computedWins);
       })
       .catch(() => undefined);
   }, [activeTeam?.id]);
