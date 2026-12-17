@@ -4,73 +4,62 @@
   <strong>Discover events, build teams, and stay connected to sport in Sri Lanka.</strong>
 </p>
 
-SportLK is a cross-platform mobile app for players, team managers, and event organizers. This repository contains the React Native client; the planned service layer is the NestJS API backed by MySQL.
+SportLK is a cross-platform app for players, team managers, and event organizers. This repository contains the Expo and React Native client, which connects to the SportLK backend API.
 
 ## 🧰 Technology
 
 | Layer | Technology |
 | --- | --- |
-| Mobile app | React Native 0.87 · TypeScript |
-| API | [NestJS backend](https://github.com/SportLK/backend) |
+| Mobile app | Expo SDK 58 · React Native · TypeScript · Expo Router |
+| Live updates | Socket.IO client |
+| API service | [NestJS backend](https://github.com/SportLK/backend) |
 | Database | MySQL, accessed by the backend |
 
 The mobile app communicates with the backend API. It does not connect to MySQL directly.
 
-## ✨ Planned app workflows
+## ✨ App capabilities
 
-- **Players:** find events and teams, register for tournaments, view stats, and join the community
-- **Team managers:** create teams, manage rosters, invite players, and register for events
-- **Organizers:** publish events, create tournaments, schedule matches, and submit results
-- **Everyone:** follow scores, rankings, and sports community updates
+- Register, sign in, and store session tokens securely
+- Manage player profiles, sports preferences, and role applications
+- Browse community posts, interact with members, and receive notifications
+- View matches, live scores, statistics, venues, and venue details
 
-These workflows describe the project direction. The app is currently a React Native CLI starter scaffold, and SportLK screens and API integration are still to be built.
-
-## 🚀 Run the app
+## 🚀 Run locally
 
 ### Requirements
 
-- Node.js 22.11 or later
-- Android Studio and an Android emulator or device for Android development
-- macOS, Xcode, and CocoaPods for iOS development
+- Node.js and npm
+- Expo Go or an Android emulator / iOS simulator
+- For iOS simulator builds, macOS with Xcode
 
-Install JavaScript dependencies:
+Install dependencies:
 
 ```bash
 npm ci
 ```
 
-Start Metro in one terminal:
+Set `EXPO_PUBLIC_API_URL` in `.env` to the backend URL. For an Android emulator, use `http://10.0.2.2:3000/api/v1`; for a physical device, use your computer's local network address.
+
+Start Expo:
 
 ```bash
-npm start
+npx expo start
 ```
 
-Run the app from another terminal:
+Scan the QR code with Expo Go, or press `a` for Android, `i` for iOS, or `w` for the web preview.
 
-```bash
-# Android
-npm run android
-
-# iOS (macOS only)
-bundle install
-bundle exec pod install
-npm run ios
-```
-
-For platform-specific setup, follow the [React Native environment setup guide](https://reactnative.dev/docs/set-up-your-environment).
-
-## 🧪 Available scripts
+### Available scripts
 
 | Command | Purpose |
 | --- | --- |
-| `npm start` | Start the Metro development server |
-| `npm run android` | Build and launch on Android |
-| `npm run ios` | Build and launch on iOS |
-| `npm run lint` | Run ESLint |
-| `npm test` | Run Jest tests |
+| `npm start` | Start the Expo development server |
+| `npm run android` | Start Expo for Android |
+| `npm run ios` | Start Expo for iOS |
+| `npm run web` | Start the web preview |
 
 ## 🔗 SportLK repositories
 
 - [Backend API](https://github.com/SportLK/backend)
 - [Mobile app](https://github.com/SportLK/mobile-frontend)
 - [Admin website](https://github.com/SportLK/web-admin-frontend)
+- [Team integration guide](./TEAM_INTEGRATION_GUIDE.md)
