@@ -4,6 +4,22 @@ import Constants from 'expo-constants';
 declare const process: { env: Record<string, string | undefined> };
 
 export function getApiBaseUrl(): string {
+  const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  const configuredHost = configuredUrl ? new URL(configuredUrl).hostname : '';
+  const isPrivateHost =
+    configuredHost === 'localhost' ||
+    configuredHost === '127.0.0.1' ||
+    configuredHost === '::1' ||
+    /^10\./.test(configuredHost) ||
+    /^192\.168\./.test(configuredHost) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(configuredHost);
+
+  // Public URLs are used for preview and production. In local development,
+  // prefer Metro's current machine address when the configured URL is private.
+  if (configuredUrl && !isPrivateHost) {
+    return configuredUrl.replace(/\/+$/, '');
+  }
+
   // Auto-detect host machine IP when running via Expo Go on physical device or simulator
   const debuggerHost = Constants.expoConfig?.hostUri;
   const hostAddress = debuggerHost ? debuggerHost.split(':')[0] : null;
@@ -12,12 +28,12 @@ export function getApiBaseUrl(): string {
     return `http://${hostAddress}:3000/api/v1`;
   }
 
-  if (Platform.OS === 'web' && typeof globalThis !== 'undefined' && (globalThis as any).location?.hostname) {
-    return `http://${(globalThis as any).location.hostname}:3000/api/v1`;
+  if (configuredUrl) {
+    return configuredUrl.replace(/\/+$/, '');
   }
 
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+  if (Platform.OS === 'web' && typeof globalThis !== 'undefined' && (globalThis as any).location?.hostname) {
+    return `http://${(globalThis as any).location.hostname}:3000/api/v1`;
   }
 
   return Platform.OS === 'android'
