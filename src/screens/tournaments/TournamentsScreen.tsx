@@ -32,7 +32,6 @@ interface TournamentsScreenProps {
   onOpenOrganizerWorkspace: () => void;
 }
 
-const FALLBACK_TOURNAMENTS: Tournament[] = [];
 
 type StatusFilter = 'ALL' | 'OPEN' | 'ONGOING' | 'COMPLETED';
 
@@ -46,7 +45,7 @@ export default function TournamentsScreen({
   const { roles } = useAuth();
   const isOrganizer = roles.includes('organizer');
 
-  const [tournaments, setTournaments] = useState<Tournament[]>(FALLBACK_TOURNAMENTS);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);

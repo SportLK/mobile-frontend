@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  Image,
   TouchableOpacity,
   Linking,
 } from 'react-native';
@@ -21,14 +20,12 @@ import {
   PhoneIcon,
   TrophyIcon,
 } from '../components/AppIcons';
+import { VenueImage } from '../components/VenueImage';
 
 interface VenueDetailsScreenProps {
   venue: Venue;
   onBack: () => void;
 }
-
-const HERO_FALLBACK =
-  'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80';
 
 export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, onBack }) => {
   const handleCall = () => {
@@ -65,11 +62,7 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Hero Image */}
-        <Image
-          source={{ uri: venue.imageUrl || HERO_FALLBACK }}
-          style={styles.heroImage}
-          resizeMode="cover"
-        />
+        <VenueImage uri={venue.imageUrl} height={220} />
 
         <View style={styles.body}>
           {/* Title & Rate Header */}
@@ -244,11 +237,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 40,
-  },
-  heroImage: {
-    width: '100%',
-    height: 220,
-    backgroundColor: Colors.surfaceSecondary,
   },
   body: {
     padding: 20,

@@ -9,9 +9,11 @@ describe('server address', () => {
     expect(resolveApiBaseUrl({ ...base, isDev: false, configured: 'https://x.lk/api/v1/', hostUri: '10.0.0.2:8081' })).toBe('https://x.lk/api/v1');
     expect(() => resolveApiBaseUrl({ ...base, isDev: false, hostUri: '10.0.0.2:8081' })).toThrow('EXPO_PUBLIC_API_URL');
   });
-  test('development follows Metro unless an https backend is configured', () => {
+  test('development follows Metro unless a public backend is configured', () => {
     expect(resolveApiBaseUrl({ ...base, hostUri: '10.0.0.2:8081', configured: 'http://10.9.9.9:3000/api/v1' })).toBe('http://10.0.0.2:3000/api/v1');
     expect(resolveApiBaseUrl({ ...base, hostUri: '10.0.0.2:8081', configured: 'https://x.lk/api/v1' })).toBe('https://x.lk/api/v1');
+    expect(resolveApiBaseUrl({ ...base, hostUri: '10.0.0.2:8081', configured: 'http://203.0.113.7/api/v1' })).toBe('http://203.0.113.7/api/v1');
+    expect(resolveApiBaseUrl({ ...base, configured: 'http://192.168.1.9:3000/api/v1' })).toBe('http://192.168.1.9:3000/api/v1');
     expect(resolveApiBaseUrl(base)).toBe('http://10.0.2.2:3000/api/v1');
   });
 });

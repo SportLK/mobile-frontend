@@ -4,20 +4,16 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Image,
 } from 'react-native';
 import { Venue } from '../types/venue.types';
 import { Colors } from '../theme/colors';
 import { FloodlightIcon, LocationPinIcon, ParkingIcon } from './AppIcons';
+import { VenueImage } from './VenueImage';
 
 interface VenueCardProps {
   venue: Venue;
   onPress: (venue: Venue) => void;
 }
-
-// Fallback high quality sports turf image
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=600&q=80';
 
 export const VenueCard: React.FC<VenueCardProps> = ({ venue, onPress }) => {
   const primaryFacility = venue.facilities?.[0];
@@ -30,11 +26,7 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue, onPress }) => {
       activeOpacity={0.88}
       onPress={() => onPress(venue)}
     >
-      <Image
-        source={{ uri: venue.imageUrl || FALLBACK_IMAGE }}
-        style={styles.image}
-        resizeMode="cover"
-      />
+      <VenueImage uri={venue.imageUrl} height={140} />
 
       <View style={styles.content}>
         <View style={styles.headerRow}>
@@ -105,11 +97,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
-  },
-  image: {
-    width: '100%',
-    height: 140,
-    backgroundColor: Colors.surfaceSecondary,
   },
   content: {
     padding: 14,

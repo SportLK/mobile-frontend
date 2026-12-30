@@ -58,6 +58,24 @@ test('a wrong password shows the message and stays on the form', async () => {
   expect(screen.getByPlaceholderText('you@example.com')).toBeTruthy();
 });
 
+test('a forgotten password sends a reset link to the typed address', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  let available = false;
+  const api = fakeApi({
+    'POST /auth/forgot-password': () => (available ? { body: { message: 'ok' } } : { status: 503, body: { message: 'Not available right now' } }),
+  });
+  await open();
+  await fireEvent.press(screen.getByText('Forgot password?'));
+  expect(api.to('POST /auth/forgot-password')).toHaveLength(0);
+  await fireEvent.changeText(screen.getByPlaceholderText('you@example.com'), ' k@test.lk ');
+  await fireEvent.press(screen.getByText('Forgot password?'));
+  await waitFor(() => expect(alert).toHaveBeenCalledWith('Link Not Sent', 'Not available right now', undefined, undefined));
+  available = true;
+  await fireEvent.press(await screen.findByText('Forgot password?'));
+  await waitFor(() => expect(alert).toHaveBeenCalledWith('Check Your Email', expect.stringContaining('k@test.lk'), undefined, undefined));
+  expect(api.to('POST /auth/forgot-password')[1].body).toEqual({ email: 'k@test.lk' });
+});
+
 test('starting without a connection keeps the user signed in', async () => {
   await session.start({ accessToken: 'a', refreshToken: 'r' });
   await SecureStore.setItemAsync('profile', JSON.stringify(kasun));

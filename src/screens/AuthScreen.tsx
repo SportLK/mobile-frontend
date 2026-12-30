@@ -14,6 +14,7 @@ import {
 import { Alert } from '../utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { apiRequest, errorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/colors';
 import { ChevronLeftIcon, ForwardIcon } from '../components/AppIcons';
@@ -30,6 +31,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
 
   // Sync initial mode if provided
   useEffect(() => {
@@ -39,6 +41,26 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
   }, [initialMode]);
 
   const isRegister = authMode === 'register';
+
+  async function handleForgotPassword() {
+    const address = email.trim();
+    if (!address.includes('@')) {
+      Alert.alert('Enter Your Email', 'Type your email address above, then tap "Forgot password?" again.');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      await apiRequest('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email: address }) });
+      Alert.alert(
+        'Check Your Email',
+        `If ${address} has a SportLK account, a link to choose a new password is on its way. It works for 30 minutes.`,
+      );
+    } catch (error) {
+      Alert.alert('Link Not Sent', errorMessage(error, 'Could not request a reset link. Please try again.'));
+    } finally {
+      setResetBusy(false);
+    }
+  }
 
   async function handleSubmit() {
     const trimmedEmail = email.trim();
@@ -194,6 +216,17 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
                 secureTextEntry
                 autoCapitalize="none"
               />
+              {!isRegister && (
+                <Pressable
+                  onPress={handleForgotPassword}
+                  disabled={resetBusy}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  style={s.forgot}
+                >
+                  <Text style={s.switchAction}>{resetBusy ? 'Sending link…' : 'Forgot password?'}</Text>
+                </Pressable>
+              )}
             </View>
 
             {/* Submit Button */}
@@ -428,6 +461,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 14,
     color: '#111827',
+  },
+  forgot: {
+    alignSelf: 'flex-end',
+    paddingVertical: 4,
   },
   submitBtn: {
     height: 48,

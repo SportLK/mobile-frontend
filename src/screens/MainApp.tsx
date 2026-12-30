@@ -30,7 +30,7 @@ const LOGO_IMAGE = require('../../assets/logo.jpeg');
 import {
   sports,
   workspaces,
-} from '../constants/seedData';
+} from '../constants/options';
 import { Community, FeedComment, FeedPost, Notification, RoleApplication, Workspace } from '../types';
 import SportsHubScreen from './SportsHubScreen';
 import TournamentsScreen from './tournaments/TournamentsScreen';
