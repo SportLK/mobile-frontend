@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Linking,
   Modal,
@@ -11,7 +10,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { apiRequest } from '../../api';
+import { Alert } from '../../utils/alert';
+import { apiRequest, errorMessage } from '../../api';
+import { toDateInput } from '../../utils/dates';
+import { tournamentFormError } from '../../utils/tournamentForm';
 import { tournamentService } from '../../services/tournamentService';
 import { venueService } from '../../services/venueService';
 import { Notification, RoleApplication, Workspace } from '../../types';
@@ -76,8 +78,8 @@ export function CreateTournamentView({
   const [sportType, setSportType] = useState<SportType>('FUTSAL');
   const [description, setDescription] = useState('');
   const [format, setFormat] = useState<TournamentFormat>('KNOCKOUT_SINGLE');
-  const [startDate, setStartDate] = useState(nextWeek.toISOString().split('T')[0]);
-  const [endDate, setEndDate] = useState(nextWeekEnd.toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(toDateInput(nextWeek));
+  const [endDate, setEndDate] = useState(toDateInput(nextWeekEnd));
   const [selectedVenueId, setSelectedVenueId] = useState<string>('');
   const [venues, setVenues] = useState<Venue[]>([]);
   const [showVenuesList, setShowVenuesList] = useState(false);
@@ -116,8 +118,15 @@ export function CreateTournamentView({
       setError('Please enter a tournament name.');
       return;
     }
-    const minN = Math.max(2, parseInt(minTeams, 10) || 4);
-    const maxN = Math.max(minN, parseInt(maxTeams, 10) || 16);
+    const minN = parseInt(minTeams, 10);
+    const maxN = parseInt(maxTeams, 10);
+    const problem = tournamentFormError({
+      tournamentFormat: format, minTeams: minN, maxTeams: maxN, startDate, endDate,
+    });
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -126,8 +135,8 @@ export function CreateTournamentView({
         sportType,
         tournamentFormat: format,
         description: description.trim() || undefined,
-        startDate,
-        endDate,
+        startDate: startDate.trim(),
+        endDate: endDate.trim(),
         venueId: selectedVenue?.id || undefined,
         city: selectedVenue?.city || city.trim() || undefined,
         minParticipatingTeams: minN,
@@ -401,14 +410,14 @@ export function ParticipatingTeamsView({
 
   const loadRegistrations = useCallback(async () => {
     try {
-      const list = await tournamentService.getTournamentRegistrations(tournament.id);
+      const list = await tournamentService.getTournamentRegistrations(tournament.id, accessToken);
       if (Array.isArray(list)) setRegistrations(list);
-    } catch {
-      // Keep current list
+    } catch (error) {
+      setFeedback({ text: errorMessage(error, 'Could not load the registrations.'), isError: true });
     } finally {
       setLoading(false);
     }
-  }, [tournament.id]);
+  }, [tournament.id, accessToken]);
 
   useEffect(() => {
     void loadRegistrations();
@@ -553,7 +562,7 @@ export function ParticipatingTeamsView({
                 {feeText} ·{' '}
                 {reg.paymentReference
                   ? `Ref ${reg.paymentReference}`
-                  : reg.receiptImageUrl
+                  : reg.receiptImageUrl || reg.hasReceipt
                   ? 'Receipt uploaded'
                   : isConfirmed
                   ? 'Payment received'

@@ -8,9 +8,11 @@ import {
   ScrollView,
   TextInput,
   Modal,
-  Alert,
   RefreshControl,
 } from 'react-native';
+import { errorMessage } from '../../api';
+import LoadErrorBar from '../../components/LoadErrorBar';
+import { Alert } from '../../utils/alert';
 import { useAuth } from '../../context/AuthContext';
 import { teamService } from '../../services/teamService';
 import SwipeBackScreen from '../../components/SwipeBackScreen';
@@ -48,6 +50,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
   const [joinRequests, setJoinRequests] = useState<TeamInvitation[]>([]);
   const [myInvitations, setMyInvitations] = useState<TeamInvitation[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   // Modals
@@ -94,13 +97,14 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
       const [data, receivedInvites] = await Promise.all([
         teamService.getTeams({
           search: search.trim() || undefined,
-        }).catch(() => []),
-        accessToken ? teamService.getMyInvitations(accessToken).catch(() => []) : Promise.resolve([]),
+        }),
+        accessToken ? teamService.getMyInvitations(accessToken) : Promise.resolve([]),
       ]);
       setTeams(Array.isArray(data) ? data : []);
       setMyInvitations(Array.isArray(receivedInvites) ? receivedInvites : []);
-    } catch {
-      // Keep current state
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(errorMessage(error, 'Could not load teams.'));
     }
   }, [accessToken, search]);
 
@@ -131,7 +135,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
     inv.invitedUser?.displayName || (inv.invitedUser as { fullName?: string } | undefined)?.fullName || inv.invitedUser?.email || 'Invited Player';
 
   const refreshSelectedTeam = async (teamId: string, managerCheck?: boolean) => {
-    const fullTeam = await teamService.getTeamById(teamId);
+    const fullTeam = await teamService.getTeamById(teamId, accessToken);
     if (fullTeam) {
       setSelectedTeam(fullTeam);
       setTeams((prev) => prev.map((t) => (t.id === fullTeam.id ? fullTeam : t)));
@@ -442,6 +446,8 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
         )}
       </View>
 
+      <LoadErrorBar message={loadError} onRetry={onRefresh} />
+
       {/* ── Navigation Tabs ─────────────────────────────────────────────────── */}
       <View style={s.navTabs}>
         <TouchableOpacity
@@ -511,7 +517,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                       </View>
                       <View style={[s.cityTag, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
                         <LocationPinIcon size={11} color="#111827" />
-                        <Text style={s.cityTagText}>{team.primaryLocationCity || 'Colombo'}</Text>
+                        <Text style={s.cityTagText}>{team.primaryLocationCity || 'Sri Lanka'}</Text>
                       </View>
                     </View>
                     <Text style={s.teamName}>{team.teamName}</Text>
@@ -702,7 +708,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                   <View style={s.sportTag}><Text style={s.sportTagText}>{selectedTeam.sportType}</Text></View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
                     <LocationPinIcon size={12} color="#111827" />
-                    <Text style={s.profileLocation}>{selectedTeam.primaryLocationCity || 'Colombo'}</Text>
+                    <Text style={s.profileLocation}>{selectedTeam.primaryLocationCity || 'Sri Lanka'}</Text>
                   </View>
                   <View style={s.statusTag}><Text style={s.statusTagText}>{selectedTeam.status}</Text></View>
                 </View>

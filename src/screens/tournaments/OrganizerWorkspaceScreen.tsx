@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,8 +8,10 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
+import LoadErrorBar from '../../components/LoadErrorBar';
 import { useAuth } from '../../context/AuthContext';
-import { apiRequest } from '../../api';
+import { apiRequest, errorMessage } from '../../api';
 import { tournamentService } from '../../services/tournamentService';
 import { Tournament, OrganizerWorkspaceStats, TournamentStatus } from '../../types/tournament.types';
 import { COLORS } from '../../constants/colors';
@@ -52,6 +53,7 @@ export default function OrganizerWorkspaceScreen({
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [updatingTournamentId, setUpdatingTournamentId] = useState<string | null>(null);
@@ -79,21 +81,9 @@ export default function OrganizerWorkspaceScreen({
       const data = await tournamentService.getOrganizerWorkspace(accessToken);
       setStats(data.stats);
       setTournaments(data.tournaments);
-    } catch {
-      // Fallback: fetch general tournaments if workspace endpoint has no items yet
-      try {
-        const list = await tournamentService.getTournaments();
-        setTournaments(list);
-        setStats({
-          totalTournaments: list.length,
-          ongoingTournaments: list.filter((t) => t.tournamentStatus === 'ONGOING').length,
-          openTournaments: list.filter((t) => t.tournamentStatus === 'OPEN_FOR_REGISTRATION').length,
-          completedTournaments: list.filter((t) => t.tournamentStatus === 'COMPLETED').length,
-          totalRegistrations: list.reduce((acc, t) => acc + (t.registrations?.length || 0), 0),
-        });
-      } catch {
-        // Keep empty state
-      }
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(errorMessage(error, 'Could not load your tournaments.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -120,19 +110,6 @@ export default function OrganizerWorkspaceScreen({
   const onRefresh = () => {
     setRefreshing(true);
     loadWorkspaceData();
-  };
-
-  const handleSeedDemo = async () => {
-    try {
-      setLoading(true);
-      await tournamentService.seedDemoData();
-      Alert.alert('Demo Seeded!', 'Sample tournaments and team registrations have been loaded.');
-      await loadWorkspaceData();
-    } catch (err: any) {
-      Alert.alert('Seed Notice', err?.message || 'Could not seed data.');
-    } finally {
-      setLoading(false);
-    }
   };
 
   const filteredTournaments = tournaments.filter((t) => {
@@ -213,11 +190,7 @@ export default function OrganizerWorkspaceScreen({
           )}
         </View>
 
-        {/* Quick Seed Action for Evaluator */}
-        <Pressable style={[s.demoSeedBtn, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }]} onPress={handleSeedDemo}>
-          <ZapIcon size={14} color="#111827" />
-          <Text style={s.demoSeedText}>Load Demo Tournaments</Text>
-        </Pressable>
+        <LoadErrorBar message={loadError} onRetry={onRefresh} />
       </View>
 
       {/* ── 2. KPI Metrics Grid ──────────────────────────────────────────── */}
@@ -371,7 +344,7 @@ export default function OrganizerWorkspaceScreen({
                 <View style={s.metaItem}>
                   <Text style={s.metaLabel}>VENUE / CITY</Text>
                   <Text style={s.metaValue}>
-                    {tournament.venue?.venueName || tournament.city || 'Colombo Complex'}
+                    {tournament.venue?.venueName || tournament.city || 'Venue to be announced'}
                   </Text>
                 </View>
                 <View style={s.metaItem}>
@@ -606,20 +579,6 @@ const s = StyleSheet.create({
     color: '#E2E8F0',
     fontSize: 12,
     fontWeight: '600',
-  },
-  demoSeedBtn: {
-    marginTop: 14,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-    borderWidth: 1,
-    borderColor: '#10B981',
-    paddingVertical: 8,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  demoSeedText: {
-    color: '#34D399',
-    fontSize: 12,
-    fontWeight: '700',
   },
   sectionHeader: {
     fontSize: 12,

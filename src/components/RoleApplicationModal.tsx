@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   KeyboardAvoidingView,
   Modal,
@@ -13,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '../utils/alert';
 import { COLORS } from '../constants/colors';
 import { RoleApplication, Workspace } from '../types';
 import {

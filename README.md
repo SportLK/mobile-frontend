@@ -13,16 +13,17 @@ SportLK is a cross-platform app for players, team managers, and event organizers
 | Mobile app | Expo SDK 58 · React Native · TypeScript · Expo Router |
 | Live updates | Socket.IO client |
 | API service | [NestJS backend](https://github.com/SportLK/backend) |
-| Database | MySQL, accessed by the backend |
+| Database | TiDB Cloud / MySQL, accessed by the backend |
 
-The mobile app communicates with the backend API. It does not connect to MySQL directly.
+The mobile app communicates with the backend API. It does not connect to the database directly.
 
 ## ✨ App capabilities
 
 - Register, sign in, and store session tokens securely
 - Manage player profiles, sports preferences, and role applications
 - Browse community posts, interact with members, and receive notifications
-- View matches, live scores, statistics, venues, and venue details
+- Register teams for tournaments, follow brackets, live scores and statistics
+- Run tournaments, registrations, schedules and live scoring as an organizer
 
 ## 🚀 Run locally
 
@@ -38,7 +39,7 @@ Install dependencies:
 npm ci
 ```
 
-Set `EXPO_PUBLIC_API_URL` in `.env` to the backend URL. For an Android emulator, use `http://10.0.2.2:3000/api/v1`; for a physical device, use your computer's local network address.
+Start the [backend](https://github.com/SportLK/backend) on port 3000. In development the app finds it on the computer that runs Expo, so nothing needs configuring. To use a hosted backend instead, set `EXPO_PUBLIC_API_URL` to its `https://` address.
 
 Start Expo:
 
@@ -56,6 +57,14 @@ Scan the QR code with Expo Go, or press `a` for Android, `i` for iOS, or `w` for
 | `npm run android` | Start Expo for Android |
 | `npm run ios` | Start Expo for iOS |
 | `npm run web` | Start the web preview |
+| `npm run typecheck` | Check types |
+| `npm test` | Run the tests |
+
+## 📦 Release builds
+
+A release only uses `EXPO_PUBLIC_API_URL`, fixed when the app is built. Set it to the public HTTPS address of the backend, including `/api/v1`, in the build environment (for EAS: `eas env:create`). See [.env.example](.env.example). Android blocks plain `http://` addresses in release builds.
+
+Before the first store build, choose permanent app identifiers and add them to `app.json` as `android.package` and `ios.bundleIdentifier`.
 
 ## 🔗 SportLK repositories
 

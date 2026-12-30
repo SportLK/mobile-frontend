@@ -15,6 +15,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../../context/AuthContext';
 import { matchService } from '../../services/matchService';
 import { socketService } from '../../services/socketService';
+import { errorMessage } from '../../api';
+import LoadErrorBar from '../../components/LoadErrorBar';
+import { isToday, parseDateTimeInput, toDateTimeInput } from '../../utils/dates';
 import { tournamentService } from '../../services/tournamentService';
 import { Notification, RoleApplication, Workspace } from '../../types';
 import { Match, TimelineEvent } from '../../types/match.types';
@@ -150,6 +153,7 @@ export default function OrganizerShell({
   const [selectedMatchId, setSelectedMatchId] = useState<string>('');
   const [detailTournament, setDetailTournament] = useState<Tournament | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [homeToast, setHomeToast] = useState<{ text: string; isError?: boolean } | null>(null);
 
   // Schedule a Match Modal
@@ -158,8 +162,7 @@ export default function OrganizerShell({
   const [newHomeId, setNewHomeId] = useState('');
   const [newAwayId, setNewAwayId] = useState('');
   const [newDateStr, setNewDateStr] = useState(() => {
-    const d = new Date(Date.now() + 3600000);
-    return d.toISOString().slice(0, 16).replace('T', ' ');
+    return toDateTimeInput(new Date(Date.now() + 3600000));
   });
   const [schedulingMatch, setSchedulingMatch] = useState(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
@@ -200,8 +203,10 @@ export default function OrganizerShell({
         nextMap[tid] = ms;
       }
       setMatchesByTournament(nextMap);
-    } catch {
-      // Keep current list on transient error
+      setLoadError(null);
+    } catch (error) {
+      // Keep what is already on screen.
+      setLoadError(errorMessage(error, 'Could not load your workspace.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -214,9 +219,9 @@ export default function OrganizerShell({
 
   // Listen to WebSocket live score & status changes
   useEffect(() => {
-    try {
+    const stops = [
       socketService.onScoreUpdated((payload) => {
-        if (!payload?.matchId || !payload?.score) return;
+        if (!payload?.matchId || !payload.score) return;
         setMatchesByTournament((prev) => {
           const updated: Record<string, Match[]> = {};
           for (const [tid, list] of Object.entries(prev)) {
@@ -226,13 +231,12 @@ export default function OrganizerShell({
           }
           return updated;
         });
-      });
+      }),
       socketService.onStatusChanged(() => {
         void loadWorkspace();
-      });
-    } catch {
-      // Non-blocking
-    }
+      }),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [loadWorkspace]);
 
   const allMatches = useMemo(() => {
@@ -254,7 +258,8 @@ export default function OrganizerShell({
     return allMatches[0] || null;
   }, [allMatches, selectedMatchId]);
 
-  // Sync draft scoreboard inputs whenever selected match changes
+  // Fill the scoreboard inputs when another match is opened. Live updates of the
+  // same match must not overwrite what the organizer is typing.
   useEffect(() => {
     if (!selectedScoreMatch) return;
     const isCricket = selectedScoreMatch.sportType === 'CRICKET';
@@ -273,7 +278,8 @@ export default function OrganizerShell({
     setWinnerDraftId(selectedScoreMatch.winnerTeamId || '');
     setShowWinnerPicker(false);
     setScoreNotice(null);
-  }, [selectedScoreMatch]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedScoreMatch?.id]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -315,11 +321,7 @@ export default function OrganizerShell({
 
   const liveOrFirstMatch = allMatches[0] || null;
   const matchesTodayCount = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const todayList = allMatches.filter(
-      (m) => m.scheduledStartTime?.slice(0, 10) === todayStr || m.matchStatus === 'LIVE',
-    );
-    return todayList.length || allMatches.length;
+    return allMatches.filter((m) => isToday(m.scheduledStartTime) || m.matchStatus === 'LIVE').length;
   }, [allMatches]);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
@@ -377,7 +379,11 @@ export default function OrganizerShell({
       setScheduleError('Select two different confirmed teams.');
       return;
     }
-    const isoTime = new Date(newDateStr.replace(' ', 'T')).toISOString();
+    const startsAt = parseDateTimeInput(newDateStr);
+    if (!startsAt) {
+      setScheduleError('Enter the start time as YYYY-MM-DD HH:MM.');
+      return;
+    }
     setSchedulingMatch(true);
     setScheduleError(null);
     try {
@@ -387,7 +393,7 @@ export default function OrganizerShell({
         awayTeamId: newAwayId,
         venueId: activeTournament.venueId || undefined,
         sportType: activeTournament.sportType,
-        scheduledStartTime: isoTime,
+        scheduledStartTime: startsAt.toISOString(),
       });
       setScheduleModalOpen(false);
       await loadWorkspace();
@@ -414,6 +420,7 @@ export default function OrganizerShell({
         description:
           statusNoteDraft.trim() ||
           `${selectedScoreMatch.homeTeam?.teamName || 'Home'} ${homeScoreDraft} - ${awayScoreDraft} ${selectedScoreMatch.awayTeam?.teamName || 'Away'}`,
+        at: new Date().toISOString(),
         timeAgo: 'Just now',
       };
       await matchService.updateScore(
@@ -617,7 +624,11 @@ export default function OrganizerShell({
     setScheduleModalOpen(true);
     let regs = activeTournament.registrations || [];
     if (regs.length === 0) {
-      regs = await tournamentService.getTournamentRegistrations(activeTournament.id).catch(() => []);
+      try {
+        regs = await tournamentService.getTournamentRegistrations(activeTournament.id, accessToken);
+      } catch (error) {
+        setScheduleError(errorMessage(error, 'Could not load the registered teams.'));
+      }
     }
     const confirmedRegs = regs.filter((r) => r.registrationStatus === 'CONFIRMED' && r.team);
     setScheduleTeams(confirmedRegs);
@@ -666,6 +677,8 @@ export default function OrganizerShell({
             </Pressable>
           </View>
         </View>
+
+        <LoadErrorBar message={loadError} onRetry={onRefresh} />
 
         {/* ── Screen Content ───────────────────────────────────────────── */}
         {subView === 'CREATE_TOURNAMENT' ? (
@@ -974,7 +987,7 @@ export default function OrganizerShell({
                       {m.venue?.venueName ||
                         activeTournament?.venue?.venueName ||
                         activeTournament?.city ||
-                        'Verified Venue'}
+                        'Venue to be announced'}
                     </Text>
 
                     {(isLive || isDone) && (

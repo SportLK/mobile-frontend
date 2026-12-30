@@ -38,6 +38,8 @@ export interface TournamentRegistration {
   receiptImageUrl?: string | null;
   paymentReference?: string | null;
   receiptUploadedAt?: string | null;
+  /** Sent instead of the receipt itself where the receipt is private. */
+  hasReceipt?: boolean;
   registeredAt: string;
 }
 

@@ -11,6 +11,7 @@ import {
 import { Colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { Match, TimelineEvent } from '../types/match.types';
+import { timeAgo } from '../utils/dates';
 import { socketService } from '../services/socketService';
 import { matchService } from '../services/matchService';
 import OrganizerScoreModal from '../components/OrganizerScoreModal';
@@ -45,9 +46,8 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
   const isMatchOrganizer = Boolean(
     accessToken &&
       roles.includes('organizer') &&
-      match &&
-      (!match.tournament?.organizerId ||
-        String(match.tournament.organizerId) === String(userId)),
+      match?.tournament?.organizerId &&
+      String(match.tournament.organizerId) === String(userId),
   );
 
   // Pulse animation for LIVE badge
@@ -108,42 +108,21 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
   useEffect(() => {
     if (!match?.id) return;
     const idToUse = match.id;
-    try {
-      socketService.joinMatch(idToUse, (backendMatch) => {
-        if (backendMatch) {
-          setMatch((prev) => (prev ? { ...prev, ...backendMatch } : backendMatch));
-          setIsLiveConnected(true);
-        }
-      });
-
+    const stops = [
+      socketService.onConnectionChange(setIsLiveConnected),
+      socketService.followMatch(idToUse, (backendMatch) => {
+        setMatch((prev) => (prev ? { ...prev, ...backendMatch } : backendMatch));
+      }),
       socketService.onScoreUpdated((payload) => {
-        if (payload && payload.matchId === idToUse && payload.score) {
-          setMatch((prev) => {
-            if (!prev) return prev;
-            return {
-              ...prev,
-              score: {
-                ...prev.score,
-                ...payload.score,
-              },
-            };
-          });
-          setIsLiveConnected(true);
-        }
-      });
-
+        if (payload?.matchId !== idToUse || !payload.score) return;
+        setMatch((prev) => (prev ? { ...prev, score: { ...prev.score, ...payload.score } } : prev));
+      }),
       socketService.onStatusChanged((payload) => {
-        if (payload && payload.matchId === idToUse && payload.match) {
-          setMatch((prev) => (prev ? { ...prev, matchStatus: payload.match.matchStatus } : prev));
-        }
-      });
-    } catch (e) {
-      console.log('Socket connection:', e);
-    }
-
-    return () => {
-      socketService.leaveMatch(idToUse);
-    };
+        if (payload?.matchId !== idToUse || !payload.match) return;
+        setMatch((prev) => (prev ? { ...prev, ...payload.match } : prev));
+      }),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [match?.id]);
 
   const getBadgeStyle = (type: string) => {
@@ -249,7 +228,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
             {match.tournament?.tournamentName || 'SportLK Match'}
           </Text>
           <Text style={styles.venueSubtitle}>
-            {match.venue?.venueName || 'Grassroots Ground'}
+            {match.venue?.venueName || 'Venue to be announced'}
           </Text>
         </View>
 
@@ -444,7 +423,9 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
             )}
 
             {/* Ball-by-Ball Commentary Stream */}
-            <Text style={[styles.sectionHeader, { marginTop: 16 }]}>BALL-BY-BALL COMMENTARY</Text>
+            <Text style={[styles.sectionHeader, { marginTop: 16 }]}>
+              {match.sportType === 'CRICKET' ? 'BALL-BY-BALL COMMENTARY' : 'MATCH EVENTS'}
+            </Text>
             {(!match.score?.detailedScorecardJson?.timeline || match.score.detailedScorecardJson.timeline.length === 0) ? (
               <View style={{ padding: 20, alignItems: 'center' }}>
                 <Text style={{ color: Colors.textSecondary, fontSize: 12 }}>No commentary updates yet for this match.</Text>
@@ -465,7 +446,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
 
                     <View style={styles.commentaryRight}>
                       <Text style={styles.commentaryDesc}>{item.description}</Text>
-                      <Text style={styles.timeAgoText}>{item.timeAgo}</Text>
+                      <Text style={styles.timeAgoText}>{item.at ? timeAgo(item.at) : item.timeAgo}</Text>
                     </View>
                   </View>
                 );
@@ -547,7 +528,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
               <View style={styles.infoDivider} />
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Venue</Text>
-                <Text style={styles.infoValue}>{match.venue?.venueName || 'Colombo, Sri Lanka'}{match.venue?.city ? `, ${match.venue.city}` : ''}</Text>
+                <Text style={styles.infoValue}>{match.venue?.venueName || 'Venue to be announced'}{match.venue?.city ? `, ${match.venue.city}` : ''}</Text>
               </View>
               <View style={styles.infoDivider} />
               <View style={styles.infoRow}>

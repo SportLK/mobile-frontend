@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
 import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
 import { RoleApplicationRecord } from '../../types/tournament.types';
@@ -99,6 +99,10 @@ export default function OrganizerApplicationScreen({
   };
 
   const handleSubmit = async () => {
+    if (!accessToken) {
+      Alert.alert('Sign in required', 'Sign in before sending an application.');
+      return;
+    }
     if (!organization.trim()) {
       Alert.alert('Required Field', 'Please enter your organization or club name.');
       return;
@@ -123,12 +127,10 @@ export default function OrganizerApplicationScreen({
 
     try {
       setSubmitting(true);
-      if (accessToken) {
-        await tournamentService.applyForOrganizer(accessToken, {
-          organization: organization.trim(),
-          experience: compiledExperience,
-        });
-      }
+      await tournamentService.applyForOrganizer(accessToken, {
+        organization: organization.trim(),
+        experience: compiledExperience,
+      });
       Alert.alert(
         'Application Submitted!',
         'Your organizer application has been sent for administrative review. You will receive a notification once verified.',

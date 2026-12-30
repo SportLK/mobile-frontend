@@ -25,8 +25,8 @@ export const teamService = {
     return apiRequest<Team[]>(`/teams${qs}`);
   },
 
-  async getTeamById(id: string): Promise<Team> {
-    return apiRequest<Team>(`/teams/${id}`);
+  async getTeamById(id: string, token?: string): Promise<Team> {
+    return apiRequest<Team>(`/teams/${id}`, {}, token);
   },
 
   async getTeamsByManager(managerId: string, token?: string): Promise<Team[]> {
@@ -60,8 +60,8 @@ export const teamService = {
   },
 
   // ── 2. Squad & Roster Management ──────────────────────────────────────────
-  async getTeamMembers(teamId: string): Promise<TeamMember[]> {
-    return apiRequest<TeamMember[]>(`/teams/${teamId}/members`);
+  async getTeamMembers(teamId: string, token?: string): Promise<TeamMember[]> {
+    return apiRequest<TeamMember[]>(`/teams/${teamId}/members`, {}, token);
   },
 
   async addTeamMember(teamId: string, payload: AddMemberPayload, token?: string): Promise<TeamMember> {

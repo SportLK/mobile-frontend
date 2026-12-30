@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   BackHandler,
   Image,
@@ -11,6 +10,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -18,9 +18,11 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Alert } from '../utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { apiRequest, AuthResponse } from '../api';
+import { apiRequest, AuthResponse, errorMessage } from '../api';
+import { timeAgo } from '../utils/dates';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/colors';
 
@@ -28,9 +30,6 @@ const LOGO_IMAGE = require('../../assets/logo.jpeg');
 import {
   sports,
   workspaces,
-  startingPosts,
-  starterNotifications,
-  starterCommunities,
 } from '../constants/seedData';
 import { Community, FeedComment, FeedPost, Notification, RoleApplication, Workspace } from '../types';
 import SportsHubScreen from './SportsHubScreen';
@@ -44,6 +43,7 @@ import BracketTreeScreen from './tournaments/BracketTreeScreen';
 import SchedulesScreen from './tournaments/SchedulesScreen';
 import TeamsScreen from './teams/TeamsScreen';
 import RoleApplicationModal, { RoleApplicationSubmitPayload } from '../components/RoleApplicationModal';
+import LoadErrorBar from '../components/LoadErrorBar';
 import SwipeBackScreen from '../components/SwipeBackScreen';
 import { Tournament } from '../types/tournament.types';
 import { Match } from '../types/match.types';
@@ -107,7 +107,7 @@ export type MainTab = 'Home' | 'Community' | 'Tournaments' | 'Matches' | 'Profil
 // ── Main App Shell ───────────────────────────────────────────────────────────
 export default function MainApp() {
   const {
-    userId, accessToken, refreshToken, userName, userEmail, userCity,
+    userId, accessToken, userName, userEmail, userCity,
     roles, workspace, setWorkspace, signOut, setUserName, setUserCity, setRoles,
   } = useAuth();
 
@@ -120,6 +120,8 @@ export default function MainApp() {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, FeedComment[]>>({});
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [feedError, setFeedError] = useState('');
+  const [feedReloadKey, setFeedReloadKey] = useState(0);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
   const [applications, setApplications] = useState<RoleApplication[]>([]);
@@ -213,8 +215,9 @@ export default function MainApp() {
     if (!accessToken) return;
 
     void loadAvailableOrganizers();
+    setFeedError('');
 
-    apiRequest<Array<{ id: string; authorId: string; authorName?: string; headline?: string; body: string; sport?: string; likesCount: number; commentsCount: number; createdAt: string }>>('/community/posts', {}, accessToken)
+    apiRequest<Array<{ id: string; authorId: string; authorName?: string; headline?: string; body: string; sport?: string; likesCount: number; commentsCount: number; liked?: boolean; createdAt: string }>>('/community/posts', {}, accessToken)
       .then((items) => setPosts(items.map((item) => {
         const isMine = (userId && item.authorId === userId) || (item.authorId === userName);
         const authorName = item.authorName || (isMine ? userName : 'Community Athlete');
@@ -223,17 +226,17 @@ export default function MainApp() {
           author: authorName,
           initials: getInitials(authorName, 'PL'),
           community: item.sport ? `${item.sport} Community` : 'SportLK Community',
-          ago: 'Recently',
+          ago: timeAgo(item.createdAt),
           sport: item.sport ?? 'Community',
           headline: item.headline ?? '',
           body: item.body,
           isMine,
           likes: item.likesCount,
           comments: item.commentsCount,
-          liked: false,
+          liked: Boolean(item.liked),
         };
       })))
-      .catch(() => undefined);
+      .catch((error) => setFeedError(errorMessage(error, 'Could not load the community feed.')));
 
     apiRequest<Array<{ id: string; name: string; sport: string; location?: string; memberCount: number; isMember: boolean }>>('/communities', {}, accessToken)
       .then((items) => setCommunities(items.map((item) => ({
@@ -265,7 +268,7 @@ export default function MainApp() {
         id: item.id,
         title: item.title,
         body: item.body,
-        ago: 'Recently',
+        ago: timeAgo(item.createdAt),
         unread: !item.readAt,
         kind: 'general',
       }))))
@@ -277,14 +280,14 @@ export default function MainApp() {
         status: item.status.toUpperCase() === 'APPROVED' ? 'Approved' : item.status.toUpperCase() === 'REJECTED' ? 'Declined' : 'Pending',
       }))))
       .catch(() => undefined);
-  }, [accessToken]);
+  }, [accessToken, feedReloadKey]);
 
   // Fetch real live & recent matches for Home horizontal slider + listen for live updates
   const loadHomeMatches = useCallback(async () => {
     try {
       const [liveList, allList] = await Promise.all([
-        matchService.getLiveMatches().catch(() => [] as Match[]),
-        matchService.getMatches('ALL').catch(() => [] as Match[]),
+        matchService.getLiveMatches(),
+        matchService.getMatches('ALL'),
       ]);
 
       const mergedMap = new Map<string, Match>();
@@ -309,7 +312,7 @@ export default function MainApp() {
 
       setLiveMatches(sorted.slice(0, 12));
     } catch {
-      setLiveMatches([]);
+      // Keep the matches already shown; the next poll tries again.
     } finally {
       setLoadingMatches(false);
     }
@@ -319,35 +322,28 @@ export default function MainApp() {
     loadHomeMatches();
     const timer = setInterval(loadHomeMatches, 20000);
 
-    try {
+    const stops = [
       socketService.onScoreUpdated((payload) => {
-        if (payload?.matchId && payload?.score) {
-          setLiveMatches((prev) =>
-            prev.map((m) =>
-              m.id === payload.matchId
-                ? { ...m, score: { ...m.score, ...payload.score } }
-                : m,
-            ),
-          );
-        }
-      });
+        if (!payload?.matchId || !payload.score) return;
+        setLiveMatches((prev) =>
+          prev.map((m) =>
+            m.id === payload.matchId ? { ...m, score: { ...m.score, ...payload.score } } : m,
+          ),
+        );
+      }),
       socketService.onStatusChanged((payload) => {
-        if (payload?.matchId && payload?.match) {
-          setLiveMatches((prev) =>
-            prev.map((m) =>
-              m.id === payload.matchId
-                ? { ...m, ...payload.match }
-                : m,
-            ),
-          );
-          void loadHomeMatches();
-        }
-      });
-    } catch {
-      // Non-blocking socket setup
-    }
+        if (!payload?.matchId || !payload.match) return;
+        setLiveMatches((prev) =>
+          prev.map((m) => (m.id === payload.matchId ? { ...m, ...payload.match } : m)),
+        );
+        void loadHomeMatches();
+      }),
+    ];
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      stops.forEach((stop) => stop());
+    };
   }, [loadHomeMatches]);
 
   function openMatchDetails(match: Match) {
@@ -358,12 +354,20 @@ export default function MainApp() {
   }
 
   // Actions
-  function toggleLike(id: string) {
+  async function toggleLike(id: string) {
     const selected = posts.find((p) => p.id === id);
-    if (!selected) return;
-    setPosts((items) => items.map((p) => (p.id === id ? { ...p, liked: !p.liked, likes: p.likes + (p.liked ? -1 : 1) } : p)));
-    if (accessToken && !id.startsWith('local-')) {
-      apiRequest(`/community/posts/${id}/like`, { method: 'POST' }, accessToken).catch(() => undefined);
+    if (!selected || !accessToken || id.startsWith('local-')) return;
+    const show = (liked: boolean, likes: number) =>
+      setPosts((items) => items.map((p) => (p.id === id ? { ...p, liked, likes } : p)));
+    show(!selected.liked, Math.max(0, selected.likes + (selected.liked ? -1 : 1)));
+    try {
+      const saved = await apiRequest<{ liked: boolean; likesCount: number }>(
+        `/community/posts/${id}/like`, { method: 'POST' }, accessToken,
+      );
+      show(saved.liked, saved.likesCount);
+    } catch (error) {
+      show(selected.liked, selected.likes);
+      Alert.alert('Not saved', errorMessage(error, 'Please try again.'));
     }
   }
 
@@ -424,35 +428,44 @@ export default function MainApp() {
   }
 
   function openComments(id: string) {
-    setCommentingPost((curr) => (curr === id ? null : id));
+    const opening = commentingPost !== id;
+    setCommentingPost(opening ? id : null);
+    setCommentText('');
+    if (!opening || !accessToken || id.startsWith('local-')) return;
+    apiRequest<FeedComment[]>(`/community/posts/${id}/comments`, {}, accessToken)
+      .then((items) => setCommentsByPost((curr) => ({ ...curr, [id]: items })))
+      .catch((error) => Alert.alert('Could not load comments', errorMessage(error, 'Please try again.')));
   }
 
   async function submitComment(id: string) {
     const body = commentText.trim();
-    if (!body) return;
-    const comment: FeedComment = { author: userName, body };
-    setCommentsByPost((curr) => ({ ...curr, [id]: [...(curr[id] ?? []), comment] }));
-    setPosts((items) => items.map((p) => (p.id === id ? { ...p, comments: p.comments + 1 } : p)));
+    if (!body || !accessToken || id.startsWith('local-')) return;
     setCommentText('');
-
-    if (accessToken && !id.startsWith('local-')) {
-      apiRequest(`/community/posts/${id}/comments`, {
+    try {
+      await apiRequest(`/community/posts/${id}/comments`, {
         method: 'POST',
         body: JSON.stringify({ body }),
-      }, accessToken).catch(() => undefined);
+      }, accessToken);
+      setCommentsByPost((curr) => ({ ...curr, [id]: [...(curr[id] ?? []), { author: userName, body }] }));
+      setPosts((items) => items.map((p) => (p.id === id ? { ...p, comments: p.comments + 1 } : p)));
+    } catch (error) {
+      setCommentText(body);
+      Alert.alert('Comment not sent', errorMessage(error, 'Please try again.'));
     }
   }
 
   async function submitReport(reason: string) {
-    if (!reportingPost) return;
-    if (accessToken && !reportingPost.id.startsWith('demo-')) {
-      apiRequest('/reports', {
+    if (!reportingPost || !accessToken) return;
+    try {
+      await apiRequest('/reports', {
         method: 'POST',
         body: JSON.stringify({ targetType: 'post', targetId: reportingPost.id, reason }),
-      }, accessToken).catch(() => undefined);
+      }, accessToken);
+      setReportingPost(null);
+      Alert.alert('Report received', 'Thank you for keeping SportLK safe and welcoming.');
+    } catch (error) {
+      Alert.alert('Report not sent', errorMessage(error, 'Please try again.'));
     }
-    Alert.alert('Report received', 'Thank you for keeping SportLK safe and welcoming.');
-    setReportingPost(null);
   }
 
   async function submitApplication(payload: RoleApplicationSubmitPayload): Promise<boolean> {
@@ -488,10 +501,35 @@ export default function MainApp() {
     if (accessToken) apiRequest('/notifications/read-all', { method: 'PATCH' }, accessToken).catch(() => undefined);
   }
 
-  function toggleInterest(sport: string) {
-    const next = interests.includes(sport) ? interests.filter((i) => i !== sport) : [...interests, sport];
+  async function toggleInterest(sport: string) {
+    if (!accessToken) return;
+    const previous = interests;
+    const next = previous.includes(sport) ? previous.filter((i) => i !== sport) : [...previous, sport];
     setInterests(next);
-    if (accessToken) apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ sports: next }) }, accessToken).catch(() => undefined);
+    try {
+      await apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ sports: next }) }, accessToken);
+    } catch (error) {
+      setInterests(previous);
+      Alert.alert('Not saved', errorMessage(error, 'Please try again.'));
+    }
+  }
+
+  async function saveProfile() {
+    const displayName = profileNameDraft.trim();
+    const city = profileCityDraft.trim();
+    if (displayName.length < 2) {
+      Alert.alert('Check your name', 'Your display name needs at least 2 characters.');
+      return;
+    }
+    if (!accessToken) return;
+    try {
+      await apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ displayName, city }) }, accessToken);
+      setUserName(displayName);
+      setUserCity(city);
+      setProfileEditOpen(false);
+    } catch (error) {
+      Alert.alert('Profile not saved', errorMessage(error, 'Please try again.'));
+    }
   }
 
   return (
@@ -560,6 +598,10 @@ export default function MainApp() {
             </Pressable>
           </View>
         </View>
+
+        {(tab === 'Home' || tab === 'Community') && (
+          <LoadErrorBar message={feedError} onRetry={() => setFeedReloadKey((k) => k + 1)} />
+        )}
 
         {/* Tab Views */}
         {tab === 'Home' && (
@@ -711,6 +753,7 @@ export default function MainApp() {
               onCreateTournament={() => openTournamentCreator(true)}
               onSelectTournament={(t) => setSelectedTournament(t)}
               onManageBrackets={(t) => setBracketTournament(t)}
+              onManageSchedules={(t) => setScheduleTournament(t)}
               onManageRegistrations={(t) => setSelectedTournament(t)}
               onSwitchWorkspace={() => setOrganizerWorkspaceOpen(false)}
             />
@@ -725,9 +768,17 @@ export default function MainApp() {
             <TournamentDetailScreen
               tournament={selectedTournament}
               onBack={() => setSelectedTournament(null)}
-              onTournamentUpdated={() => setWorkspaceRefreshKey((k) => k + 1)}
+              onTournamentUpdated={() => {
+                setWorkspaceRefreshKey((k) => k + 1);
+                void loadHomeMatches();
+              }}
               onOpenBrackets={(t) => setBracketTournament(t)}
               onOpenSchedules={(t) => setScheduleTournament(t)}
+              onSelectMatch={(m) => {
+                setSelectedTournament(null);
+                setOrganizerWorkspaceOpen(false);
+                openMatchDetails(m);
+              }}
             />
           </SwipeBackScreen>
         )}
@@ -753,6 +804,10 @@ export default function MainApp() {
             <SchedulesScreen
               tournament={scheduleTournament}
               onBack={() => setScheduleTournament(null)}
+              onMatchUpdated={() => {
+                setWorkspaceRefreshKey((k) => k + 1);
+                void loadHomeMatches();
+              }}
               onNavigateToBrackets={() => {
                 const t = scheduleTournament;
                 setScheduleTournament(null);
@@ -849,15 +904,7 @@ export default function MainApp() {
         city={profileCityDraft}
         setCity={setProfileCityDraft}
         onClose={() => setProfileEditOpen(false)}
-        onSave={() => {
-          const displayName = profileNameDraft.trim();
-          const city = profileCityDraft.trim();
-          if (displayName.length < 2) return;
-          setUserName(displayName);
-          setUserCity(city);
-          if (accessToken) apiRequest('/users/me', { method: 'PATCH', body: JSON.stringify({ displayName, city }) }, accessToken).catch(() => undefined);
-          setProfileEditOpen(false);
-        }}
+        onSave={saveProfile}
       />
 
       <ReportModal
@@ -868,109 +915,6 @@ export default function MainApp() {
         onSubmit={submitReport}
       />
 
-      <Modal visible={createTournamentOpen} animationType="slide" onRequestClose={() => setCreateTournamentOpen(false)}>
-        <CreateTournamentScreen
-          onBack={() => {
-            setCreateTournamentOpen(false);
-            if (returnToOrganizerAfterCreate) setTimeout(() => setOrganizerWorkspaceOpen(true), 500);
-            setReturnToOrganizerAfterCreate(false);
-          }}
-          onCreateSuccess={() => {
-            setCreateTournamentOpen(false);
-            setWorkspaceRefreshKey((k) => k + 1);
-            if (returnToOrganizerAfterCreate) setTimeout(() => setOrganizerWorkspaceOpen(true), 500);
-            setReturnToOrganizerAfterCreate(false);
-          }}
-        />
-      </Modal>
-
-      <Modal visible={Boolean(selectedTournament)} animationType="slide" onRequestClose={() => setSelectedTournament(null)}>
-        {selectedTournament && (
-          <TournamentDetailScreen
-            tournament={selectedTournament}
-            onBack={() => setSelectedTournament(null)}
-            onTournamentUpdated={() => {
-              setWorkspaceRefreshKey((k) => k + 1);
-              void loadHomeMatches();
-            }}
-            onOpenBrackets={(t) => setBracketTournament(t)}
-            onOpenSchedules={(t) => setScheduleTournament(t)}
-            onSelectMatch={(m) => {
-              setSelectedTournament(null);
-              openMatchDetails(m);
-            }}
-          />
-        )}
-      </Modal>
-
-      <Modal visible={Boolean(bracketTournament)} animationType="slide" onRequestClose={() => setBracketTournament(null)}>
-        {bracketTournament && (
-          <BracketTreeScreen
-            tournament={bracketTournament}
-            onBack={() => setBracketTournament(null)}
-            onTournamentUpdated={() => setWorkspaceRefreshKey((k) => k + 1)}
-          />
-        )}
-      </Modal>
-
-      <Modal visible={Boolean(scheduleTournament)} animationType="slide" onRequestClose={() => setScheduleTournament(null)}>
-        {scheduleTournament && (
-          <SchedulesScreen
-            tournament={scheduleTournament}
-            onBack={() => setScheduleTournament(null)}
-            onMatchUpdated={() => {
-              setWorkspaceRefreshKey((k) => k + 1);
-              void loadHomeMatches();
-            }}
-            onNavigateToBrackets={() => {
-              const t = scheduleTournament;
-              setScheduleTournament(null);
-              setBracketTournament(t);
-            }}
-          />
-        )}
-      </Modal>
-
-      <Modal visible={organizerWorkspaceOpen} animationType="slide" onRequestClose={() => setOrganizerWorkspaceOpen(false)}>
-        <OrganizerWorkspaceScreen
-          key={workspaceRefreshKey}
-          onCreateTournament={() => openTournamentCreator(true)}
-          onSelectTournament={(t) => setSelectedTournament(t)}
-          onManageBrackets={(t) => setBracketTournament(t)}
-          onManageSchedules={(t) => setScheduleTournament(t)}
-          onManageRegistrations={(t) => setSelectedTournament(t)}
-          onSwitchWorkspace={() => setOrganizerWorkspaceOpen(false)}
-        />
-      </Modal>
-
-      {/* Teams & Squads Modal */}
-      <Modal visible={teamsModalOpen} animationType="slide" onRequestClose={() => setTeamsModalOpen(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-          <TeamsScreen onBack={() => setTeamsModalOpen(false)} />
-        </SafeAreaView>
-      </Modal>
-
-      {/* Notifications Modal */}
-      <Modal visible={alertsModalOpen} animationType="slide" onRequestClose={() => setAlertsModalOpen(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#FBFAF8' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#E5E7EB', backgroundColor: '#FFFFFF' }}>
-            <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827' }}>Notifications</Text>
-            <TouchableOpacity onPress={() => setAlertsModalOpen(false)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, padding: 6 }}>
-              <CloseIcon size={16} color="#111827" />
-              <Text style={{ fontSize: 15, fontWeight: '700', color: '#111827' }}>Close</Text>
-            </TouchableOpacity>
-          </View>
-          <Alerts
-            notifications={notifications}
-            setNotifications={setNotifications}
-            onBack={() => setAlertsModalOpen(false)}
-            onMarkAll={markAllRead}
-            onRead={(id) => {
-              if (accessToken) apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }, accessToken).catch(() => undefined);
-            }}
-          />
-        </SafeAreaView>
-      </Modal>
     </>
   );
 }
@@ -1031,7 +975,6 @@ function HomeFeed({
           </View>
           <Text style={s.subGreeting}>Ready to get moving today?</Text>
         </View>
-        <View style={s.dayChip}><Text style={s.dayChipText}>LK · 32°</Text></View>
       </View>
 
       {/* Live Scores & Matches Horizontal Slider */}
@@ -1453,6 +1396,14 @@ function CommunityScreen({
   );
 }
 
+async function sharePost(post: FeedPost) {
+  try {
+    await Share.share({ message: `${post.headline}\n\n${post.body}\n\n${post.author} on SportLK` });
+  } catch {
+    Alert.alert('Sharing is not available', 'This device cannot share posts.');
+  }
+}
+
 // ── Component: Post Card ─────────────────────────────────────────────────────
 function PostCard({
   post,
@@ -1522,7 +1473,7 @@ function PostCard({
         <Pressable style={s.postAction} onPress={onComment}>
           <CommentIcon size={15} color="#111827" /><Text style={s.postActionText}>Comment</Text>
         </Pressable>
-        <Pressable style={s.postAction} onPress={() => Alert.alert('Share', 'Post link copied to clipboard.')}>
+        <Pressable style={s.postAction} onPress={() => void sharePost(post)}>
           <ShareIcon size={15} color="#111827" /><Text style={s.postActionText}>Share</Text>
         </Pressable>
       </View>

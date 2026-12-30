@@ -9,6 +9,8 @@ import {
   RefreshControl,
   ScrollView,
 } from 'react-native';
+import { errorMessage } from '../api';
+import LoadErrorBar from '../components/LoadErrorBar';
 import { Match, MatchStatus } from '../types/match.types';
 import { SportType } from '../types/venue.types';
 import { matchService } from '../services/matchService';
@@ -39,6 +41,7 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<MatchStatus | 'ALL'>('ALL');
   const [selectedSport, setSelectedSport] = useState<SportType | undefined>(undefined);
 
@@ -47,9 +50,10 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
       setLoading(true);
       const data = await matchService.getMatches(selectedStatus, selectedSport);
       setMatches(Array.isArray(data) ? data : []);
+      setLoadError(null);
     } catch (error) {
-      console.warn('Failed to fetch matches from API:', error);
       setMatches([]);
+      setLoadError(errorMessage(error, 'Could not load matches.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -122,6 +126,8 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
           })}
         </ScrollView>
       </View>
+
+      <LoadErrorBar message={loadError} onRetry={onRefresh} />
 
       {/* Matches List */}
       {loading && !refreshing ? (

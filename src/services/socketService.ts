@@ -1,80 +1,94 @@
 import { io, Socket } from 'socket.io-client';
-import { WS_BASE_URL } from './api';
+import { getWsBaseUrl } from '../config';
+import { Match, MatchScorecard } from '../types/match.types';
 
+export interface ScoreUpdatedEvent {
+  matchId: string;
+  score: MatchScorecard;
+  timestamp: string;
+}
+
+export interface StatusChangedEvent {
+  matchId: string;
+  match: Match;
+  timestamp: string;
+}
+
+/**
+ * One connection shared by every screen. Socket.IO reconnects on its own.
+ * Each `on…` method returns a function that removes only its own listener, so
+ * a screen that closes never silences the ones still open.
+ */
 class SocketService {
   private socket: Socket | null = null;
-  private currentMatchId: string | null = null;
+  private joined = new Map<string, number>();
 
-  connect(): Socket {
+  private connect(): Socket {
     if (!this.socket) {
-      this.socket = io(WS_BASE_URL, {
+      const socket = io(getWsBaseUrl(), {
         transports: ['websocket'],
-        autoConnect: true,
-        reconnectionAttempts: 5,
         reconnectionDelay: 1000,
+        reconnectionDelayMax: 15000,
       });
-
-      this.socket.on('connect', () => {
-        console.log('⚡ Connected to SportLK WebSocket Gateway:', this.socket?.id);
-        if (this.currentMatchId) {
-          this.socket?.emit('joinMatch', { matchId: this.currentMatchId });
-        }
+      // Runs for the first connection and after every reconnection. The server
+      // answers with `matchData`, which brings a screen up to date again.
+      socket.on('connect', () => {
+        for (const matchId of this.joined.keys()) socket.emit('joinMatch', { matchId });
       });
-
-      this.socket.on('disconnect', (reason) => {
-        console.log('WebSocket disconnected:', reason);
-      });
-
-      this.socket.on('error', (err) => {
-        console.warn('WebSocket error:', err);
-      });
+      this.socket = socket;
     }
-
-    if (!this.socket.connected) {
-      this.socket.connect();
-    }
-
     return this.socket;
   }
 
-  joinMatch(matchId: string, onMatchData?: (match: any) => void) {
-    this.currentMatchId = matchId;
-    const s = this.connect();
-
-    s.emit('joinMatch', { matchId });
-
-    if (onMatchData) {
-      s.off('matchData');
-      s.on('matchData', onMatchData);
-    }
+  private listen<T>(event: string, callback: (payload: T) => void): () => void {
+    const socket = this.connect();
+    socket.on(event, callback as (payload: unknown) => void);
+    return () => {
+      socket.off(event, callback as (payload: unknown) => void);
+    };
   }
 
-  onScoreUpdated(callback: (payload: { matchId: string; score: any; timestamp: string }) => void) {
-    const s = this.connect();
-    s.off('scoreUpdated');
-    s.on('scoreUpdated', callback);
+  /** Follows one match and receives its full state now and after each reconnection. */
+  followMatch(matchId: string, onMatchData: (match: Match) => void): () => void {
+    const stopListening = this.listen<Match>('matchData', (match) => {
+      if (match && String(match.id) === String(matchId)) onMatchData(match);
+    });
+    const socket = this.connect();
+    this.joined.set(matchId, (this.joined.get(matchId) ?? 0) + 1);
+    if (socket.connected) socket.emit('joinMatch', { matchId });
+
+    return () => {
+      stopListening();
+      const others = (this.joined.get(matchId) ?? 1) - 1;
+      if (others > 0) {
+        this.joined.set(matchId, others);
+        return;
+      }
+      this.joined.delete(matchId);
+      if (socket.connected) socket.emit('leaveMatch', { matchId });
+    };
   }
 
-  onStatusChanged(callback: (payload: { matchId: string; match: any; timestamp: string }) => void) {
-    const s = this.connect();
-    s.off('matchStatusChanged');
-    s.on('matchStatusChanged', callback);
+  onScoreUpdated(callback: (payload: ScoreUpdatedEvent) => void) {
+    return this.listen('scoreUpdated', callback);
   }
 
-  leaveMatch(matchId: string) {
-    if (this.socket && this.socket.connected) {
-      this.socket.emit('leaveMatch', { matchId });
-    }
-    if (this.currentMatchId === matchId) {
-      this.currentMatchId = null;
-    }
+  onStatusChanged(callback: (payload: StatusChangedEvent) => void) {
+    return this.listen('matchStatusChanged', callback);
   }
 
-  disconnect() {
-    if (this.socket) {
-      this.socket.disconnect();
-      this.socket = null;
-    }
+  /** Reports the connection state now and whenever it changes. */
+  onConnectionChange(callback: (connected: boolean) => void): () => void {
+    const socket = this.connect();
+    const up = () => callback(true);
+    const down = () => callback(false);
+    socket.on('connect', up);
+    socket.on('disconnect', down);
+    callback(socket.connected);
+    return () => {
+      socket.off('connect', up);
+      socket.off('disconnect', down);
+    };
   }
 }
 

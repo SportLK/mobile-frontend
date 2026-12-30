@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -12,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '../utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../context/AuthContext';
@@ -147,7 +147,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
             </Text>
             <Text style={s.subtitle}>
               {isRegister
-                ? 'Create a player profile to join tournaments and book venues.'
+                ? 'Create a player profile to join teams, tournaments and communities.'
                 : 'Sign in with your credentials to access your sports hub.'}
             </Text>
           </View>
@@ -203,6 +203,8 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
                 authBusy && s.submitBtnDisabled,
                 pressed && s.submitBtnPressed,
               ]}
+              testID="auth-submit"
+              accessibilityRole="button"
               disabled={authBusy}
               onPress={handleSubmit}
             >

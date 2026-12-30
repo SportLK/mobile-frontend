@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   Platform,
@@ -11,7 +10,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
+import { Alert } from '../../utils/alert';
+import { pickReceiptDocument } from '../../utils/receipts';
 import * as ImagePicker from 'expo-image-picker';
 import { matchService } from '../../services/matchService';
 import { teamService } from '../../services/teamService';
@@ -566,19 +566,10 @@ export function TournamentRegistrationFlowView({
 
   const handlePickReceiptPdf = async () => {
     try {
-      const res = await DocumentPicker.getDocumentAsync({
-        type: 'application/pdf',
-        copyToCacheDirectory: true,
-      });
-      if (res.canceled || !res.assets?.[0]) return;
-      const asset = res.assets[0];
-      if (Platform.OS === 'web' && asset.uri?.startsWith('data:')) {
-        setReceiptDataUrl(asset.uri);
-        setReceiptLabel(asset.name || 'receipt.pdf');
-      } else {
-        setReceiptDataUrl(asset.uri);
-        setReceiptLabel(asset.name || 'receipt.pdf');
-      }
+      const picked = await pickReceiptDocument('application/pdf');
+      if (!picked) return;
+      setReceiptDataUrl(picked.dataUrl);
+      setReceiptLabel(picked.name);
       setError(null);
     } catch (err: any) {
       setError(err?.message || 'Could not pick PDF receipt.');
@@ -673,7 +664,7 @@ export function TournamentRegistrationFlowView({
           <View style={[s.listCardTop, { marginTop: 10 }]}>
             <Text style={s.listCardSub}>Reference</Text>
             <Text style={{ fontSize: 13, fontWeight: '700', color: ORG_COLORS.ink }}>
-              {submittedReg?.paymentReference || paymentRef.trim() || receiptLabel || 'SLK-REG'}
+              {submittedReg?.paymentReference || paymentRef.trim() || receiptLabel || 'None'}
             </Text>
           </View>
         </View>

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Linking,
@@ -15,8 +14,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
 import * as ImagePicker from 'expo-image-picker';
-import * as DocumentPicker from 'expo-document-picker';
+import { pickReceiptDocument } from '../../utils/receipts';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useAuth } from '../../context/AuthContext';
@@ -105,7 +105,6 @@ export default function TournamentDetailScreen({
 
   const entryFee = Number(tournament.registrationFee || 0);
 
-  const isOrganizer = workspace === 'organizer' || roles.includes('organizer');
   const isTournamentOwner = Boolean(
     accessToken &&
       roles.includes('organizer') &&
@@ -165,33 +164,10 @@ export default function TournamentDetailScreen({
   const handlePickReceiptDocument = async () => {
     try {
       setPickingReceipt(true);
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ['image/*', 'application/pdf'],
-        copyToCacheDirectory: true,
-        multiple: false,
-      });
-      if (result.canceled || !result.assets?.[0]) return;
-
-      const asset = result.assets[0];
-      if (asset.size && asset.size > 3.5 * 1024 * 1024) {
-        Alert.alert('File Too Large', 'Please choose a PDF or image file smaller than 3.5 MB.');
-        return;
-      }
-
-      const isPdf = asset.mimeType === 'application/pdf' || asset.name?.toLowerCase().endsWith('.pdf');
-      const mime = asset.mimeType || (isPdf ? 'application/pdf' : 'image/jpeg');
-      setReceiptFileName(asset.name || (isPdf ? 'bank-slip.pdf' : 'bank-slip.jpg'));
-
-      if (asset.base64) {
-        const dataUrl = asset.base64.startsWith('data:')
-          ? asset.base64
-          : `data:${mime};base64,${asset.base64}`;
-        setReceiptImageDataUrl(dataUrl);
-      } else if (asset.uri) {
-        const pickedFile = new File(asset.uri);
-        const base64 = await pickedFile.base64();
-        setReceiptImageDataUrl(`data:${mime};base64,${base64}`);
-      }
+      const picked = await pickReceiptDocument(['image/*', 'application/pdf']);
+      if (!picked) return;
+      setReceiptFileName(picked.name);
+      setReceiptImageDataUrl(picked.dataUrl);
     } catch (err: any) {
       Alert.alert('File Upload Error', err?.message || 'Could not attach selected file.');
     } finally {
@@ -294,7 +270,7 @@ export default function TournamentDetailScreen({
     try {
       const [freshTournament, freshRegistrations, freshMatches] = await Promise.all([
         tournamentService.getTournamentDetails(tournament.id).catch(() => null),
-        tournamentService.getTournamentRegistrations(tournament.id).catch(() => null),
+        tournamentService.getTournamentRegistrations(tournament.id, accessToken).catch(() => null),
         tournamentService.getTournamentSchedules(tournament.id).catch(() => null),
       ]);
 
@@ -316,7 +292,7 @@ export default function TournamentDetailScreen({
       setLoading(false);
       setRefreshing(false);
     }
-  }, [tournament.id]);
+  }, [tournament.id, accessToken]);
 
   useEffect(() => {
     loadData();
@@ -1108,7 +1084,7 @@ export default function TournamentDetailScreen({
               <View>
                 <Text style={s.cardHeader}>REGISTERED TEAMS ({registrations.length})</Text>
                 <Text style={s.listHeaderSub}>
-                  {isOrganizer
+                  {isTournamentOwner
                     ? 'Review team rosters and manage official participation status'
                     : 'List of participating clubs and squads'}
                 </Text>

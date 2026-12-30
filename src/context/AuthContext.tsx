@@ -6,12 +6,16 @@ import React, {
   useEffect,
   useState,
 } from 'react';
-import { apiRequest, AuthResponse } from '../api';
+import { ApiError, apiRequest, AuthResponse } from '../api';
+import { session } from '../session';
 import { Workspace } from '../types';
 
 type AuthState = {
+  /**
+   * Marks requests as coming from the signed-in user. It stays the same while
+   * the session is renewed; `apiRequest` always sends the newest token.
+   */
   accessToken: string | undefined;
-  refreshToken: string | undefined;
   userName: string;
   userId: string;
   userEmail: string;
@@ -30,12 +34,23 @@ type AuthState = {
   setRoles: (roles: Workspace[]) => void;
 };
 
+type Profile = Pick<AuthResponse['user'], 'id' | 'email' | 'displayName' | 'fullName' | 'roles' | 'city'>;
+
+const PROFILE_KEY = 'profile';
+
+async function readSavedProfile(): Promise<Profile | null> {
+  try {
+    return JSON.parse((await storage.getItem(PROFILE_KEY)) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [userId, setUserId] = useState<string>('');
   const [accessToken, setAccessToken] = useState<string | undefined>();
-  const [refreshToken, setRefreshToken] = useState<string | undefined>();
   const [userName, setUserName] = useState('Player');
   const [userEmail, setUserEmail] = useState('');
   const [userCity, setUserCity] = useState('');
@@ -45,66 +60,65 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authBusy, setAuthBusy] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
-  // Restore tokens from secure storage on app start
-  useEffect(() => {
-    async function restoreSession() {
-      try {
-        const token = await storage.getItem('access_token');
-        const refresh = await storage.getItem('refresh_token');
-        if (token) {
-          setAccessToken(token);
-          setRefreshToken(refresh ?? undefined);
-          setAuthenticated(true);
-          // Fetch live user profile
-          const profile = await apiRequest<{
-            id: string;
-            displayName?: string;
-            fullName?: string;
-            email?: string;
-            roles?: string[];
-            city?: string | null;
-          }>('/users/me', {}, token);
-          setUserId(profile.id || '');
-          setUserName(profile.displayName || profile.fullName || 'Player');
-          setUserEmail(profile.email || '');
-          setUserCity(profile.city ?? '');
-          const rawRoles = Array.isArray(profile.roles) ? profile.roles : [];
-          const filteredRoles = rawRoles.filter(
-            (r): r is Workspace => r !== 'admin',
-          );
-          if (filteredRoles.length > 0) {
-            setRoles(filteredRoles);
-            setWorkspace(filteredRoles[0]);
-          }
-        } else {
-          setAuthenticated(false);
-        }
-      } catch {
-        setAuthenticated(false);
-      }
-    }
-    restoreSession();
+  const applyProfile = useCallback((profile: Profile, chooseWorkspace: boolean) => {
+    setUserId(String(profile.id ?? ''));
+    setUserName(profile.displayName || profile.fullName || 'Player');
+    setUserEmail(profile.email || '');
+    setUserCity(profile.city ?? '');
+    const available = (profile.roles ?? []).filter((r): r is Workspace => r !== 'admin');
+    const nextRoles: Workspace[] = available.length > 0 ? available : ['player'];
+    setRoles(nextRoles);
+    if (chooseWorkspace) setWorkspace(nextRoles[0]);
+    const { id, email, displayName, fullName, roles: allRoles, city } = profile;
+    void storage.setItem(
+      PROFILE_KEY,
+      JSON.stringify({ id, email, displayName, fullName, roles: allRoles, city }),
+    );
   }, []);
 
-  // Auto-refresh access token ~1 min before it expires (15 min TTL)
+  const resetToSignedOut = useCallback(() => {
+    void storage.deleteItem(PROFILE_KEY);
+    setAccessToken(undefined);
+    setUserId('');
+    setRoles(['player']);
+    setWorkspace('player');
+    setAuthenticated(false);
+    setAuthMode('login');
+  }, []);
+
+  // The server refused to renew the session: it was signed out elsewhere or expired.
+  useEffect(() => session.onEnded(resetToSignedOut), [resetToSignedOut]);
+
+  // Restore the session on app start. Being offline does not sign anyone out:
+  // the saved profile is shown and screens report that they cannot load.
   useEffect(() => {
-    if (!refreshToken) return;
-    const timer = setTimeout(async () => {
-      try {
-        const session = await apiRequest<AuthResponse>('/auth/refresh', {
-          method: 'POST',
-          body: JSON.stringify({ refreshToken }),
-        });
-        setAccessToken(session.accessToken);
-        setRefreshToken(session.refreshToken);
-        await storage.setItem('access_token', session.accessToken);
-        await storage.setItem('refresh_token', session.refreshToken);
-      } catch {
-        handleSignOut();
+    let active = true;
+    async function restoreSession() {
+      const tokens = await session.restore();
+      if (!tokens || !active) return;
+      const saved = await readSavedProfile();
+      if (!active) return;
+      if (saved) {
+        applyProfile(saved, true);
+        setAccessToken(tokens.accessToken);
+        setAuthenticated(true);
       }
-    }, 14 * 60 * 1000);
-    return () => clearTimeout(timer);
-  }, [accessToken, refreshToken]);
+      try {
+        const profile = await apiRequest<Profile>('/users/me', {}, tokens.accessToken);
+        if (!active || !session.accessToken()) return;
+        applyProfile(profile, !saved);
+        setAccessToken(session.accessToken());
+        setAuthenticated(true);
+      } catch (error) {
+        // A refused session has already been ended by apiRequest.
+        if (error instanceof ApiError && error.status === 401) return;
+      }
+    }
+    void restoreSession();
+    return () => {
+      active = false;
+    };
+  }, [applyProfile]);
 
   const submitAuth = useCallback(
     async (email: string, password: string, name: string) => {
@@ -121,53 +135,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             ),
           },
         );
-        await storage.setItem('access_token', response.accessToken);
-        await storage.setItem('refresh_token', response.refreshToken);
+        await session.start({
+          accessToken: response.accessToken,
+          refreshToken: response.refreshToken,
+        });
+        applyProfile({ ...response.user, email: response.user.email || email.trim() }, true);
         setAccessToken(response.accessToken);
-        setRefreshToken(response.refreshToken);
-        setUserId(response.user.id || '');
-        const nameVal =
-          response.user.displayName ||
-          (response.user as any).fullName ||
-          name.trim() ||
-          'Player';
-        setUserName(nameVal);
-        setUserEmail(response.user.email || email.trim());
-        setUserCity(response.user.city ?? '');
-        const rawRoles = Array.isArray(response.user.roles) ? response.user.roles : [];
-        const filteredRoles = rawRoles.filter(
-          (r): r is Workspace => r !== 'admin',
-        );
-        setRoles(filteredRoles.length > 0 ? filteredRoles : ['player']);
-        setWorkspace(filteredRoles[0] ?? 'player');
         setAuthenticated(true);
       } finally {
         setAuthBusy(false);
       }
     },
-    [authMode],
+    [authMode, applyProfile],
   );
 
-  function handleSignOut() {
-    if (accessToken) {
-      apiRequest('/auth/logout', { method: 'POST' }, accessToken).catch(
-        () => undefined,
-      );
+  const handleSignOut = useCallback(() => {
+    const token = session.accessToken();
+    if (token) {
+      apiRequest('/auth/logout', { method: 'POST' }, token).catch(() => undefined);
     }
-    storage.deleteItem('access_token');
-    storage.deleteItem('refresh_token');
-    setAccessToken(undefined);
-    setRefreshToken(undefined);
-    setUserId('');
-    setAuthenticated(false);
-    setAuthMode('login');
-  }
+    void session.clear();
+    resetToSignedOut();
+  }, [resetToSignedOut]);
 
   return (
     <AuthContext.Provider
       value={{
         accessToken,
-        refreshToken,
         userName,
         userId,
         userEmail,

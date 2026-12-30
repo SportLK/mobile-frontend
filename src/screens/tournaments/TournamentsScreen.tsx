@@ -9,6 +9,8 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from 'react-native';
+import { errorMessage } from '../../api';
+import LoadErrorBar from '../../components/LoadErrorBar';
 import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
@@ -47,6 +49,7 @@ export default function TournamentsScreen({
   const [tournaments, setTournaments] = useState<Tournament[]>(FALLBACK_TOURNAMENTS);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [selectedSport, setSelectedSport] = useState('All');
@@ -59,8 +62,9 @@ export default function TournamentsScreen({
         search: search.trim() || undefined,
       });
       setTournaments(Array.isArray(data) ? data : []);
-    } catch {
-      // Fallback
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(errorMessage(error, 'Could not load tournaments.'));
     }
   }, [selectedSport, statusFilter, search]);
 
@@ -118,6 +122,8 @@ export default function TournamentsScreen({
           </TouchableOpacity>
         )}
       </View>
+
+      <LoadErrorBar message={loadError} onRetry={onRefresh} />
 
       {/* Search Input */}
       <View style={s.searchWrap}>
@@ -184,7 +190,7 @@ export default function TournamentsScreen({
             const rawStatus = t.tournamentStatus || (t as any).status || '';
             const stInfo = getStatusColor(rawStatus);
             const title = t.tournamentName || (t as any).name || 'Tournament';
-            const venue = t.venue?.venueName || (t.venue as any)?.name || (t as any).venueName || 'Colombo Grounds';
+            const venue = t.venue?.venueName || (t.venue as any)?.name || (t as any).venueName || '';
             const confirmedTeams = t.confirmedTeamsCount ?? (t as any).registeredTeamsCount ?? 0;
             const maxTeams = t.maxParticipatingTeams ?? (t as any).maxTeams ?? 16;
 
@@ -209,7 +215,7 @@ export default function TournamentsScreen({
                 <View style={s.metaGrid}>
                   <View style={s.metaItemRow}>
                     <StadiumIcon size={13} color="#111827" />
-                    <Text style={s.metaItem}>{venue} · {t.city || 'Colombo'}</Text>
+                    <Text style={s.metaItem}>{[venue, t.city].filter(Boolean).join(' · ') || 'Venue to be announced'}</Text>
                   </View>
                   <View style={s.metaItemRow}>
                     <CalendarIcon size={13} color="#111827" />

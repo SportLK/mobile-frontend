@@ -137,11 +137,15 @@ export const tournamentService = {
     );
   },
 
+  /** Receipts and payment references are only included for the organizer and the team's own manager. */
   async getTournamentRegistrations(
     tournamentId: string,
+    token?: string,
   ): Promise<TournamentRegistration[]> {
     return apiRequest<TournamentRegistration[]>(
       `/tournaments/${tournamentId}/registrations`,
+      {},
+      token,
     );
   },
 
@@ -207,10 +211,6 @@ export const tournamentService = {
     if (city) query.append('city', city);
     const queryString = query.toString() ? `?${query.toString()}` : '';
     return apiRequest<Venue[]>(`/venues${queryString}`);
-  },
-
-  async seedDemoData(): Promise<any> {
-    return apiRequest('/tournaments/seed-demo', { method: 'POST' });
   },
 };
 

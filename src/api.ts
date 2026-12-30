@@ -1,61 +1,61 @@
-import { Platform } from 'react-native';
-import Constants from 'expo-constants';
+import { getApiBaseUrl } from './config';
+import { session } from './session';
 
-declare const process: { env: Record<string, string | undefined> };
+export { getApiBaseUrl, getWsBaseUrl } from './config';
 
-export function getApiBaseUrl(): string {
-  // Auto-detect host machine IP when running via Expo Go on physical device or simulator
-  const debuggerHost = Constants.expoConfig?.hostUri;
-  const hostAddress = debuggerHost ? debuggerHost.split(':')[0] : null;
-
-  if (hostAddress) {
-    return `http://${hostAddress}:3000/api/v1`;
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    /** 0 when the request never reached the server. */
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
   }
-
-  if (Platform.OS === 'web' && typeof globalThis !== 'undefined' && (globalThis as any).location?.hostname) {
-    return `http://${(globalThis as any).location.hostname}:3000/api/v1`;
-  }
-
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
-  }
-
-  return Platform.OS === 'android'
-    ? 'http://10.0.2.2:3000/api/v1'
-    : 'http://localhost:3000/api/v1';
 }
 
-export function getWsBaseUrl(): string {
-  return getApiBaseUrl().replace(/\/api\/v1\/?$/, '');
-}
-
-export async function apiRequest<T>(
-  path: string,
-  options: RequestInit = {},
-  token?: string,
-): Promise<T> {
+async function send(path: string, options: RequestInit, token?: string): Promise<Response> {
   const url = `${getApiBaseUrl()}${path}`;
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
+  try {
+    return await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch {
+    throw new ApiError('Cannot reach SportLK. Check your connection and try again.', 0);
+  }
+}
+
+/**
+ * Pass the token from `useAuth()` to send the request as the signed-in user.
+ * The newest token of the session is used, so a screen may hold an old one.
+ */
+export async function apiRequest<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
+  const bearer = token ? session.accessToken() ?? token : undefined;
+  let response = await send(path, options, bearer);
+  if (response.status === 401 && bearer && !path.startsWith('/auth/')) {
+    const renewed = await session.renew(bearer);
+    if (renewed) response = await send(path, options, renewed);
+  }
 
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message =
-      typeof body.message === 'string'
-        ? body.message
-        : Array.isArray(body.message)
-        ? body.message.join(', ')
-        : 'Something went wrong. Please try again.';
-    throw new Error(message);
+    const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
+    throw new ApiError(
+      typeof message === 'string' && message ? message : 'Something went wrong. Please try again.',
+      response.status,
+    );
   }
   return body as T;
+}
+
+export function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 export type AuthResponse = {

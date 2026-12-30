@@ -16,7 +16,11 @@ export const matchService = {
     }
 
     const queryString = params.toString();
-    return apiFetch<Match[]>(`/matches${queryString ? `?${queryString}` : ''}`);
+    const matches = await apiFetch<Match[]>(`/matches${queryString ? `?${queryString}` : ''}`);
+    // Fixtures of a suspended tournament will not be played.
+    return matches.filter(
+      (m) => !(m.matchStatus === 'SCHEDULED' && m.tournament?.tournamentStatus === 'CANCELLED'),
+    );
   },
 
   /**

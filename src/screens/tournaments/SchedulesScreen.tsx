@@ -8,6 +8,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import { errorMessage } from '../../api';
+import LoadErrorBar from '../../components/LoadErrorBar';
 import { useAuth } from '../../context/AuthContext';
 import { matchService } from '../../services/matchService';
 import { tournamentService } from '../../services/tournamentService';
@@ -42,6 +44,7 @@ export default function SchedulesScreen({
   const { accessToken, userId, roles } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [filter, setFilter] = useState<FilterStatus>('ALL');
   const [editingMatch, setEditingMatch] = useState<Match | null>(null);
@@ -58,8 +61,9 @@ export default function SchedulesScreen({
     try {
       const data = await tournamentService.getTournamentSchedules(tournament.id);
       setMatches(data || []);
-    } catch {
-      // Fallback: check tournament.matches or keep empty
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(errorMessage(error, 'Could not load the fixtures.'));
       setMatches(tournament.matches || []);
     } finally {
       setLoading(false);
@@ -152,6 +156,7 @@ export default function SchedulesScreen({
         </View>
         <View style={{ width: 36 }} />
       </View>
+      <LoadErrorBar message={loadError} onRetry={onRefresh} />
 
       <ScrollView
         contentContainerStyle={s.scrollContent}

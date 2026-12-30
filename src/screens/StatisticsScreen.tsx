@@ -17,7 +17,11 @@ import {
   PlayerLeaderboardItem,
 } from '../types/statistics.types';
 import { statisticsService } from '../services/statisticsService';
+import LoadErrorBar from '../components/LoadErrorBar';
 import { teamService } from '../services/teamService';
+import { matchService } from '../services/matchService';
+import { Match } from '../types/match.types';
+import { Team } from '../types/team.types';
 
 type StatsTab = 'venues' | 'sports' | 'teams' | 'players';
 
@@ -54,10 +58,36 @@ import {
   UsersIcon,
 } from '../components/AppIcons';
 
+/** Ranks teams by the matches they have finished, newest result last in `form`. */
+export function teamStandings(teams: Team[], completed: Match[]): TeamLeaderboardItem[] {
+  const results = [...completed].sort(
+    (a, b) => new Date(a.scheduledStartTime).getTime() - new Date(b.scheduledStartTime).getTime(),
+  );
+  return teams
+    .map((team) => {
+      const played = results.filter((m) => m.homeTeamId === team.id || m.awayTeamId === team.id);
+      const decided = played.filter((m) => m.winnerTeamId);
+      const wins = decided.filter((m) => m.winnerTeamId === team.id).length;
+      return {
+        id: team.id,
+        teamName: team.teamName,
+        shortName: team.teamName.split(' ').map((p) => p[0]).slice(0, 3).join('').toUpperCase(),
+        sportType: team.sportType,
+        matchesPlayed: played.length,
+        wins,
+        losses: decided.length - wins,
+        winRate: played.length ? Math.round((wins / played.length) * 100) : 0,
+        form: decided.slice(-5).map((m) => (m.winnerTeamId === team.id ? 'W' : 'L')),
+      };
+    })
+    .sort((a, b) => b.wins - a.wins || b.winRate - a.winRate || a.teamName.localeCompare(b.teamName));
+}
+
 export const StatisticsScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<StatsTab>('venues');
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
   const [overview, setOverview] = useState<PlatformOverviewStats>(INITIAL_OVERVIEW);
   const [topVenues, setTopVenues] = useState<TopVenueItem[]>([]);
   const [sportsBreakdown, setSportsBreakdown] = useState<SportBreakdownItem[]>([]);
@@ -67,12 +97,17 @@ export const StatisticsScreen: React.FC = () => {
   const fetchStats = useCallback(async () => {
     try {
       setLoading(true);
-      const [ovData, matchData, venueData, teamData] = await Promise.allSettled([
+      const [ovData, matchData, venueData, teamData, resultData] = await Promise.allSettled([
         statisticsService.getOverview(),
         statisticsService.getMatchStatistics(),
         statisticsService.getVenueStatistics(),
         teamService.getTeams(),
+        matchService.getMatches('COMPLETED'),
       ]);
+
+      setLoadFailed(
+        [ovData, matchData, venueData, teamData, resultData].some((r) => r.status === 'rejected'),
+      );
 
       if (ovData.status === 'fulfilled' && ovData.value) {
         setOverview(ovData.value);
@@ -84,18 +119,7 @@ export const StatisticsScreen: React.FC = () => {
         setTopVenues(venueData.value.topVenues);
       }
       if (teamData.status === 'fulfilled' && Array.isArray(teamData.value)) {
-        const liveTeams: TeamLeaderboardItem[] = teamData.value.map((t: any, idx: number) => ({
-          id: t.id || `team-${idx}`,
-          teamName: t.teamName || 'Sports Team',
-          shortName: (t.teamName || 'TM').split(' ').map((p: string) => p[0]).slice(0, 3).join('').toUpperCase(),
-          sportType: t.sportType || 'CRICKET',
-          matchesPlayed: t.matchesPlayed ?? 0,
-          wins: t.wins ?? 0,
-          losses: t.losses ?? 0,
-          winRate: t.winRate ?? (t.matchesPlayed ? Math.round(((t.wins ?? 0) / t.matchesPlayed) * 100) : 0),
-          form: Array.isArray(t.form) ? t.form : [],
-        }));
-        setTeams(liveTeams);
+        setTeams(teamStandings(teamData.value, resultData.status === 'fulfilled' ? resultData.value : []));
       }
     } catch (err) {
       console.warn('Failed to fetch statistics:', err);
@@ -123,6 +147,7 @@ export const StatisticsScreen: React.FC = () => {
           Grassroots grounds, sport metrics & leaderboards
         </Text>
       </View>
+      <LoadErrorBar message={loadFailed ? 'Some statistics could not be loaded.' : null} onRetry={onRefresh} />
 
       <ScrollView
         style={styles.scrollContent}
@@ -247,7 +272,7 @@ export const StatisticsScreen: React.FC = () => {
                     <Text style={styles.venueRankName} numberOfLines={1}>{v.venueName}</Text>
                     <View style={styles.venueRankCityRow}>
                       <LocationPinIcon size={11} color="#6B7280" />
-                      <Text style={styles.venueRankCity}>{v.city || 'Colombo'}</Text>
+                      <Text style={styles.venueRankCity}>{v.city || ''}</Text>
                     </View>
                   </View>
                   <View style={styles.matchesHostedBadge}>

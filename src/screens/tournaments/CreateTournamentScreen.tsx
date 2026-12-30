@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,6 +10,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Alert } from '../../utils/alert';
+import { toDateInput } from '../../utils/dates';
+import { tournamentFormError } from '../../utils/tournamentForm';
 import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
 import { SportType, Tournament, TournamentFormat } from '../../types/tournament.types';
@@ -86,9 +88,9 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
   const nextMonthEnd = new Date(today.getTime() + 35 * 24 * 60 * 60 * 1000);
   const deadlineDate = new Date(today.getTime() + 20 * 24 * 60 * 60 * 1000);
 
-  const [startDate, setStartDate] = useState(nextMonth.toISOString().split('T')[0]);
-  const [endDate, setEndDate] = useState(nextMonthEnd.toISOString().split('T')[0]);
-  const [registrationDeadline, setRegistrationDeadline] = useState(deadlineDate.toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(toDateInput(nextMonth));
+  const [endDate, setEndDate] = useState(toDateInput(nextMonthEnd));
+  const [registrationDeadline, setRegistrationDeadline] = useState(toDateInput(deadlineDate));
 
   // Venue & City
   const [city, setCity] = useState(userCity || 'Colombo');
@@ -169,23 +171,11 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
     const minNum = parseInt(minTeams, 10);
     const maxNum = parseInt(maxTeams, 10);
 
-    if (isNaN(minNum) || isNaN(maxNum) || minNum < 2) {
-      Alert.alert('Invalid Teams', 'Minimum participating teams must be at least 2.');
-      return;
-    }
-
-    if (maxNum < minNum) {
-      Alert.alert('Invalid Teams', 'Maximum teams cannot be less than minimum teams.');
-      return;
-    }
-
-    if (!startDate || !endDate) {
-      Alert.alert('Missing Dates', 'Please specify tournament start and end dates.');
-      return;
-    }
-
-    if (new Date(endDate) < new Date(startDate)) {
-      Alert.alert('Invalid Date Range', 'End date cannot precede the start date.');
+    const problem = tournamentFormError({
+      tournamentFormat, minTeams: minNum, maxTeams: maxNum, startDate, endDate,
+    });
+    if (problem) {
+      Alert.alert('Check the tournament details', problem);
       return;
     }
 

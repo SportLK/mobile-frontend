@@ -8,6 +8,8 @@ export interface TimelineEvent {
   type: 'FOUR' | 'SIX' | 'WICKET' | 'RUN' | 'DOT' | 'GOAL' | 'POINT';
   badgeText: string;
   description: string;
+  /** When it was published. Events saved by older versions only have `timeAgo`. */
+  at?: string;
   timeAgo: string;
 }
 
@@ -63,6 +65,7 @@ export interface Match {
     id: string;
     tournamentName: string;
     organizerId?: string;
+    tournamentStatus?: string;
   };
   sportType: SportType;
   homeTeamId: string;

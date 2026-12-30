@@ -7,8 +7,8 @@ import {
   Image,
   TouchableOpacity,
   Linking,
-  Alert,
 } from 'react-native';
+import { Alert } from '../utils/alert';
 import { Venue } from '../types/venue.types';
 import { Colors } from '../theme/colors';
 import {

@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { apiRequest } from '../../api';
+import { apiRequest, errorMessage } from '../../api';
+import LoadErrorBar from '../../components/LoadErrorBar';
 import { useAuth } from '../../context/AuthContext';
 import { matchService } from '../../services/matchService';
 import { teamService } from '../../services/teamService';
@@ -117,6 +118,7 @@ export default function TeamManagerShell({
   const [subView, setSubView] = useState<TMSubView>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Real Backend State
   const [myTeams, setMyTeams] = useState<Team[]>([]);
@@ -162,9 +164,9 @@ export default function TeamManagerShell({
     }
     try {
       const [managed, tourneyList, regList] = await Promise.all([
-        teamService.getMyManagedTeams(accessToken).catch(() => [] as Team[]),
-        tournamentService.getTournaments().catch(() => [] as Tournament[]),
-        tournamentService.getMyTeamRegistrations(accessToken).catch(() => []),
+        teamService.getMyManagedTeams(accessToken),
+        tournamentService.getTournaments(),
+        tournamentService.getMyTeamRegistrations(accessToken),
       ]);
 
       const teamsList = Array.isArray(managed) ? managed : [];
@@ -221,8 +223,10 @@ export default function TeamManagerShell({
         setTeamMatches([]);
         setTeamWinsCount(0);
       }
-    } catch {
-      // Keep existing state
+      setLoadError(null);
+    } catch (error) {
+      // Keep what is already on screen.
+      setLoadError(errorMessage(error, 'Could not load your teams.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -266,7 +270,7 @@ export default function TeamManagerShell({
     setSubView('TOURNAMENT_DETAIL');
     const [freshT, regs, bracket, scheds] = await Promise.all([
       tournamentService.getTournamentDetails(t.id).catch(() => null),
-      tournamentService.getTournamentRegistrations(t.id).catch(() => []),
+      tournamentService.getTournamentRegistrations(t.id, accessToken).catch(() => []),
       tournamentService.getBracketTree(t.id).catch(() => null),
       tournamentService.getTournamentSchedules(t.id).catch(() => []),
     ]);
@@ -437,6 +441,14 @@ export default function TeamManagerShell({
           </View>
         </View>
 
+        <LoadErrorBar
+          message={loadError}
+          onRetry={() => {
+            setRefreshing(true);
+            void loadAll();
+          }}
+        />
+
         {/* ── Sub-views / Main Tabs ────────────────────────────────────── */}
         {subView === 'SQUAD' && activeTeam ? (
           <SquadManagementView
@@ -555,7 +567,7 @@ export default function TeamManagerShell({
                         detailTournament.venue,
                         detailTournament.venue
                           ? `${detailTournament.venue.venueName}, ${detailTournament.venue.addressLine}, ${detailTournament.venue.city}, Sri Lanka`
-                          : detailTournament.city || 'Colombo, Sri Lanka',
+                          : detailTournament.city || 'Venue to be announced',
                       )
                     }
                   >

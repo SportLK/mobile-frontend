@@ -110,6 +110,7 @@ export default function OrganizerScoreModal({
       type,
       badgeText,
       description,
+      at: new Date().toISOString(),
       timeAgo: 'Just now',
     };
     setTimeline((prev) => [newEvent, ...prev].slice(0, 30));

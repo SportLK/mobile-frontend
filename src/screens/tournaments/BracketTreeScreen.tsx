@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,6 +8,9 @@ import {
   Text,
   View,
 } from 'react-native';
+import { errorMessage } from '../../api';
+import LoadErrorBar from '../../components/LoadErrorBar';
+import { Alert } from '../../utils/alert';
 import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
 import {
@@ -36,26 +38,28 @@ export default function BracketTreeScreen({
   onBack,
   onTournamentUpdated,
 }: Props) {
-  const { accessToken, roles, workspace } = useAuth();
+  const { accessToken, roles, userId } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [advancingMatchId, setAdvancingMatchId] = useState<string | null>(null);
 
   const [bracketData, setBracketData] = useState<BracketTreeResponse | null>(null);
   const [selectedRoundIndex, setSelectedRoundIndex] = useState(0);
 
-  const isOrganizer = workspace === 'organizer' || roles.includes('organizer');
+  const isOrganizer =
+    roles.includes('organizer') && String(tournament.organizerId) === String(userId);
 
   // Load bracket data
   const loadBracket = useCallback(async () => {
     try {
       const data = await tournamentService.getBracketTree(tournament.id);
       setBracketData(data);
-    } catch {
-      // Bracket might not be generated yet
-      setBracketData(null);
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(errorMessage(error, 'Could not load the bracket.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -163,6 +167,7 @@ export default function BracketTreeScreen({
         <View style={{ width: 36 }} />
       </View>
 
+      <LoadErrorBar message={loadError} onRetry={onRefresh} />
       <ScrollView
         contentContainerStyle={s.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#10B981']} />}
@@ -211,7 +216,7 @@ export default function BracketTreeScreen({
             <ActivityIndicator size="large" color="#10B981" />
             <Text style={s.mutedText}>Loading bracket matchups...</Text>
           </View>
-        ) : rounds.length === 0 ? (
+        ) : rounds.length === 0 && loadError ? null : rounds.length === 0 ? (
           /* Empty State: No bracket generated yet */
           <View style={s.emptyCard}>
             <View style={{ marginBottom: 10 }}><TrophyIcon size={34} color="#111827" /></View>
