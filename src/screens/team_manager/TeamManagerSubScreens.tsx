@@ -35,7 +35,9 @@ import {
   TrophyIcon,
   UsersIcon,
 } from '../../components/AppIcons';
-import { ORG_COLORS, orgStyles as s } from '../organizer/organizerStyles';
+import { useOrgStyles } from '../organizer/organizerStyles';
+import { useColors } from '../../theme/theme';
+import { ImageField } from '../../components/ImageField';
 
 function getInitials(name?: string | null, fallback = 'PL'): string {
   const clean = (name || '').trim();
@@ -72,6 +74,8 @@ export function SquadManagementView({
   onBack: () => void;
   onChanged: () => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -197,7 +201,7 @@ export function SquadManagementView({
       showsVerticalScrollIndicator={false}
     >
       <Pressable style={s.backLinkRow} onPress={onBack}>
-        <BackIcon size={15} color={ORG_COLORS.muted} />
+        <BackIcon size={15} color={colors.muted} />
         <Text style={s.backLinkText}>Back to My team</Text>
       </Pressable>
 
@@ -228,7 +232,7 @@ export function SquadManagementView({
         }}
       >
         <Text style={[s.sectionHeading, { marginBottom: 0 }]}>Join requests</Text>
-        <Text style={{ fontSize: 12, fontWeight: '700', color: ORG_COLORS.oliveText }}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.olive }}>
           {joinRequests.length} pending
         </Text>
       </View>
@@ -242,7 +246,7 @@ export function SquadManagementView({
           <View key={req.id} style={s.listCard}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
               <View style={s.softIconCircleSlate}>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: ORG_COLORS.ink }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
                   {getInitials(req.invitedUser?.displayName, 'PL')}
                 </Text>
               </View>
@@ -294,7 +298,7 @@ export function SquadManagementView({
                   disabled={busyId === inv.id}
                   onPress={() => void handleCancelInvite(inv.id)}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: ORG_COLORS.roseText }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: colors.danger }}>
                     Cancel
                   </Text>
                 </Pressable>
@@ -317,7 +321,7 @@ export function SquadManagementView({
           return (
             <View key={m.id} style={s.quickActionRow}>
               <View style={s.softIconCircleSlate}>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: ORG_COLORS.ink }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
                   {getInitials(m.user?.displayName, 'PL')}
                 </Text>
               </View>
@@ -357,7 +361,7 @@ export function SquadManagementView({
                   onPress={() => void handleRemoveMember(m)}
                   style={{ paddingHorizontal: 8, paddingVertical: 6 }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: ORG_COLORS.muted }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: colors.muted }}>
                     {busyId === m.id ? '...' : 'Remove'}
                   </Text>
                 </Pressable>
@@ -380,7 +384,7 @@ export function SquadManagementView({
             <View style={[s.listCardTop, { marginBottom: 10 }]}>
               <Text style={s.listCardTitle}>Invite player to {team.teamName}</Text>
               <Pressable onPress={() => setInviteOpen(false)}>
-                <CloseIcon size={18} color={ORG_COLORS.ink} />
+                <CloseIcon size={18} color={colors.text} />
               </Pressable>
             </View>
             <Text style={s.fieldLabel}>Player email or name</Text>
@@ -389,6 +393,7 @@ export function SquadManagementView({
               value={inviteEmail}
               onChangeText={setInviteEmail}
               placeholder="player@email.com"
+              placeholderTextColor={colors.faint}
               autoCapitalize="none"
             />
             {matchingPlayers.length > 0 && (
@@ -399,14 +404,14 @@ export function SquadManagementView({
                     style={{
                       paddingVertical: 9,
                       borderBottomWidth: 1,
-                      borderBottomColor: ORG_COLORS.borderLight,
+                      borderBottomColor: colors.line,
                     }}
                     onPress={() => setInviteEmail(p.email)}
                   >
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: ORG_COLORS.ink }}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
                       {p.fullName}
                     </Text>
-                    <Text style={{ fontSize: 11, color: ORG_COLORS.muted }}>{p.email}</Text>
+                    <Text style={{ fontSize: 11, color: colors.muted }}>{p.email}</Text>
                   </Pressable>
                 ))}
               </ScrollView>
@@ -443,7 +448,7 @@ export function SquadManagementView({
                 {roleModalMember?.user?.displayName || 'Squad Player'}
               </Text>
               <Pressable onPress={() => setRoleModalMember(null)}>
-                <CloseIcon size={18} color={ORG_COLORS.ink} />
+                <CloseIcon size={18} color={colors.text} />
               </Pressable>
             </View>
             <Text style={s.fieldLabel}>Role</Text>
@@ -472,6 +477,7 @@ export function SquadManagementView({
               onChangeText={setJerseyDraft}
               keyboardType="numeric"
               placeholder="e.g. 10"
+              placeholderTextColor={colors.faint}
             />
             <Pressable
               style={[s.navyPrimaryBtn, { marginTop: 16 }, savingMember && { opacity: 0.6 }]}
@@ -509,6 +515,8 @@ export function TournamentRegistrationFlowView({
   onViewRegistrations: () => void;
   onCompleted: () => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const eligibleTeams = teams.filter(
     (t) =>
       t.status === 'ACTIVE' &&
@@ -623,7 +631,7 @@ export function TournamentRegistrationFlowView({
             { width: 64, height: 64, borderRadius: 32, marginBottom: 16 },
           ]}
         >
-          <CheckIcon size={28} color={ORG_COLORS.oliveText} />
+          <CheckIcon size={28} color={colors.olive} />
         </View>
         <Text style={s.pageTitle}>
           {isConfirmed ? "You're in!" : 'Registration submitted!'}
@@ -634,14 +642,14 @@ export function TournamentRegistrationFlowView({
             : 'Submitted with receipt for organizer verification.'}
         </Text>
 
-        <Text style={{ fontSize: 28, fontWeight: '900', color: ORG_COLORS.ink, marginBottom: 6 }}>
+        <Text style={{ fontSize: 28, fontWeight: '900', color: colors.text, marginBottom: 6 }}>
           {fee > 0 ? `LKR ${fee.toLocaleString()}` : 'Free Entry'}
         </Text>
         <Text
           style={{
             fontSize: 12,
             fontWeight: '700',
-            color: isConfirmed ? ORG_COLORS.oliveText : ORG_COLORS.amberText,
+            color: isConfirmed ? colors.olive : colors.warning,
             marginBottom: 22,
           }}
         >
@@ -651,19 +659,19 @@ export function TournamentRegistrationFlowView({
         <View style={[s.listCard, { width: '100%' }]}>
           <View style={s.listCardTop}>
             <Text style={s.listCardSub}>Tournament</Text>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: ORG_COLORS.ink }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
               {tournament.tournamentName}
             </Text>
           </View>
           <View style={[s.listCardTop, { marginTop: 10 }]}>
             <Text style={s.listCardSub}>Team</Text>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: ORG_COLORS.ink }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
               {selectedTeam?.teamName || 'Squad'}
             </Text>
           </View>
           <View style={[s.listCardTop, { marginTop: 10 }]}>
             <Text style={s.listCardSub}>Reference</Text>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: ORG_COLORS.ink }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
               {submittedReg?.paymentReference || paymentRef.trim() || receiptLabel || 'None'}
             </Text>
           </View>
@@ -687,7 +695,7 @@ export function TournamentRegistrationFlowView({
         showsVerticalScrollIndicator={false}
       >
         <Pressable style={s.backLinkRow} onPress={() => setStep('REGISTER')}>
-          <BackIcon size={15} color={ORG_COLORS.muted} />
+          <BackIcon size={15} color={colors.muted} />
           <Text style={s.backLinkText}>Back to registration</Text>
         </Pressable>
 
@@ -713,13 +721,13 @@ export function TournamentRegistrationFlowView({
               marginTop: 12,
               paddingTop: 10,
               borderTopWidth: 1,
-              borderTopColor: ORG_COLORS.borderLight,
+              borderTopColor: colors.line,
             }}
           >
-            <Text style={{ fontSize: 13, fontWeight: '700', color: ORG_COLORS.ink }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
               Total
             </Text>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: ORG_COLORS.ink }}>
+            <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>
               {fee > 0 ? `LKR ${fee.toLocaleString()}` : 'Free'}
             </Text>
           </View>
@@ -731,6 +739,7 @@ export function TournamentRegistrationFlowView({
           value={paymentRef}
           onChangeText={setPaymentRef}
           placeholder="e.g. Bank Transfer Ref / Slip #1042"
+          placeholderTextColor={colors.faint}
         />
 
         <Text style={s.fieldLabel}>
@@ -747,7 +756,7 @@ export function TournamentRegistrationFlowView({
           </View>
           {receiptDataUrl && (
             <View style={{ marginTop: 10 }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: ORG_COLORS.oliveText }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.olive }}>
                 Attached: {receiptLabel || 'Payment slip'}
               </Text>
               {!receiptDataUrl.startsWith('data:application/pdf') && (
@@ -771,7 +780,7 @@ export function TournamentRegistrationFlowView({
           onPress={handleSubmitRegistration}
         >
           {submitting ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={colors.onStrong} />
           ) : (
             <Text style={s.navyPrimaryText}>Submit registration</Text>
           )}
@@ -788,7 +797,7 @@ export function TournamentRegistrationFlowView({
       showsVerticalScrollIndicator={false}
     >
       <Pressable style={s.backLinkRow} onPress={onBack}>
-        <BackIcon size={15} color={ORG_COLORS.muted} />
+        <BackIcon size={15} color={colors.muted} />
         <Text style={s.backLinkText}>Back to tournament</Text>
       </Pressable>
 
@@ -818,7 +827,7 @@ export function TournamentRegistrationFlowView({
             <Text style={s.selectBoxText}>
               {selectedTeam?.teamName || 'Select team'}
             </Text>
-            <ChevronDownIcon size={15} color={ORG_COLORS.muted} />
+            <ChevronDownIcon size={15} color={colors.muted} />
           </Pressable>
           {showTeamPicker && (
             <View style={[s.listCard, { marginTop: 6, padding: 8 }]}>
@@ -830,14 +839,14 @@ export function TournamentRegistrationFlowView({
                     paddingHorizontal: 10,
                     borderRadius: 8,
                     backgroundColor:
-                      t.id === selectedTeam?.id ? ORG_COLORS.oliveBg : 'transparent',
+                      t.id === selectedTeam?.id ? colors.oliveSoft : 'transparent',
                   }}
                   onPress={() => {
                     setSelectedTeamId(t.id);
                     setShowTeamPicker(false);
                   }}
                 >
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: ORG_COLORS.ink }}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
                     {t.teamName} ({t.sportType})
                   </Text>
                 </Pressable>
@@ -847,7 +856,7 @@ export function TournamentRegistrationFlowView({
 
           <View style={{ marginTop: 14, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <UsersIcon size={18} color={ORG_COLORS.muted} />
+              <UsersIcon size={18} color={colors.muted} />
               <View>
                 <Text style={s.quickActionTitle}>Squad eligibility</Text>
                 <Text style={s.quickActionSub}>
@@ -857,7 +866,7 @@ export function TournamentRegistrationFlowView({
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <CalendarIcon size={18} color={ORG_COLORS.muted} />
+              <CalendarIcon size={18} color={colors.muted} />
               <View>
                 <Text style={s.quickActionTitle}>Event date</Text>
                 <Text style={s.quickActionSub}>
@@ -883,7 +892,7 @@ export function TournamentRegistrationFlowView({
             ]}
           >
             <Text style={s.listCardSub}>Team registration fee</Text>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: ORG_COLORS.ink }}>
+            <Text style={{ fontSize: 15, fontWeight: '800', color: colors.text }}>
               {fee > 0 ? `LKR ${fee.toLocaleString()}` : 'Free'}
             </Text>
           </View>
@@ -898,7 +907,7 @@ export function TournamentRegistrationFlowView({
             onPress={() => setAgreed((v) => !v)}
           >
             <View style={[s.checkboxBox, agreed && s.checkboxBoxChecked]}>
-              {agreed && <CheckIcon size={12} color={ORG_COLORS.ink} />}
+              {agreed && <CheckIcon size={12} color={colors.text} />}
             </View>
             <Text style={[s.listCardSub, { flex: 1 }]}>
               I confirm my team meets the tournament rules and agrees to participate.
@@ -944,6 +953,8 @@ export function MyRegistrationsView({
   onCompletePayment: (reg: TournamentRegistration) => void;
   onOpenTournament: (tournament: Tournament) => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   return (
     <ScrollView
       style={s.scroll}
@@ -951,7 +962,7 @@ export function MyRegistrationsView({
       showsVerticalScrollIndicator={false}
     >
       <Pressable style={s.backLinkRow} onPress={onBack}>
-        <BackIcon size={15} color={ORG_COLORS.muted} />
+        <BackIcon size={15} color={colors.muted} />
         <Text style={s.backLinkText}>Back</Text>
       </Pressable>
 
@@ -959,7 +970,7 @@ export function MyRegistrationsView({
       <Text style={s.pageSubtitle}>Registrations and payment status.</Text>
 
       {loading ? (
-        <ActivityIndicator size="small" color={ORG_COLORS.navy} style={{ marginVertical: 20 }} />
+        <ActivityIndicator size="small" color={colors.strong} style={{ marginVertical: 20 }} />
       ) : registrations.length === 0 ? (
         <View style={s.listCard}>
           <Text style={s.listCardTitle}>No tournament entries yet</Text>
@@ -991,10 +1002,10 @@ export function MyRegistrationsView({
                     s.statusMiniPill,
                     {
                       backgroundColor: isConfirmed
-                        ? ORG_COLORS.olivePill
+                        ? colors.oliveSoft
                         : isPending
-                        ? ORG_COLORS.amberBg
-                        : ORG_COLORS.roseBg,
+                        ? colors.warningSoft
+                        : colors.dangerSoft,
                     },
                   ]}
                 >
@@ -1003,10 +1014,10 @@ export function MyRegistrationsView({
                       s.statusMiniText,
                       {
                         color: isConfirmed
-                          ? ORG_COLORS.oliveText
+                          ? colors.olive
                           : isPending
-                          ? ORG_COLORS.amberText
-                          : ORG_COLORS.roseText,
+                          ? colors.warning
+                          : colors.danger,
                       },
                     ]}
                   >
@@ -1028,7 +1039,7 @@ export function MyRegistrationsView({
                   marginTop: 12,
                 }}
               >
-                <Text style={{ fontSize: 13, fontWeight: '800', color: ORG_COLORS.ink }}>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: colors.text }}>
                   {fee > 0 ? `LKR ${fee.toLocaleString()}` : 'Free'}
                 </Text>
                 {isPending ? (
@@ -1071,6 +1082,8 @@ export function MatchVerificationView({
   onBack: () => void;
   onVerified: (updated: Match) => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const [submitting, setSubmitting] = useState(false);
   const [showDisputeNote, setShowDisputeNote] = useState(false);
   const [notes, setNotes] = useState('');
@@ -1117,7 +1130,7 @@ export function MatchVerificationView({
       showsVerticalScrollIndicator={false}
     >
       <Pressable style={s.backLinkRow} onPress={onBack}>
-        <BackIcon size={15} color={ORG_COLORS.muted} />
+        <BackIcon size={15} color={colors.muted} />
         <Text style={s.backLinkText}>Back</Text>
       </Pressable>
 
@@ -1156,13 +1169,13 @@ export function MatchVerificationView({
             <View style={s.monogramPill}>
               <Text style={s.monogramText}>{homeShort}</Text>
             </View>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: ORG_COLORS.ink, textAlign: 'center' }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text, textAlign: 'center' }}>
               {match.homeTeam?.teamName || 'Home Team'}
             </Text>
           </View>
 
           <View style={{ alignItems: 'center', paddingHorizontal: 10 }}>
-            <Text style={{ fontSize: 24, fontWeight: '900', color: ORG_COLORS.ink }}>
+            <Text style={{ fontSize: 24, fontWeight: '900', color: colors.text }}>
               {match.score?.homeTeamScoreDisplay || '0'} : {match.score?.awayTeamScoreDisplay || '0'}
             </Text>
             <Text style={s.listCardSub}>
@@ -1174,14 +1187,14 @@ export function MatchVerificationView({
             <View style={[s.monogramPill, s.monogramPillAlt]}>
               <Text style={s.monogramText}>{awayShort}</Text>
             </View>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: ORG_COLORS.ink, textAlign: 'center' }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text, textAlign: 'center' }}>
               {match.awayTeam?.teamName || 'Away Team'}
             </Text>
           </View>
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <LocationPinIcon size={13} color={ORG_COLORS.muted} />
+          <LocationPinIcon size={13} color={colors.muted} />
           <Text style={s.listCardSub}>
             {match.sportType} · {match.venue?.venueName || 'Verified Ground'}
           </Text>
@@ -1195,10 +1208,10 @@ export function MatchVerificationView({
             fontWeight: '800',
             color:
               verificationStatus === 'CONFIRMED'
-                ? ORG_COLORS.oliveText
+                ? colors.olive
                 : verificationStatus === 'DISPUTED'
-                ? ORG_COLORS.roseText
-                : ORG_COLORS.amberText,
+                ? colors.danger
+                : colors.warning,
             marginBottom: 6,
           }}
         >
@@ -1221,6 +1234,7 @@ export function MatchVerificationView({
             value={notes}
             onChangeText={setNotes}
             placeholder="Describe the score discrepancy..."
+            placeholderTextColor={colors.faint}
           />
         </View>
       )}
@@ -1283,10 +1297,13 @@ export function TeamEditorModal({
   onClose: () => void;
   onSaved: (saved: Team) => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const [name, setName] = useState('');
   const [sportType, setSportType] = useState<SportType>('FUTSAL');
   const [city, setCity] = useState(defaultCity || 'Colombo');
   const [bio, setBio] = useState('');
+  const [logo, setLogo] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -1297,11 +1314,13 @@ export function TeamEditorModal({
       setSportType(team.sportType);
       setCity(team.primaryLocationCity || defaultCity || 'Colombo');
       setBio(team.teamBio || '');
+      setLogo(team.logoUrl || '');
     } else {
       setName('');
       setSportType('FUTSAL');
       setCity(defaultCity || 'Colombo');
       setBio('');
+      setLogo('');
     }
     setError(null);
   }, [visible, mode, team, defaultCity]);
@@ -1321,7 +1340,8 @@ export function TeamEditorModal({
               {
                 teamName: name.trim(),
                 primaryLocationCity: city.trim() || undefined,
-                teamBio: bio.trim() || undefined,
+                teamBio: bio.trim(),
+                logoUrl: logo,
               },
               accessToken,
             )
@@ -1332,6 +1352,7 @@ export function TeamEditorModal({
                 sportType,
                 primaryLocationCity: city.trim() || undefined,
                 teamBio: bio.trim() || undefined,
+                logoUrl: logo || undefined,
               },
               accessToken,
             );
@@ -1354,7 +1375,7 @@ export function TeamEditorModal({
               {mode === 'edit' ? 'Edit team' : 'Create team'}
             </Text>
             <Pressable onPress={onClose}>
-              <CloseIcon size={18} color={ORG_COLORS.ink} />
+              <CloseIcon size={18} color={colors.text} />
             </Pressable>
           </View>
           {error && (
@@ -1362,12 +1383,16 @@ export function TeamEditorModal({
               <Text style={[s.feedbackText, s.feedbackTextErr]}>{error}</Text>
             </View>
           )}
+          <Text style={s.fieldLabel}>Logo</Text>
+          <ImageField kind="logo" value={logo} onChange={setLogo} />
+
           <Text style={s.fieldLabel}>Team name</Text>
           <TextInput
             style={s.inputBox}
             value={name}
             onChangeText={setName}
             placeholder="e.g. Colombo Strikers"
+            placeholderTextColor={colors.faint}
           />
 
           {mode === 'create' && (
@@ -1404,6 +1429,7 @@ export function TeamEditorModal({
             value={city}
             onChangeText={setCity}
             placeholder="e.g. Colombo"
+            placeholderTextColor={colors.faint}
           />
 
           <Text style={s.fieldLabel}>Team bio</Text>
@@ -1412,6 +1438,7 @@ export function TeamEditorModal({
             value={bio}
             onChangeText={setBio}
             placeholder="Tell players about your squad"
+            placeholderTextColor={colors.faint}
           />
 
           <Pressable

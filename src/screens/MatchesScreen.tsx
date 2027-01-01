@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Text,  TouchableOpacity,
   FlatList,
   ActivityIndicator,
   RefreshControl,
@@ -15,8 +13,8 @@ import { Match, MatchStatus } from '../types/match.types';
 import { SportType } from '../types/venue.types';
 import { matchService } from '../services/matchService';
 import { MatchCard } from '../components/MatchCard';
-import { Colors } from '../theme/colors';
 import { LivePulseIcon, SportIcon, StadiumIcon } from '../components/AppIcons';
+import { themedStyles, useColors } from '../theme/theme';
 
 interface MatchesScreenProps {
   onSelectMatch: (match: Match) => void;
@@ -38,6 +36,8 @@ const SPORT_FILTERS: Array<{ label: string; value?: SportType }> = [
 ];
 
 export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) => {
+  const styles = useStyles();
+  const colors = useColors();
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -91,7 +91,7 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
             >
               <View style={styles.tabInnerRow}>
                 {tab.value === 'LIVE' && (
-                  <LivePulseIcon size={12} color={isSelected ? Colors.primaryDark : '#111827'} />
+                  <LivePulseIcon size={12} color={isSelected ? colors.accent : colors.text} />
                 )}
                 <Text style={[styles.statusTabText, isSelected && styles.statusTabTextActive]}>
                   {tab.label}
@@ -115,7 +115,7 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
               >
                 <View style={styles.tabInnerRow}>
                   {s.value && (
-                    <SportIcon sport={s.value} size={13} color={isSelected ? '#FFFFFF' : '#111827'} />
+                    <SportIcon sport={s.value} size={13} color={isSelected ? colors.onStrong : colors.text} />
                   )}
                   <Text style={[styles.sportChipText, isSelected && styles.sportChipTextActive]}>
                     {s.label}
@@ -132,7 +132,7 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
       {/* Matches List */}
       {loading && !refreshing ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
+          <ActivityIndicator size="large" color={colors.accent} />
           <Text style={styles.loadingText}>Loading matches...</Text>
         </View>
       ) : (
@@ -144,12 +144,12 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
             <MatchCard match={item} onPress={() => onSelectMatch(item)} />
           )}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.primary]} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.accent]} />
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconWrap}>
-                <StadiumIcon size={30} color="#111827" />
+                <StadiumIcon size={30} color={colors.text} />
               </View>
               <Text style={styles.emptyTitle}>No Matches Found</Text>
               <Text style={styles.emptySubtitle}>
@@ -163,34 +163,34 @@ export const MatchesScreen: React.FC<MatchesScreenProps> = ({ onSelectMatch }) =
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: c.background,
   },
   header: {
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 10,
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
   },
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   subtitle: {
     fontSize: 13,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginTop: 2,
   },
   statusTabsRow: {
     flexDirection: 'row',
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     paddingHorizontal: 16,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
+    borderBottomColor: c.line,
   },
   statusTab: {
     flex: 1,
@@ -198,25 +198,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 8,
     marginHorizontal: 3,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
   },
   statusTabActive: {
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: c.successTint,
   },
   statusTabText: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   statusTabTextActive: {
-    color: Colors.primaryDark,
+    color: c.accent,
     fontWeight: '800',
   },
   sportStrip: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.line,
   },
   sportChipsList: {
     paddingHorizontal: 16,
@@ -226,18 +226,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
   },
   sportChipActive: {
-    backgroundColor: Colors.primary,
+    backgroundColor: c.primary,
   },
   sportChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   sportChipTextActive: {
-    color: Colors.white,
+    color: c.onStrong,
     fontWeight: '700',
   },
   listContent: {
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -282,13 +282,13 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
     marginBottom: 6,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: Colors.textMuted,
+    color: c.faint,
     textAlign: 'center',
     lineHeight: 18,
   },
-});
+}));

@@ -4,9 +4,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
+  ScrollView,  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -29,6 +27,8 @@ import {
   TrophyIcon,
   ZapIcon,
 } from '../../components/AppIcons';
+import { ImageField } from '../../components/ImageField';
+import { themedStyles, useColors } from '../../theme/theme';
 
 interface Props {
   onBack: () => void;
@@ -64,6 +64,8 @@ const FORMAT_OPTIONS: { id: TournamentFormat; title: string; subtitle: string }[
 const TEAM_CAPACITY_PRESETS = [4, 8, 16, 32];
 
 export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Props) {
+  const s = useStyles();
+  const colors = useColors();
   const { accessToken, userCity } = useAuth();
 
   const [submitting, setSubmitting] = useState(false);
@@ -80,7 +82,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
   const [minTeams, setMinTeams] = useState('4');
   const [maxTeams, setMaxTeams] = useState('16');
   const [registrationFee, setRegistrationFee] = useState('5000');
-  const [prizePool, setPrizePool] = useState('LKR 100,000 + Trophy');
+  const [prizePool, setPrizePool] = useState('');
 
   // Dates
   const today = new Date();
@@ -90,6 +92,8 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
 
   const [startDate, setStartDate] = useState(toDateInput(nextMonth));
   const [endDate, setEndDate] = useState(toDateInput(nextMonthEnd));
+  const [startTime, setStartTime] = useState('');
+  const [banner, setBanner] = useState('');
   const [registrationDeadline, setRegistrationDeadline] = useState(toDateInput(deadlineDate));
 
   // Venue & City
@@ -172,7 +176,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
     const maxNum = parseInt(maxTeams, 10);
 
     const problem = tournamentFormError({
-      tournamentFormat, minTeams: minNum, maxTeams: maxNum, startDate, endDate,
+      tournamentFormat, minTeams: minNum, maxTeams: maxNum, startDate, endDate, startTime, registrationDeadline,
     });
     if (problem) {
       Alert.alert('Check the tournament details', problem);
@@ -192,6 +196,8 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
         startDate,
         endDate,
         registrationDeadline: registrationDeadline || undefined,
+        startTime: startTime.trim() || undefined,
+        bannerImageUrl: banner || undefined,
         venueId: selectedVenueId || undefined,
         city: city.trim() || undefined,
         description: description.trim() || undefined,
@@ -229,11 +235,11 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
       {/* ── Top Header ────────────────────────────────────────────── */}
       <View style={s.topBar}>
         <Pressable style={s.backBtn} onPress={onBack} hitSlop={8} accessibilityLabel="Go back">
-          <BackIcon size={18} color="#111827" />
+          <BackIcon size={18} color={colors.text} />
         </Pressable>
         <View style={s.headerTitleWrap}>
           <Text style={s.screenTitle}>Create Tournament</Text>
-          <Text style={s.screenSubtitle}>Step 3 • Sanction Official Event</Text>
+          <Text style={s.screenSubtitle}>Open to teams as soon as you publish</Text>
         </View>
         <View style={{ width: 36 }} />
       </View>
@@ -245,7 +251,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
         {/* Banner */}
         <View style={s.bannerCard}>
           <View style={s.bannerBadge}>
-            <Text style={s.bannerBadgeText}>OFFICIAL SANCTIONING</Text>
+            <Text style={s.bannerBadgeText}>NEW TOURNAMENT</Text>
           </View>
           <Text style={s.bannerTitle}>Launch Your Championship</Text>
           <Text style={s.bannerDesc}>
@@ -258,11 +264,14 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
         <View style={s.sectionCard}>
           <Text style={s.sectionHeader}>1. BASIC INFORMATION</Text>
 
+          <Text style={s.label}>IMAGE</Text>
+          <ImageField kind="banner" value={banner} onChange={setBanner} />
+
           <Text style={s.label}>TOURNAMENT NAME *</Text>
           <TextInput
             style={s.input}
             placeholder="e.g. Colombo Premier Futsal Championship 2026"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.faint}
             value={tournamentName}
             onChangeText={setTournamentName}
           />
@@ -277,7 +286,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
                   style={[s.sportChip, active && s.sportChipActive]}
                   onPress={() => setSportType(sp.id)}
                 >
-                  <SportIcon sport={sp.id} size={15} color="#111827" />
+                  <SportIcon sport={sp.id} size={15} color={colors.text} />
                   <Text style={[s.sportLabel, active && s.sportLabelActive]}>{sp.label}</Text>
                 </Pressable>
               );
@@ -296,11 +305,11 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
                 >
                   <View style={s.formatHeader}>
                     {f.id === 'KNOCKOUT_SINGLE' ? (
-                      <ZapIcon size={19} color="#111827" />
+                      <ZapIcon size={19} color={colors.text} />
                     ) : f.id === 'ROUND_ROBIN' ? (
-                      <RefreshIcon size={19} color="#111827" />
+                      <RefreshIcon size={19} color={colors.text} />
                     ) : (
-                      <TrophyIcon size={19} color="#111827" />
+                      <TrophyIcon size={19} color={colors.text} />
                     )}
                     <View style={{ flex: 1 }}>
                       <Text style={[s.formatTitle, active && s.formatTitleActive]}>
@@ -367,6 +376,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
               <TextInput
                 style={s.input}
                 placeholder="0"
+                placeholderTextColor={colors.faint}
                 keyboardType="numeric"
                 value={registrationFee}
                 onChangeText={setRegistrationFee}
@@ -377,7 +387,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
               <TextInput
                 style={s.input}
                 placeholder="e.g. LKR 100,000"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.faint}
                 value={prizePool}
                 onChangeText={setPrizePool}
               />
@@ -395,7 +405,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
               <TextInput
                 style={s.input}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.faint}
                 value={startDate}
                 onChangeText={setStartDate}
               />
@@ -405,18 +415,27 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
               <TextInput
                 style={s.input}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.faint}
                 value={endDate}
                 onChangeText={setEndDate}
               />
             </View>
           </View>
 
+          <Text style={s.label}>START TIME (HH:MM)</Text>
+          <TextInput
+            style={s.input}
+            placeholder="e.g. 18:30"
+            placeholderTextColor={colors.faint}
+            value={startTime}
+            onChangeText={setStartTime}
+          />
+
           <Text style={s.label}>REGISTRATION DEADLINE (YYYY-MM-DD)</Text>
           <TextInput
             style={s.input}
             placeholder="YYYY-MM-DD"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.faint}
             value={registrationDeadline}
             onChangeText={setRegistrationDeadline}
           />
@@ -430,7 +449,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
           <TextInput
             style={s.input}
             placeholder="e.g. Colombo"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.faint}
             value={city}
             onChangeText={setCity}
           />
@@ -438,9 +457,9 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
           <View style={s.venueHeaderRow}>
             <Text style={s.label}>CHOOSE OFFICIAL VENUE & MAP PIN</Text>
             <View style={s.venueHeaderActions}>
-              {loadingVenues && <ActivityIndicator size="small" color="#10B981" />}
+              {loadingVenues && <ActivityIndicator size="small" color={colors.accent} />}
               <Pressable style={[s.refreshVenuesBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]} onPress={loadVenues}>
-                <RefreshIcon size={11} color="#111827" />
+                <RefreshIcon size={11} color={colors.text} />
                 <Text style={s.refreshVenuesText}>Refresh</Text>
               </Pressable>
             </View>
@@ -459,7 +478,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
                   </Text>
                   {formatCoordinates(selectedVenue) && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                      <CompassIcon size={12} color="#111827" />
+                      <CompassIcon size={12} color={colors.text} />
                       <Text style={s.coordsText}>
                         GPS: {formatCoordinates(selectedVenue)}
                       </Text>
@@ -483,7 +502,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
                 }
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <MapViewIcon size={14} color="#FFFFFF" />
+                  <MapViewIcon size={14} color={colors.onStrong} />
                   <Text style={s.selectedMapBtnText}>Open Venue Map Location ↗</Text>
                 </View>
               </Pressable>
@@ -494,7 +513,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
           <TextInput
             style={s.input}
             placeholder="Search admin-added venues by name, city, or district..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.faint}
             value={venueSearch}
             onChangeText={setVenueSearch}
           />
@@ -538,7 +557,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
             </View>
           ) : loadingVenues && venues.length === 0 ? (
             <View style={s.venueEmptyBox}>
-              <ActivityIndicator size="small" color="#10B981" />
+              <ActivityIndicator size="small" color={colors.accent} />
               <Text style={s.venueEmptySub}>Loading official SportLK venues...</Text>
             </View>
           ) : filteredVenues.length === 0 ? (
@@ -570,7 +589,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
                     onPress={() => handleToggleVenue(v)}
                   >
                     <View style={s.venueHeader}>
-                      <View style={{ marginTop: 2 }}><LocationPinIcon size={17} color="#111827" /></View>
+                      <View style={{ marginTop: 2 }}><LocationPinIcon size={17} color={colors.text} /></View>
                       <View style={{ flex: 1 }}>
                         <View style={s.venueNameRow}>
                           <Text style={[s.venueName, active && s.venueNameActive]}>
@@ -594,7 +613,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
                           </Text>
                           {coordsLabel && (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                              <CompassIcon size={11} color="#111827" />
+                              <CompassIcon size={11} color={colors.text} />
                               <Text style={s.venueCoordsInline}>{coordsLabel}</Text>
                             </View>
                           )}
@@ -624,7 +643,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
                           }}
                         >
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            <MapViewIcon size={11} color="#111827" />
+                            <MapViewIcon size={11} color={colors.text} />
                             <Text style={s.cardMapBtnText}>Map</Text>
                           </View>
                         </Pressable>
@@ -648,7 +667,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
             numberOfLines={4}
             textAlignVertical="top"
             placeholder="Introduce the competition, participating club requirements, spectators, etc..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.faint}
             value={description}
             onChangeText={setDescription}
           />
@@ -660,7 +679,7 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
             numberOfLines={4}
             textAlignVertical="top"
             placeholder="Specify player eligibility, substitution rules, match duration, tie-breaker penalties..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.faint}
             value={rules}
             onChangeText={setRules}
           />
@@ -673,11 +692,11 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
           disabled={submitting}
         >
           {submitting ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={colors.onStrong} />
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={s.submitBtnText}>Publish Tournament</Text>
-              <RocketIcon size={16} color="#FFFFFF" />
+              <RocketIcon size={16} color={colors.onStrong} />
             </View>
           )}
         </Pressable>
@@ -686,10 +705,10 @@ export default function CreateTournamentScreen({ onBack, onCreateSuccess }: Prop
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -697,9 +716,9 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
   },
   backBtn: {
     width: 36,
@@ -707,7 +726,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
   },
   headerTitleWrap: {
     alignItems: 'center',
@@ -715,11 +734,11 @@ const s = StyleSheet.create({
   screenTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   screenSubtitle: {
     fontSize: 11,
-    color: '#10B981',
+    color: c.accent,
     fontWeight: '700',
     marginTop: 1,
   },
@@ -728,44 +747,44 @@ const s = StyleSheet.create({
     paddingBottom: 40,
   },
   bannerCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: c.strong,
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
   },
   bannerBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: c.glassSuccess,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     marginBottom: 8,
   },
   bannerBadgeText: {
-    color: '#34D399',
+    color: c.onStrongAccent,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   bannerTitle: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 20,
     fontWeight: '800',
     marginBottom: 6,
   },
   bannerDesc: {
-    color: '#94A3B8',
+    color: c.faint,
     fontSize: 13,
     lineHeight: 18,
   },
   sectionCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
+    borderColor: c.line,
+    shadowColor: c.shadow,
     shadowOpacity: 0.03,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
@@ -774,30 +793,30 @@ const s = StyleSheet.create({
   sectionHeader: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#10B981',
+    color: c.accent,
     letterSpacing: 0.8,
     marginBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.line,
     paddingBottom: 6,
   },
   label: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#4B5563',
+    color: c.textSoft,
     marginBottom: 6,
     marginTop: 6,
     letterSpacing: 0.5,
   },
   input: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
-    color: '#111827',
+    color: c.text,
     marginBottom: 8,
   },
   textArea: {
@@ -816,13 +835,13 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   sportChipActive: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#10B981',
+    backgroundColor: c.successSoft,
+    borderColor: c.primary,
   },
   sportIcon: {
     fontSize: 16,
@@ -830,10 +849,10 @@ const s = StyleSheet.create({
   sportLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   sportLabelActive: {
-    color: '#065F46',
+    color: c.success,
     fontWeight: '700',
   },
   formatList: {
@@ -841,15 +860,15 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   formatCard: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   formatCardActive: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#10B981',
+    backgroundColor: c.successSoft,
+    borderColor: c.primary,
   },
   formatHeader: {
     flexDirection: 'row',
@@ -862,14 +881,14 @@ const s = StyleSheet.create({
   formatTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   formatTitleActive: {
-    color: '#065F46',
+    color: c.success,
   },
   formatDesc: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 2,
   },
   radioCircle: {
@@ -877,18 +896,18 @@ const s = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   radioCircleActive: {
-    borderColor: '#10B981',
+    borderColor: c.primary,
   },
   radioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
   },
   presetRow: {
     flexDirection: 'row',
@@ -899,22 +918,22 @@ const s = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   presetPillActive: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#10B981',
+    backgroundColor: c.successSoft,
+    borderColor: c.primary,
   },
   presetText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   presetTextActive: {
-    color: '#065F46',
+    color: c.success,
     fontWeight: '700',
   },
   twoColRow: {
@@ -938,17 +957,17 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
   },
   refreshVenuesText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#047857',
+    color: c.accent,
   },
   selectedVenueBanner: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: c.primary,
     borderRadius: 12,
     padding: 12,
     marginBottom: 10,
@@ -961,48 +980,48 @@ const s = StyleSheet.create({
   selectedVenueKicker: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#047857',
+    color: c.accent,
     letterSpacing: 0.6,
     marginBottom: 2,
   },
   selectedVenueName: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#064E3B',
+    color: c.success,
   },
   selectedVenueMeta: {
     fontSize: 12,
-    color: '#065F46',
+    color: c.success,
     marginTop: 2,
   },
   coordsText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#047857',
+    color: c.accent,
     marginTop: 4,
   },
   clearVenueBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: c.successLine,
   },
   clearVenueText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#065F46',
+    color: c.success,
   },
   selectedMapBtn: {
     marginTop: 10,
-    backgroundColor: '#059669',
+    backgroundColor: c.primaryStrong,
     borderRadius: 8,
     paddingVertical: 8,
     alignItems: 'center',
   },
   selectedMapBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -1016,29 +1035,29 @@ const s = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 10,
     borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     alignItems: 'center',
   },
   venueFilterPillActive: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#10B981',
+    backgroundColor: c.successSoft,
+    borderColor: c.primary,
   },
   venueFilterText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   venueFilterTextActive: {
-    color: '#065F46',
+    color: c.success,
     fontWeight: '800',
   },
   venueEmptyBox: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     padding: 16,
     alignItems: 'center',
     gap: 6,
@@ -1046,11 +1065,11 @@ const s = StyleSheet.create({
   venueEmptyTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   venueEmptySub: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     textAlign: 'center',
     lineHeight: 18,
   },
@@ -1059,10 +1078,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
   },
   retryVenuesBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -1071,15 +1090,15 @@ const s = StyleSheet.create({
     marginTop: 4,
   },
   venueCard: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   venueCardActive: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#10B981',
+    backgroundColor: c.successSoft,
+    borderColor: c.primary,
   },
   venueHeader: {
     flexDirection: 'row',
@@ -1099,13 +1118,13 @@ const s = StyleSheet.create({
   venueName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   venueNameActive: {
-    color: '#065F46',
+    color: c.success,
   },
   matchBadge: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: c.successTint,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1113,11 +1132,11 @@ const s = StyleSheet.create({
   matchBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#065F46',
+    color: c.success,
   },
   venueAddress: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 2,
   },
   venueMetaRow: {
@@ -1130,11 +1149,11 @@ const s = StyleSheet.create({
   venueRateText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#047857',
+    color: c.accent,
   },
   venueCoordsInline: {
     fontSize: 11,
-    color: '#4B5563',
+    color: c.textSoft,
   },
   venueTagRow: {
     flexDirection: 'row',
@@ -1143,7 +1162,7 @@ const s = StyleSheet.create({
     marginTop: 6,
   },
   venueSportTag: {
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.line,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1151,16 +1170,16 @@ const s = StyleSheet.create({
   venueSportTagText: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#374151',
+    color: c.textSoft,
   },
   venueRightCol: {
     alignItems: 'flex-end',
     gap: 8,
   },
   cardMapBtn: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: c.infoSoft,
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: c.infoLine,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -1168,15 +1187,15 @@ const s = StyleSheet.create({
   cardMapBtnText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#1D4ED8',
+    color: c.info,
   },
   submitBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: 8,
-    shadowColor: '#10B981',
+    shadowColor: c.shadow,
     shadowOpacity: 0.3,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 8,
@@ -1186,9 +1205,9 @@ const s = StyleSheet.create({
     opacity: 0.6,
   },
   submitBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 16,
     fontWeight: '800',
   },
-});
+}));
 

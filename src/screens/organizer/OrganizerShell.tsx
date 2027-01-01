@@ -6,12 +6,12 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../../context/AuthContext';
 import { matchService } from '../../services/matchService';
 import { socketService } from '../../services/socketService';
@@ -38,15 +38,17 @@ import {
   UsersIcon,
 } from '../../components/AppIcons';
 import { HomeIcon } from '../../components/NavIcons';
-import { ORG_COLORS, orgStyles as s } from './organizerStyles';
+import { useOrgStyles } from './organizerStyles';
 import {
   BracketView,
-  CreateTournamentView,
+  TournamentFormView,
   NotificationsView,
   ParticipatingTeamsView,
   SettingsView,
   SwitchWorkspaceView,
 } from './OrganizerSubScreens';
+import { ThemeColors } from '../../theme/palette';
+import { ThemedStatusBar, useColors } from '../../theme/theme';
 
 const LOGO_IMAGE = require('../../../assets/logo.jpeg');
 
@@ -88,20 +90,20 @@ function formatSportLabel(sport?: string): string {
   return sport.charAt(0).toUpperCase() + sport.slice(1).toLowerCase();
 }
 
-function getStatusPillMeta(status: TournamentStatus) {
+function getStatusPillMeta(colors: ThemeColors, status: TournamentStatus) {
   switch (status) {
     case 'OPEN_FOR_REGISTRATION':
-      return { label: 'Open', bg: ORG_COLORS.olivePill, color: ORG_COLORS.oliveText };
+      return { label: 'Open', bg: colors.oliveSoft, color: colors.olive };
     case 'ONGOING':
-      return { label: 'Ongoing', bg: '#DBEAFE', color: '#1E40AF' };
+      return { label: 'Ongoing', bg: colors.infoSoft, color: colors.info };
     case 'COMPLETED':
-      return { label: 'Completed', bg: '#F1F5F9', color: '#475569' };
+      return { label: 'Completed', bg: colors.subtle, color: colors.textSoft };
     case 'CANCELLED':
-      return { label: 'Suspended', bg: ORG_COLORS.roseBg, color: ORG_COLORS.roseText };
+      return { label: 'Suspended', bg: colors.dangerSoft, color: colors.danger };
     case 'REGISTRATION_CLOSED':
-      return { label: 'Closed', bg: ORG_COLORS.amberBg, color: ORG_COLORS.amberText };
+      return { label: 'Closed', bg: colors.warningSoft, color: colors.warning };
     default:
-      return { label: 'Draft', bg: '#F1F5F9', color: '#64748B' };
+      return { label: 'Draft', bg: colors.subtle, color: colors.muted };
   }
 }
 
@@ -140,6 +142,8 @@ export default function OrganizerShell({
   onOpenEditProfile,
   onMatchesChanged,
 }: Props) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const { accessToken, userEmail, userCity, roles, workspace, signOut } = useAuth();
 
   const [tab, setTab] = useState<OrgTab>('Home');
@@ -502,7 +506,7 @@ export default function OrganizerShell({
     const minReq = Math.max(2, t.minParticipatingTeams || 2);
     const maxTeams = t.maxParticipatingTeams || 16;
     const fee = Number(t.registrationFee || 0);
-    const statusMeta = getStatusPillMeta(t.tournamentStatus);
+    const statusMeta = getStatusPillMeta(colors, t.tournamentStatus);
     const canStart =
       (t.tournamentStatus === 'DRAFT' ||
         t.tournamentStatus === 'OPEN_FOR_REGISTRATION' ||
@@ -516,21 +520,28 @@ export default function OrganizerShell({
           style={[
             s.tourneyBanner,
             isOlive ? s.tourneyBannerOlive : s.tourneyBannerSlate,
+            Boolean(t.bannerImageUrl) && s.tourneyBannerPhoto,
           ]}
         >
-          <Text
-            style={[
-              s.tourneyBannerTitle,
-              { color: isOlive ? ORG_COLORS.oliveBannerTitle : ORG_COLORS.slateBannerTitle },
-            ]}
-            numberOfLines={3}
-          >
-            {t.tournamentName}
-          </Text>
-          <TrophyIcon
-            size={28}
-            color={isOlive ? ORG_COLORS.oliveBannerTitle : ORG_COLORS.slateBannerTitle}
-          />
+          {t.bannerImageUrl ? (
+            <Image source={{ uri: t.bannerImageUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          ) : (
+            <>
+              <Text
+                style={[
+                  s.tourneyBannerTitle,
+                  { color: isOlive ? colors.olive : colors.slate },
+                ]}
+                numberOfLines={3}
+              >
+                {t.tournamentName}
+              </Text>
+              <TrophyIcon
+                size={28}
+                color={isOlive ? colors.olive : colors.slate}
+              />
+            </>
+          )}
         </Pressable>
 
         <View style={s.tourneyMetaTop}>
@@ -638,7 +649,7 @@ export default function OrganizerShell({
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
+      <ThemedStatusBar />
       <View style={s.frame}>
         {/* ── Shared Header (Official Logo + Workspace Grid + Bell) ──────── */}
         <View style={s.header}>
@@ -661,7 +672,7 @@ export default function OrganizerShell({
                 )
               }
             >
-              <GridIcon size={17} color={ORG_COLORS.ink} />
+              <GridIcon size={17} color={colors.text} />
             </Pressable>
             <Pressable
               style={[
@@ -672,7 +683,7 @@ export default function OrganizerShell({
                 setSubView((curr) => (curr === 'NOTIFICATIONS' ? null : 'NOTIFICATIONS'))
               }
             >
-              <BellIcon size={17} color={ORG_COLORS.ink} />
+              <BellIcon size={17} color={colors.text} />
               {unreadCount > 0 && <View style={s.unreadBadgeDot} />}
             </Pressable>
           </View>
@@ -682,11 +693,11 @@ export default function OrganizerShell({
 
         {/* ── Screen Content ───────────────────────────────────────────── */}
         {subView === 'CREATE_TOURNAMENT' ? (
-          <CreateTournamentView
+          <TournamentFormView
             accessToken={accessToken}
             defaultCity={userCity}
             onBack={() => setSubView(null)}
-            onCreated={async (created) => {
+            onSaved={async (created) => {
               setSubView(null);
               setTab('Tournaments');
               await loadWorkspace();
@@ -800,7 +811,7 @@ export default function OrganizerShell({
                 }}
               >
                 <View style={s.softIconCircle}>
-                  <UsersIcon size={17} color={ORG_COLORS.ink} />
+                  <UsersIcon size={17} color={colors.text} />
                 </View>
                 <View style={s.quickActionCopy}>
                   <Text style={s.quickActionTitle}>Review registrations</Text>
@@ -810,7 +821,7 @@ export default function OrganizerShell({
                       : `${totalTeamsCount} confirmed teams across your events`}
                   </Text>
                 </View>
-                <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
+                <ChevronRightIcon size={15} color={colors.faint} />
               </Pressable>
 
               <Pressable
@@ -821,7 +832,7 @@ export default function OrganizerShell({
                 }}
               >
                 <View style={s.softIconCircleSlate}>
-                  <ScoreboardIcon size={17} color={ORG_COLORS.ink} />
+                  <ScoreboardIcon size={17} color={colors.text} />
                 </View>
                 <View style={s.quickActionCopy}>
                   <Text style={s.quickActionTitle}>Update live scores</Text>
@@ -831,7 +842,7 @@ export default function OrganizerShell({
                       : 'Open live match scoreboard controls'}
                   </Text>
                 </View>
-                <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
+                <ChevronRightIcon size={15} color={colors.faint} />
               </Pressable>
 
               <Pressable
@@ -839,19 +850,19 @@ export default function OrganizerShell({
                 onPress={() => setTab('Schedule')}
               >
                 <View style={s.softIconCircle}>
-                  <CalendarIcon size={17} color={ORG_COLORS.ink} />
+                  <CalendarIcon size={17} color={colors.text} />
                 </View>
                 <View style={s.quickActionCopy}>
                   <Text style={s.quickActionTitle}>Manage schedule</Text>
                   <Text style={s.quickActionSub}>Upcoming fixtures and venues</Text>
                 </View>
-                <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
+                <ChevronRightIcon size={15} color={colors.faint} />
               </Pressable>
             </View>
 
             <Text style={s.sectionHeading}>Your tournaments</Text>
             {loading ? (
-              <ActivityIndicator size="small" color={ORG_COLORS.navy} style={{ marginVertical: 20 }} />
+              <ActivityIndicator size="small" color={colors.strong} style={{ marginVertical: 20 }} />
             ) : tournaments.length === 0 ? (
               <View style={s.listCard}>
                 <Text style={s.listCardTitle}>No tournaments yet</Text>
@@ -890,7 +901,7 @@ export default function OrganizerShell({
             </Pressable>
 
             {loading ? (
-              <ActivityIndicator size="small" color={ORG_COLORS.navy} style={{ marginVertical: 20 }} />
+              <ActivityIndicator size="small" color={colors.strong} style={{ marginVertical: 20 }} />
             ) : tournaments.length === 0 ? (
               <View style={s.listCard}>
                 <Text style={s.listCardTitle}>No tournaments found</Text>
@@ -995,7 +1006,7 @@ export default function OrganizerShell({
                         style={{
                           fontSize: 13,
                           fontWeight: '800',
-                          color: ORG_COLORS.oliveText,
+                          color: colors.olive,
                           marginTop: 6,
                         }}
                       >
@@ -1125,10 +1136,10 @@ export default function OrganizerShell({
                     style={[
                       s.liveTagPill,
                       selectedScoreMatch.matchStatus === 'COMPLETED' && {
-                        backgroundColor: ORG_COLORS.olivePill,
+                        backgroundColor: colors.oliveSoft,
                       },
                       selectedScoreMatch.matchStatus === 'SCHEDULED' && {
-                        backgroundColor: '#E0E7FF',
+                        backgroundColor: colors.infoSoft,
                       },
                     ]}
                   >
@@ -1136,10 +1147,10 @@ export default function OrganizerShell({
                       style={[
                         s.liveTagText,
                         selectedScoreMatch.matchStatus === 'COMPLETED' && {
-                          color: ORG_COLORS.oliveText,
+                          color: colors.olive,
                         },
                         selectedScoreMatch.matchStatus === 'SCHEDULED' && {
-                          color: '#3730A3',
+                          color: colors.info,
                         },
                       ]}
                     >
@@ -1183,7 +1194,7 @@ export default function OrganizerShell({
                           )
                         }
                       >
-                        <MinusIcon size={15} color={ORG_COLORS.ink} />
+                        <MinusIcon size={15} color={colors.text} />
                       </Pressable>
                       <Pressable
                         style={s.stepperBtn}
@@ -1197,7 +1208,7 @@ export default function OrganizerShell({
                           )
                         }
                       >
-                        <PlusIcon size={15} color={ORG_COLORS.ink} />
+                        <PlusIcon size={15} color={colors.text} />
                       </Pressable>
                     </View>
                     {selectedScoreMatch.sportType === 'CRICKET' && (
@@ -1254,7 +1265,7 @@ export default function OrganizerShell({
                           )
                         }
                       >
-                        <MinusIcon size={15} color={ORG_COLORS.ink} />
+                        <MinusIcon size={15} color={colors.text} />
                       </Pressable>
                       <Pressable
                         style={s.stepperBtn}
@@ -1268,7 +1279,7 @@ export default function OrganizerShell({
                           )
                         }
                       >
-                        <PlusIcon size={15} color={ORG_COLORS.ink} />
+                        <PlusIcon size={15} color={colors.text} />
                       </Pressable>
                     </View>
                     {selectedScoreMatch.sportType === 'CRICKET' && (
@@ -1311,6 +1322,7 @@ export default function OrganizerShell({
                       value={clockDraft}
                       onChangeText={setClockDraft}
                       placeholder={selectedScoreMatch.sportType === 'CRICKET' ? '14.2' : "67'"}
+                      placeholderTextColor={colors.faint}
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -1320,6 +1332,7 @@ export default function OrganizerShell({
                       value={periodDraft}
                       onChangeText={setPeriodDraft}
                       placeholder="Second half"
+                      placeholderTextColor={colors.faint}
                     />
                   </View>
                 </View>
@@ -1330,6 +1343,7 @@ export default function OrganizerShell({
                   value={statusNoteDraft}
                   onChangeText={setStatusNoteDraft}
                   placeholder="Optional live update note shown to users"
+                  placeholderTextColor={colors.faint}
                 />
 
                 {selectedScoreMatch.matchStatus === 'SCHEDULED' && (
@@ -1343,7 +1357,7 @@ export default function OrganizerShell({
                     onPress={() => void handleStartMatch(selectedScoreMatch)}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <PlayIcon size={13} color={ORG_COLORS.ink} />
+                      <PlayIcon size={13} color={colors.text} />
                       <Text style={s.outlineBtnText}>Start match (Go Live)</Text>
                     </View>
                   </Pressable>
@@ -1432,7 +1446,7 @@ export default function OrganizerShell({
         <View style={s.bottomNav}>
           <Pressable style={s.tabButton} onPress={() => switchMainTab('Home')}>
             <HomeIcon
-              color={!subView && tab === 'Home' ? ORG_COLORS.ink : ORG_COLORS.mutedLight}
+              color={!subView && tab === 'Home' ? colors.text : colors.faint}
               size={22}
             />
             <Text style={[s.tabLabel, !subView && tab === 'Home' && s.tabLabelActive]}>
@@ -1443,7 +1457,7 @@ export default function OrganizerShell({
           <Pressable style={s.tabButton} onPress={() => switchMainTab('Tournaments')}>
             <TrophyIcon
               size={21}
-              color={!subView && tab === 'Tournaments' ? ORG_COLORS.ink : ORG_COLORS.mutedLight}
+              color={!subView && tab === 'Tournaments' ? colors.text : colors.faint}
             />
             <Text
               style={[s.tabLabel, !subView && tab === 'Tournaments' && s.tabLabelActive]}
@@ -1455,7 +1469,7 @@ export default function OrganizerShell({
           <Pressable style={s.tabButton} onPress={() => switchMainTab('Schedule')}>
             <CalendarIcon
               size={21}
-              color={!subView && tab === 'Schedule' ? ORG_COLORS.ink : ORG_COLORS.mutedLight}
+              color={!subView && tab === 'Schedule' ? colors.text : colors.faint}
             />
             <Text style={[s.tabLabel, !subView && tab === 'Schedule' && s.tabLabelActive]}>
               Schedule
@@ -1465,7 +1479,7 @@ export default function OrganizerShell({
           <Pressable style={s.tabButton} onPress={() => switchMainTab('Scores')}>
             <ScoreboardIcon
               size={22}
-              color={!subView && tab === 'Scores' ? ORG_COLORS.ink : ORG_COLORS.mutedLight}
+              color={!subView && tab === 'Scores' ? colors.text : colors.faint}
             />
             <Text style={[s.tabLabel, !subView && tab === 'Scores' && s.tabLabelActive]}>
               Scores
@@ -1475,7 +1489,7 @@ export default function OrganizerShell({
           <Pressable style={s.tabButton} onPress={() => switchMainTab('Settings')}>
             <UserIcon
               size={21}
-              color={!subView && tab === 'Settings' ? ORG_COLORS.ink : ORG_COLORS.mutedLight}
+              color={!subView && tab === 'Settings' ? colors.text : colors.faint}
             />
             <Text style={[s.tabLabel, !subView && tab === 'Settings' && s.tabLabelActive]}>
               Settings
@@ -1532,7 +1546,7 @@ export default function OrganizerShell({
             <View style={[s.listCardTop, { marginBottom: 10 }]}>
               <Text style={s.listCardTitle}>Schedule a match</Text>
               <Pressable onPress={() => setScheduleModalOpen(false)}>
-                <CloseIcon size={18} color={ORG_COLORS.ink} />
+                <CloseIcon size={18} color={colors.text} />
               </Pressable>
             </View>
             {scheduleError && (
@@ -1594,6 +1608,7 @@ export default function OrganizerShell({
               value={newDateStr}
               onChangeText={setNewDateStr}
               placeholder="2026-12-20 15:00"
+              placeholderTextColor={colors.faint}
             />
 
             <Pressable

@@ -4,9 +4,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
+  ScrollView,  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -14,7 +12,6 @@ import { Alert } from '../../utils/alert';
 import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
 import { RoleApplicationRecord } from '../../types/tournament.types';
-import { COLORS } from '../../constants/colors';
 import {
   AwardIcon,
   BackIcon,
@@ -23,6 +20,7 @@ import {
   RefreshIcon,
   SportIcon,
 } from '../../components/AppIcons';
+import { themedStyles, useColors } from '../../theme/theme';
 
 const SPORTS_OPTIONS = [
   { id: 'CRICKET', label: 'Cricket' },
@@ -47,6 +45,8 @@ export default function OrganizerApplicationScreen({
   onBack,
   onNavigateToWorkspace,
 }: Props) {
+  const s = useStyles();
+  const colors = useColors();
   const { accessToken, roles, workspace, setWorkspace } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -161,7 +161,7 @@ export default function OrganizerApplicationScreen({
       <View style={s.topBar}>
         {onBack ? (
           <Pressable style={[s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]} onPress={onBack}>
-            <BackIcon size={15} color="#111827" />
+            <BackIcon size={15} color={colors.text} />
             <Text style={s.backBtnText}>Back</Text>
           </Pressable>
         ) : (
@@ -177,7 +177,7 @@ export default function OrganizerApplicationScreen({
       >
         {loading ? (
           <View style={s.centerBox}>
-            <ActivityIndicator size="large" color="#10B981" />
+            <ActivityIndicator size="large" color={colors.accent} />
             <Text style={s.mutedText}>Checking accreditation status...</Text>
           </View>
         ) : isAlreadyOrganizer ? (
@@ -186,7 +186,7 @@ export default function OrganizerApplicationScreen({
           /* ============================================================= */
           <View style={s.card}>
             <View style={s.verifiedIconCircle}>
-              <AwardIcon size={28} color="#111827" />
+              <AwardIcon size={28} color={colors.text} />
             </View>
             <Text style={s.cardTitle}>Verified Tournament Organizer</Text>
             <Text style={s.cardSubtitle}>
@@ -202,7 +202,7 @@ export default function OrganizerApplicationScreen({
                 'Reserve Venues & Track Live Scores',
               ].map((feat) => (
                 <View key={feat} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 }}>
-                  <CheckIcon size={13} color="#111827" />
+                  <CheckIcon size={13} color={colors.text} />
                   <Text style={s.featureItem}>{feat}</Text>
                 </View>
               ))}
@@ -218,7 +218,7 @@ export default function OrganizerApplicationScreen({
           /* ============================================================= */
           <View style={s.card}>
             <View style={[s.statusPill, s.statusPillPending, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
-              <ClockIcon size={13} color="#111827" />
+              <ClockIcon size={13} color={colors.text} />
               <Text style={s.statusPillTextPending}>APPLICATION UNDER REVIEW</Text>
             </View>
             <Text style={s.cardTitle}>Review in Progress</Text>
@@ -242,7 +242,7 @@ export default function OrganizerApplicationScreen({
               onPress={loadApplicationStatus}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                <RefreshIcon size={14} color="#111827" />
+                <RefreshIcon size={14} color={colors.text} />
                 <Text style={s.secondaryBtnText}>Refresh Status</Text>
               </View>
             </Pressable>
@@ -280,7 +280,7 @@ export default function OrganizerApplicationScreen({
               <TextInput
                 style={s.textInput}
                 placeholder="e.g. Colombo Super Futsal Academy"
-                placeholderTextColor={COLORS.placeholder}
+                placeholderTextColor={colors.faint}
                 value={organization}
                 onChangeText={setOrganization}
               />
@@ -289,7 +289,7 @@ export default function OrganizerApplicationScreen({
               <TextInput
                 style={s.textInput}
                 placeholder="e.g. Colombo, Kandy, Galle"
-                placeholderTextColor={COLORS.placeholder}
+                placeholderTextColor={colors.faint}
                 value={city}
                 onChangeText={setCity}
               />
@@ -304,7 +304,7 @@ export default function OrganizerApplicationScreen({
                       style={[s.chip, active && s.chipActive]}
                       onPress={() => toggleSport(sport.id)}
                     >
-                      <SportIcon sport={sport.id} size={14} color="#111827" />
+                      <SportIcon sport={sport.id} size={14} color={colors.text} />
                       <Text style={[s.chipLabel, active && s.chipLabelActive]}>
                         {sport.label}
                       </Text>
@@ -337,7 +337,7 @@ export default function OrganizerApplicationScreen({
               <TextInput
                 style={[s.textInput, s.textArea]}
                 placeholder="List major tournaments, leagues, or sports meets you or your club have successfully hosted..."
-                placeholderTextColor={COLORS.placeholder}
+                placeholderTextColor={colors.faint}
                 multiline
                 numberOfLines={4}
                 textAlignVertical="top"
@@ -349,7 +349,7 @@ export default function OrganizerApplicationScreen({
               <TextInput
                 style={s.textInput}
                 placeholder="e.g. +94 77 123 4567"
-                placeholderTextColor={COLORS.placeholder}
+                placeholderTextColor={colors.faint}
                 keyboardType="phone-pad"
                 value={contactNumber}
                 onChangeText={setContactNumber}
@@ -361,7 +361,7 @@ export default function OrganizerApplicationScreen({
                 onPress={() => setAgreedTerms(!agreedTerms)}
               >
                 <View style={[s.checkbox, agreedTerms && s.checkboxChecked]}>
-                  {agreedTerms && <CheckIcon size={12} color="#FFFFFF" strokeWidth={2.5} />}
+                  {agreedTerms && <CheckIcon size={12} color={colors.onStrong} strokeWidth={2.5} />}
                 </View>
                 <Text style={s.checkboxLabel}>
                   I confirm that all tournament scheduling, refereeing, and dispute rules will
@@ -375,7 +375,7 @@ export default function OrganizerApplicationScreen({
                 onPress={handleSubmit}
               >
                 {submitting ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.onStrong} />
                 ) : (
                   <Text style={s.primaryBtnText}>Submit Accreditation Application  →</Text>
                 )}
@@ -388,10 +388,10 @@ export default function OrganizerApplicationScreen({
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -399,9 +399,9 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
   },
   backBtn: {
     paddingVertical: 6,
@@ -410,12 +410,12 @@ const s = StyleSheet.create({
   backBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#059669',
+    color: c.accent,
   },
   screenTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   scrollContent: {
     padding: 16,
@@ -428,39 +428,39 @@ const s = StyleSheet.create({
   mutedText: {
     marginTop: 12,
     fontSize: 14,
-    color: '#6B7280',
+    color: c.muted,
   },
   banner: {
-    backgroundColor: '#0F172A',
+    backgroundColor: c.strong,
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
   },
   bannerTag: {
-    color: '#10B981',
+    color: c.accent,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1,
     marginBottom: 6,
   },
   bannerTitle: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 20,
     fontWeight: '800',
     marginBottom: 8,
   },
   bannerDesc: {
-    color: '#94A3B8',
+    color: c.faint,
     fontSize: 13,
     lineHeight: 18,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
+    borderColor: c.line,
+    shadowColor: c.shadow,
     shadowOpacity: 0.04,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
@@ -469,46 +469,46 @@ const s = StyleSheet.create({
   cardTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     marginBottom: 8,
   },
   cardSubtitle: {
     fontSize: 13,
-    color: '#4B5563',
+    color: c.textSoft,
     lineHeight: 20,
     marginBottom: 16,
   },
   bold: {
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   formSectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
     marginTop: 12,
     marginBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.line,
     paddingBottom: 6,
   },
   fieldLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#6B7280',
+    color: c.muted,
     letterSpacing: 0.5,
     marginBottom: 6,
     marginTop: 8,
   },
   textInput: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
-    color: '#111827',
+    color: c.text,
     marginBottom: 8,
   },
   textArea: {
@@ -523,16 +523,16 @@ const s = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   chipActive: {
-    backgroundColor: '#D1FAE5',
-    borderColor: '#10B981',
+    backgroundColor: c.successTint,
+    borderColor: c.primary,
   },
   chipIcon: {
     marginRight: 6,
@@ -540,11 +540,11 @@ const s = StyleSheet.create({
   },
   chipLabel: {
     fontSize: 13,
-    color: '#4B5563',
+    color: c.textSoft,
     fontWeight: '500',
   },
   chipLabelActive: {
-    color: '#065F46',
+    color: c.success,
     fontWeight: '700',
   },
   experienceRow: {
@@ -554,24 +554,24 @@ const s = StyleSheet.create({
   },
   expOption: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     paddingVertical: 10,
     borderRadius: 10,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   expOptionActive: {
-    backgroundColor: '#D1FAE5',
-    borderColor: '#10B981',
+    backgroundColor: c.successTint,
+    borderColor: c.primary,
   },
   expOptionText: {
     fontSize: 12,
-    color: '#4B5563',
+    color: c.textSoft,
     fontWeight: '600',
   },
   expOptionTextActive: {
-    color: '#065F46',
+    color: c.success,
     fontWeight: '700',
   },
   checkboxRow: {
@@ -585,56 +585,56 @@ const s = StyleSheet.create({
     height: 20,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: '#9CA3AF',
+    borderColor: c.faint,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
     marginTop: 2,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
   },
   checkboxChecked: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: c.primary,
+    borderColor: c.primary,
   },
   checkmark: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 12,
     fontWeight: '900',
   },
   checkboxLabel: {
     flex: 1,
     fontSize: 12,
-    color: '#4B5563',
+    color: c.textSoft,
     lineHeight: 18,
   },
   primaryBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#10B981',
+    shadowColor: c.shadow,
     shadowOpacity: 0.25,
     shadowOffset: { width: 0, height: 3 },
     shadowRadius: 6,
     elevation: 3,
   },
   primaryBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 15,
     fontWeight: '700',
   },
   secondaryBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     marginTop: 10,
   },
   secondaryBtnText: {
-    color: '#111827',
+    color: c.text,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -645,7 +645,7 @@ const s = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: c.successTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -654,16 +654,16 @@ const s = StyleSheet.create({
     fontSize: 28,
   },
   featureBox: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderRadius: 12,
     padding: 14,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   featureItem: {
     fontSize: 13,
-    color: '#065F46',
+    color: c.success,
     fontWeight: '600',
     marginBottom: 6,
   },
@@ -675,18 +675,18 @@ const s = StyleSheet.create({
     marginBottom: 12,
   },
   statusPillPending: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: c.warningSoft,
   },
   statusPillTextPending: {
-    color: '#92400E',
+    color: c.warning,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   infoNoticeBox: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: c.successSoft,
     borderLeftWidth: 4,
-    borderLeftColor: '#10B981',
+    borderLeftColor: c.primary,
     padding: 12,
     borderRadius: 6,
     marginBottom: 16,
@@ -694,17 +694,17 @@ const s = StyleSheet.create({
   infoNoticeTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#065F46',
+    color: c.success,
     marginBottom: 4,
   },
   infoNoticeDesc: {
     fontSize: 12,
-    color: '#166534',
+    color: c.success,
     lineHeight: 18,
   },
   rejectedNotice: {
-    backgroundColor: '#FEE2E2',
-    borderColor: '#EF4444',
+    backgroundColor: c.dangerSoft,
+    borderColor: c.dangerSolid,
     borderWidth: 1,
     borderRadius: 12,
     padding: 14,
@@ -713,12 +713,12 @@ const s = StyleSheet.create({
   rejectedTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#B91C1C',
+    color: c.danger,
     marginBottom: 4,
   },
   rejectedBody: {
     fontSize: 12,
-    color: '#991B1B',
+    color: c.danger,
   },
-});
+}));
 

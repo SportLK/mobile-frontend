@@ -25,6 +25,17 @@ export function isDateInput(text: string): boolean {
   return parseDateTimeInput(`${text.trim()} 12:00`) !== null;
 }
 
+/** "18:30", on a 24-hour clock. */
+export function isTimeInput(text: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(text.trim());
+}
+
+/** "2026-12-31 · 18:30", or just the day when no time was set. */
+export function formatEventStart(event: { startDate?: string | null; startTime?: string | null }): string {
+  if (!event.startDate) return 'TBD';
+  return [event.startDate.slice(0, 10), event.startTime].filter(Boolean).join(' · ');
+}
+
 export function isToday(iso: string | undefined, now = new Date()): boolean {
   if (!iso) return false;
   const date = new Date(iso);

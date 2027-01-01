@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Text,  TouchableOpacity,
   ScrollView,
   Animated,
   ActivityIndicator,
 } from 'react-native';
-import { Colors } from '../theme/colors';
 import { useAuth } from '../context/AuthContext';
 import { Match, TimelineEvent } from '../types/match.types';
 import { timeAgo } from '../utils/dates';
@@ -27,6 +24,7 @@ import {
   TrophyIcon,
   ZapIcon,
 } from '../components/AppIcons';
+import { themedStyles, useColors } from '../theme/theme';
 
 interface LiveMatchScreenProps {
   matchId?: string;
@@ -34,6 +32,8 @@ interface LiveMatchScreenProps {
 }
 
 export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBack }) => {
+  const colors = useColors();
+  const styles = useStyles();
   const { accessToken, userId, roles } = useAuth();
   const [match, setMatch] = useState<Match | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -128,24 +128,24 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
   const getBadgeStyle = (type: string) => {
     switch (type) {
       case 'FOUR':
-        return { backgroundColor: Colors.fourGreen, textColor: Colors.white };
+        return { backgroundColor: colors.primary, textColor: colors.onStrong };
       case 'SIX':
-        return { backgroundColor: Colors.sixPurple, textColor: Colors.white };
+        return { backgroundColor: colors.purple, textColor: colors.onStrong };
       case 'WICKET':
       case 'GOAL':
-        return { backgroundColor: Colors.wicketRed, textColor: Colors.white };
+        return { backgroundColor: colors.dangerSolid, textColor: colors.onStrong };
       case 'DOT':
-        return { backgroundColor: Colors.surfaceSecondary, textColor: Colors.dotGray };
+        return { backgroundColor: colors.subtle, textColor: colors.muted };
       default:
-        return { backgroundColor: Colors.borderLight, textColor: Colors.textPrimary };
+        return { backgroundColor: colors.line, textColor: colors.text };
     }
   };
 
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={{ marginTop: 12, color: Colors.textSecondary, fontSize: 13 }}>Loading match...</Text>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={{ marginTop: 12, color: colors.textSoft, fontSize: 13 }}>Loading match...</Text>
       </View>
     );
   }
@@ -156,7 +156,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
         <View style={styles.header}>
           {onBack ? (
             <TouchableOpacity style={styles.backButton} onPress={onBack}>
-              <ChevronLeftIcon size={20} color="#111827" />
+              <ChevronLeftIcon size={20} color={colors.text} />
             </TouchableOpacity>
           ) : (
             <View style={styles.backPlaceholder} />
@@ -168,21 +168,21 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
         </View>
 
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-          <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
-            <ScoreboardIcon size={32} color="#111827" />
+          <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: colors.subtle, alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+            <ScoreboardIcon size={32} color={colors.text} />
           </View>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: Colors.textPrimary, marginBottom: 8, textAlign: 'center' }}>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 8, textAlign: 'center' }}>
             No Live Match In Progress
           </Text>
-          <Text style={{ fontSize: 13, color: Colors.textSecondary, textAlign: 'center', lineHeight: 20, marginBottom: 20 }}>
+          <Text style={{ fontSize: 13, color: colors.textSoft, textAlign: 'center', lineHeight: 20, marginBottom: 20 }}>
             There are currently no active live matches in progress. When a tournament match begins and scores are updated, live ball-by-ball updates will stream here automatically.
           </Text>
           {Boolean(onBack) && (
             <TouchableOpacity
-              style={{ backgroundColor: Colors.primary, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 10 }}
+              style={{ backgroundColor: colors.primary, paddingVertical: 12, paddingHorizontal: 20, borderRadius: 10 }}
               onPress={onBack}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>Browse Scheduled Matches →</Text>
+              <Text style={{ color: colors.onStrong, fontWeight: '700', fontSize: 13 }}>Browse Scheduled Matches →</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -217,7 +217,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
       <View style={styles.header}>
         {onBack ? (
           <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <ChevronLeftIcon size={20} color="#111827" />
+            <ChevronLeftIcon size={20} color={colors.text} />
           </TouchableOpacity>
         ) : (
           <View style={styles.backPlaceholder} />
@@ -244,7 +244,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
         <View style={styles.scoreboardBanner}>
           <View style={styles.scoreboardTopRow}>
             <View style={[styles.sportTag, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}>
-              <SportIcon sport={match.sportType} size={13} color="#FFFFFF" />
+              <SportIcon sport={match.sportType} size={13} color={colors.onStrong} />
               <Text style={styles.sportTagText}>
                 {match.sportType} • {match.score?.detailedScorecardJson?.currentInningsOrHalf || match.matchStatus || 'LIVE'}
               </Text>
@@ -260,7 +260,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
           <View style={styles.teamsGrid}>
             {/* Team A */}
             <View style={styles.teamCol}>
-              <View style={[styles.teamAvatar, { backgroundColor: Colors.primary }]}>
+              <View style={[styles.teamAvatar, { backgroundColor: colors.primary }]}>
                 <Text style={styles.teamAvatarText}>{homeTeamShort}</Text>
               </View>
               <Text style={styles.teamName} numberOfLines={1}>{homeTeamName}</Text>
@@ -274,7 +274,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
 
             {/* Team B */}
             <View style={styles.teamCol}>
-              <View style={[styles.teamAvatar, { backgroundColor: '#3B82F6' }]}>
+              <View style={[styles.teamAvatar, { backgroundColor: colors.infoSolid }]}>
                 <Text style={styles.teamAvatarText}>{awayTeamShort}</Text>
               </View>
               <Text style={styles.teamName} numberOfLines={1}>{awayTeamName}</Text>
@@ -289,7 +289,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
             </Text>
             {match.matchStatus === 'COMPLETED' && match.winnerTeamId && (
               <View style={styles.finalWinnerRow}>
-                <TrophyIcon size={13} color="#FDE68A" />
+                <TrophyIcon size={13} color={colors.onStrongGold} />
                 <Text style={styles.finalWinnerText}>
                   Winner:{' '}
                   {match.winnerTeamId === match.homeTeamId
@@ -319,7 +319,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
                   disabled={startingMatch}
                   onPress={handleQuickStartMatch}
                 >
-                  <PlayIcon size={14} color="#FFFFFF" />
+                  <PlayIcon size={14} color={colors.onStrong} />
                   <Text style={styles.orgBtnText}>
                     {startingMatch ? 'Starting...' : 'Start Match'}
                   </Text>
@@ -332,7 +332,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
                   setScoreModalOpen(true);
                 }}
               >
-                <EditIcon size={14} color="#FFFFFF" />
+                <EditIcon size={14} color={colors.onStrong} />
                 <Text style={styles.orgBtnText}>
                   {match.matchStatus === 'COMPLETED'
                     ? 'Update Match Result'
@@ -399,7 +399,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
                   <View key={idx} style={styles.playerRow}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                       <Text style={styles.playerName}>{b.name}</Text>
-                      {b.isStriker && <StarIcon size={12} color="#111827" filled />}
+                      {b.isStriker && <StarIcon size={12} color={colors.text} filled />}
                     </View>
                     <Text style={styles.playerFigures}>
                       {b.runsOrPoints} {b.ballsOrShots ? `(${b.ballsOrShots}b)` : ''} • SR {b.strikeRate || '140'}
@@ -409,7 +409,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
                 {match.score.detailedScorecardJson.bowler && (
                   <View style={[styles.playerRow, styles.bowlerRow]}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <TargetIcon size={14} color="#111827" />
+                      <TargetIcon size={14} color={colors.text} />
                       <Text style={styles.playerName}>
                         {match.score.detailedScorecardJson.bowler.name}
                       </Text>
@@ -428,7 +428,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
             </Text>
             {(!match.score?.detailedScorecardJson?.timeline || match.score.detailedScorecardJson.timeline.length === 0) ? (
               <View style={{ padding: 20, alignItems: 'center' }}>
-                <Text style={{ color: Colors.textSecondary, fontSize: 12 }}>No commentary updates yet for this match.</Text>
+                <Text style={{ color: colors.textSoft, fontSize: 12 }}>No commentary updates yet for this match.</Text>
               </View>
             ) : (
               (match.score?.detailedScorecardJson?.timeline || []).map((item) => {
@@ -471,13 +471,13 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
 
               {(!match.score?.detailedScorecardJson?.batsmen || match.score.detailedScorecardJson.batsmen.length === 0) ? (
                 <View style={{ padding: 16, alignItems: 'center' }}>
-                  <Text style={{ color: Colors.textSecondary, fontSize: 11 }}>No batting records recorded yet.</Text>
+                  <Text style={{ color: colors.textSoft, fontSize: 11 }}>No batting records recorded yet.</Text>
                 </View>
               ) : (
                 match.score.detailedScorecardJson.batsmen.map((b, i) => (
                   <View key={i} style={styles.tableRow}>
                     <Text style={[styles.tdCell, { flex: 2, fontWeight: '600' }]}>{b.name}</Text>
-                    <Text style={[styles.tdCell, { fontWeight: '700', color: Colors.primaryDark }]}>{b.runsOrPoints}</Text>
+                    <Text style={[styles.tdCell, { fontWeight: '700', color: colors.accent }]}>{b.runsOrPoints}</Text>
                     <Text style={styles.tdCell}>{b.ballsOrShots || 0}</Text>
                     <Text style={styles.tdCell}>{b.fours || 0}</Text>
                     <Text style={styles.tdCell}>{b.sixes || 0}</Text>
@@ -505,7 +505,7 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
                   <Text style={styles.tdCell}>{match.score.detailedScorecardJson.bowler.overs}</Text>
                   <Text style={styles.tdCell}>{match.score.detailedScorecardJson.bowler.maidens}</Text>
                   <Text style={styles.tdCell}>{match.score.detailedScorecardJson.bowler.runs}</Text>
-                  <Text style={[styles.tdCell, { fontWeight: '700', color: Colors.wicketRed }]}>
+                  <Text style={[styles.tdCell, { fontWeight: '700', color: colors.danger }]}>
                     {match.score.detailedScorecardJson.bowler.wickets}
                   </Text>
                   <Text style={styles.tdCell}>
@@ -540,11 +540,11 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
                 <Text style={styles.infoLabel}>Live Streaming</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                   {isLiveConnected ? (
-                    <ZapIcon size={13} color={Colors.primaryDark} />
+                    <ZapIcon size={13} color={colors.accent} />
                   ) : (
-                    <CircleDotIcon size={12} color={Colors.primaryDark} />
+                    <CircleDotIcon size={12} color={colors.accent} />
                   )}
-                  <Text style={[styles.infoValue, { color: Colors.primaryDark, fontWeight: '700' }]}>
+                  <Text style={[styles.infoValue, { color: colors.accent, fontWeight: '700' }]}>
                     {isLiveConnected ? 'SportLK Live Gateway Active' : 'Connecting to Live Gateway...'}
                   </Text>
                 </View>
@@ -578,31 +578,31 @@ export const LiveMatchScreen: React.FC<LiveMatchScreenProps> = ({ matchId, onBac
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: c.background,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.line,
   },
   backButton: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     justifyContent: 'center',
     alignItems: 'center',
   },
   backButtonText: {
     fontSize: 24,
-    color: Colors.textPrimary,
+    color: c.text,
     lineHeight: 28,
   },
   backPlaceholder: {
@@ -615,17 +615,17 @@ const styles = StyleSheet.create({
   tournamentName: {
     fontSize: 15,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   venueSubtitle: {
     fontSize: 12,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginTop: 2,
   },
   liveBadgeWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.liveRedLight,
+    backgroundColor: c.dangerSoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -634,13 +634,13 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: Colors.liveRed,
+    backgroundColor: c.dangerSolid,
     marginRight: 6,
   },
   liveText: {
     fontSize: 11,
     fontWeight: '800',
-    color: Colors.liveRed,
+    color: c.danger,
     letterSpacing: 0.5,
   },
   scrollContent: {
@@ -648,10 +648,10 @@ const styles = StyleSheet.create({
   },
   scoreboardBanner: {
     margin: 16,
-    backgroundColor: Colors.surfaceDark,
+    backgroundColor: c.strong,
     borderRadius: 20,
     padding: 18,
-    shadowColor: '#000',
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -664,19 +664,19 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sportTag: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: c.glass,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
   },
   sportTagText: {
-    color: Colors.primary,
+    color: c.accent,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.5,
   },
   clockOrOversText: {
-    color: Colors.textMuted,
+    color: c.faint,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -700,19 +700,19 @@ const styles = StyleSheet.create({
   teamAvatarText: {
     fontSize: 14,
     fontWeight: '800',
-    color: Colors.white,
+    color: c.onStrong,
   },
   teamName: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.white,
+    color: c.onStrong,
     textAlign: 'center',
     marginBottom: 4,
   },
   teamScore: {
     fontSize: 26,
     fontWeight: '900',
-    color: Colors.white,
+    color: c.onStrong,
   },
   vsCol: {
     paddingHorizontal: 12,
@@ -721,18 +721,18 @@ const styles = StyleSheet.create({
   vsText: {
     fontSize: 13,
     fontWeight: '800',
-    color: Colors.textMuted,
+    color: c.faint,
     letterSpacing: 1,
   },
   equationBar: {
     marginTop: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    borderTopColor: c.glass,
     alignItems: 'center',
   },
   equationText: {
-    color: '#FCD34D',
+    color: c.onStrongGold,
     fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
@@ -740,19 +740,19 @@ const styles = StyleSheet.create({
   recentBallsCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     marginHorizontal: 16,
     marginBottom: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   recentBallsTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginRight: 10,
   },
   ballsRow: {
@@ -772,12 +772,12 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     marginHorizontal: 16,
     borderRadius: 12,
     padding: 4,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   tabItem: {
     flex: 1,
@@ -786,15 +786,15 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   tabItemActive: {
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: c.successTint,
   },
   tabItemText: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   tabItemTextActive: {
-    color: Colors.primaryDark,
+    color: c.accent,
     fontWeight: '700',
   },
   tabContent: {
@@ -802,16 +802,16 @@ const styles = StyleSheet.create({
     paddingTop: 14,
   },
   activePlayersCard: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   sectionHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: Colors.textMuted,
+    color: c.faint,
     letterSpacing: 0.8,
     marginBottom: 10,
   },
@@ -825,26 +825,26 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: Colors.borderLight,
+    borderTopColor: c.line,
   },
   playerName: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   playerFigures: {
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   commentaryItem: {
     flexDirection: 'row',
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   commentaryLeft: {
     alignItems: 'center',
@@ -865,7 +865,7 @@ const styles = StyleSheet.create({
   },
   overTimestamp: {
     fontSize: 10,
-    color: Colors.textMuted,
+    color: c.faint,
     fontWeight: '600',
   },
   commentaryRight: {
@@ -873,87 +873,87 @@ const styles = StyleSheet.create({
   },
   commentaryDesc: {
     fontSize: 13,
-    color: Colors.textPrimary,
+    color: c.text,
     lineHeight: 18,
   },
   timeAgoText: {
     fontSize: 10,
-    color: Colors.textMuted,
+    color: c.faint,
     marginTop: 4,
   },
   scorecardTable: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   tableTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
     marginBottom: 10,
   },
   tableHeaderRow: {
     flexDirection: 'row',
     paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.line,
   },
   thCell: {
     flex: 1,
     fontSize: 11,
     fontWeight: '700',
-    color: Colors.textMuted,
+    color: c.faint,
     textAlign: 'center',
   },
   tableRow: {
     flexDirection: 'row',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
+    borderBottomColor: c.line,
     alignItems: 'center',
   },
   tdCell: {
     flex: 1,
     fontSize: 12,
-    color: Colors.textPrimary,
+    color: c.text,
     textAlign: 'center',
   },
   infoCard: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   infoRow: {
     paddingVertical: 8,
   },
   infoLabel: {
     fontSize: 11,
-    color: Colors.textMuted,
+    color: c.faint,
     fontWeight: '600',
     marginBottom: 2,
   },
   infoValue: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   infoDivider: {
     height: 1,
-    backgroundColor: Colors.borderLight,
+    backgroundColor: c.line,
     marginVertical: 4,
   },
   organizerControlCard: {
     marginHorizontal: 16,
     marginBottom: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   organizerControlHeader: {
     flexDirection: 'row',
@@ -964,17 +964,17 @@ const styles = StyleSheet.create({
   organizerControlTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     letterSpacing: 0.6,
   },
   organizerControlSubtitle: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#059669',
+    color: c.accent,
   },
   organizerErrorText: {
     fontSize: 12,
-    color: '#DC2626',
+    color: c.danger,
     fontWeight: '600',
     marginBottom: 8,
   },
@@ -988,7 +988,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     borderRadius: 10,
     paddingVertical: 10,
   },
@@ -998,12 +998,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 10,
     paddingVertical: 10,
   },
   orgBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -1015,8 +1015,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   finalWinnerText: {
-    color: '#FDE68A',
+    color: c.onStrongGold,
     fontSize: 12,
     fontWeight: '800',
   },
-});
+}));

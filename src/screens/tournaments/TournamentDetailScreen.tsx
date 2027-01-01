@@ -54,6 +54,11 @@ import {
   TrophyIcon,
   UsersIcon,
 } from '../../components/AppIcons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { errorMessage } from '../../api';
+import { formatEventStart } from '../../utils/dates';
+import { TournamentFormView } from '../organizer/OrganizerSubScreens';
+import { themedStyles, useColors } from '../../theme/theme';
 
 interface Props {
   tournament: Tournament;
@@ -74,6 +79,8 @@ export default function TournamentDetailScreen({
   onSelectMatch,
   onTournamentUpdated,
 }: Props) {
+  const colors = useColors();
+  const s = useStyles();
   const { accessToken, userId, roles, workspace } = useAuth();
 
   const [activeTab, setActiveTab] = useState<DetailTab>('OVERVIEW');
@@ -87,6 +94,8 @@ export default function TournamentDetailScreen({
   const [updatingStatus, setUpdatingStatus] = useState<TournamentStatus | null>(null);
   const [statusFeedback, setStatusFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
   const [matches, setMatches] = useState<Match[]>(initialTournament.matches || []);
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [editingMatch, setEditingMatch] = useState<Match | null>(null);
 
   // Team Registration Modal (for Team Managers)
@@ -298,6 +307,29 @@ export default function TournamentDetailScreen({
     loadData();
   }, [loadData]);
 
+  const handleDelete = async () => {
+    if (!accessToken) return;
+    setDeleting(true);
+    try {
+      await tournamentService.deleteTournament(accessToken, tournament.id);
+      onTournamentUpdated?.();
+      onBack();
+    } catch (error) {
+      setDeleting(false);
+      setStatusFeedback({ text: errorMessage(error, 'Could not delete the tournament.'), isError: true });
+    }
+  };
+
+  const confirmDelete = () =>
+    Alert.alert(
+      'Delete this tournament?',
+      `"${tournament.tournamentName}", its team registrations and its unplayed matches will be removed for everyone. This cannot be undone.`,
+      [
+        { text: 'Keep', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => void handleDelete() },
+      ],
+    );
+
   const onRefresh = () => {
     setRefreshing(true);
     loadData();
@@ -307,17 +339,17 @@ export default function TournamentDetailScreen({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'OPEN_FOR_REGISTRATION':
-        return { label: 'OPEN FOR ENTRY', bg: '#D1FAE5', text: '#065F46' };
+        return { label: 'OPEN FOR ENTRY', bg: colors.successTint, text: colors.success };
       case 'ONGOING':
-        return { label: 'ONGOING', bg: '#FEE2E2', text: '#991B1B' };
+        return { label: 'ONGOING', bg: colors.dangerSoft, text: colors.danger };
       case 'COMPLETED':
-        return { label: 'COMPLETED', bg: '#E0E7FF', text: '#3730A3' };
+        return { label: 'COMPLETED', bg: colors.infoSoft, text: colors.info };
       case 'REGISTRATION_CLOSED':
-        return { label: 'REGISTRATION CLOSED', bg: '#FEF3C7', text: '#92400E' };
+        return { label: 'REGISTRATION CLOSED', bg: colors.warningSoft, text: colors.warning };
       case 'CANCELLED':
-        return { label: 'SUSPENDED', bg: '#FEE2E2', text: '#991B1B' };
+        return { label: 'SUSPENDED', bg: colors.dangerSoft, text: colors.danger };
       default:
-        return { label: status, bg: '#F3F4F6', text: '#4B5563' };
+        return { label: status, bg: colors.subtle, text: colors.textSoft };
     }
   };
 
@@ -363,13 +395,13 @@ export default function TournamentDetailScreen({
   const getRegStatusBadge = (status: RegistrationStatus) => {
     switch (status) {
       case 'CONFIRMED':
-        return { label: 'CONFIRMED', bg: '#D1FAE5', text: '#065F46' };
+        return { label: 'CONFIRMED', bg: colors.successTint, text: colors.success };
       case 'PAYMENT_PENDING':
-        return { label: 'PENDING', bg: '#FEF3C7', text: '#92400E' };
+        return { label: 'PENDING', bg: colors.warningSoft, text: colors.warning };
       case 'DISQUALIFIED':
-        return { label: 'DISQUALIFIED', bg: '#FEE2E2', text: '#991B1B' };
+        return { label: 'DISQUALIFIED', bg: colors.dangerSoft, text: colors.danger };
       default:
-        return { label: status, bg: '#F3F4F6', text: '#4B5563' };
+        return { label: status, bg: colors.subtle, text: colors.textSoft };
     }
   };
 
@@ -470,24 +502,32 @@ export default function TournamentDetailScreen({
       {/* ── Top Header ────────────────────────────────────────────── */}
       <View style={s.topBar}>
         <Pressable style={s.backBtn} onPress={onBack} hitSlop={8} accessibilityLabel="Go back">
-          <BackIcon size={18} color="#111827" />
+          <BackIcon size={18} color={colors.text} />
         </Pressable>
         <View style={s.topBarTitleWrap}>
           <Text style={s.topBarTitle} numberOfLines={1}>
             {tournament.tournamentName}
           </Text>
-          <Text style={s.topBarSubtitle}>Step 4 • Tournament Hub</Text>
+          <Text style={s.topBarSubtitle}>Tournament details</Text>
         </View>
         <View style={{ width: 36 }} />
       </View>
 
       <ScrollView
         contentContainerStyle={s.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#10B981']} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.accent]} />}
         showsVerticalScrollIndicator={false}
       >
         {/* ── Hero Banner ─────────────────────────────────────────── */}
         <View style={s.heroCard}>
+          {Boolean(tournament.bannerImageUrl) && (
+            <Image
+              source={{ uri: tournament.bannerImageUrl! }}
+              style={s.heroImage}
+              resizeMode="cover"
+              accessibilityLabel={`${tournament.tournamentName} image`}
+            />
+          )}
           <View style={s.heroTopRow}>
             <View style={[s.statusPill, { backgroundColor: statusBadge.bg }]}>
               <Text style={[s.statusPillText, { color: statusBadge.text }]}>
@@ -510,21 +550,21 @@ export default function TournamentDetailScreen({
           {/* Key Metrics Strip */}
           <View style={s.metricStrip}>
             <View style={s.metricItem}>
-              <View style={{ marginBottom: 4 }}><CalendarIcon size={17} color="#FFFFFF" /></View>
+              <View style={{ marginBottom: 4 }}><CalendarIcon size={17} color={colors.onStrong} /></View>
               <Text style={s.metricVal}>
-                {tournament.startDate ? tournament.startDate.substring(0, 10) : 'TBD'}
+                {formatEventStart(tournament)}
               </Text>
-              <Text style={s.metricLbl}>Start Date</Text>
+              <Text style={s.metricLbl}>Starts</Text>
             </View>
             <View style={s.metricItem}>
-              <View style={{ marginBottom: 4 }}><UsersIcon size={17} color="#FFFFFF" /></View>
+              <View style={{ marginBottom: 4 }}><UsersIcon size={17} color={colors.onStrong} /></View>
               <Text style={s.metricVal}>
                 {registrations.length} / {tournament.maxParticipatingTeams}
               </Text>
               <Text style={s.metricLbl}>Teams Registered</Text>
             </View>
             <View style={s.metricItem}>
-              <View style={{ marginBottom: 4 }}><BanknoteIcon size={17} color="#FFFFFF" /></View>
+              <View style={{ marginBottom: 4 }}><BanknoteIcon size={17} color={colors.onStrong} /></View>
               <Text style={s.metricVal}>{tournament.prizePool || '—'}</Text>
               <Text style={s.metricLbl}>Prize Pool</Text>
             </View>
@@ -538,7 +578,7 @@ export default function TournamentDetailScreen({
               style={s.bracketActionBtn}
               onPress={() => onOpenBrackets(tournament)}
             >
-              <TrophyIcon size={20} color="#111827" />
+              <TrophyIcon size={20} color={colors.text} />
               <View>
                 <Text style={s.actionBtnTitle}>Bracket Tree</Text>
                 <Text style={s.actionBtnSub}>Knockouts & Progression</Text>
@@ -551,7 +591,7 @@ export default function TournamentDetailScreen({
               style={s.scheduleActionBtn}
               onPress={() => onOpenSchedules(tournament)}
             >
-              <CalendarIcon size={20} color="#111827" />
+              <CalendarIcon size={20} color={colors.text} />
               <View>
                 <Text style={s.actionBtnTitle}>Fixtures</Text>
                 <Text style={s.actionBtnSub}>Match Schedules</Text>
@@ -595,7 +635,7 @@ export default function TournamentDetailScreen({
             ) : tournament.tournamentStatus === 'COMPLETED' ? (
               <View style={{ gap: 10 }}>
                 <View style={s.completedNoticeRow}>
-                  <CheckIcon size={15} color="#065F46" />
+                  <CheckIcon size={15} color={colors.success} />
                   <Text style={s.completedNoticeText}>
                     Tournament finished. Users can view all completed match results below.
                   </Text>
@@ -605,7 +645,7 @@ export default function TournamentDetailScreen({
                     style={s.orgStatusDarkBtn}
                     onPress={() => onOpenSchedules(tournament)}
                   >
-                    <EditIcon size={14} color="#FFFFFF" />
+                    <EditIcon size={14} color={colors.onStrong} />
                     <Text style={s.orgStatusPrimaryText}>
                       Update Match Results & Scores
                     </Text>
@@ -644,10 +684,10 @@ export default function TournamentDetailScreen({
                       }}
                     >
                       {updatingStatus === 'ONGOING' ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={colors.onStrong} />
                       ) : (
                         <>
-                          <PlayIcon size={14} color="#FFFFFF" />
+                          <PlayIcon size={14} color={colors.onStrong} />
                           <Text style={s.orgStatusPrimaryText}>
                             {allRequiredTeamsReady
                               ? 'Start Tournament'
@@ -704,7 +744,7 @@ export default function TournamentDetailScreen({
                           style={s.orgStatusPrimaryBtn}
                           onPress={() => onOpenSchedules(tournament)}
                         >
-                          <LivePulseIcon size={14} color="#FFFFFF" />
+                          <LivePulseIcon size={14} color={colors.onStrong} />
                           <Text style={s.orgStatusPrimaryText}>
                             Live Scoring ({activeOrUpcomingMatches.length})
                           </Text>
@@ -719,10 +759,10 @@ export default function TournamentDetailScreen({
                         onPress={() => handleUpdateTournamentStatus('COMPLETED')}
                       >
                         {updatingStatus === 'COMPLETED' ? (
-                          <ActivityIndicator size="small" color="#FFFFFF" />
+                          <ActivityIndicator size="small" color={colors.onStrong} />
                         ) : (
                           <>
-                            <CheckIcon size={14} color="#FFFFFF" />
+                            <CheckIcon size={14} color={colors.onStrong} />
                             <Text style={s.orgStatusPrimaryText}>
                               Finish Tournament
                             </Text>
@@ -734,6 +774,21 @@ export default function TournamentDetailScreen({
                 </View>
               </View>
             )}
+
+            <View style={[s.organizerStatusBtnRow, { marginTop: 10 }]}>
+              <Pressable style={s.orgStatusSecondaryBtn} onPress={() => setEditing(true)}>
+                <Text style={s.orgStatusSecondaryText}>Edit Tournament</Text>
+              </Pressable>
+              <Pressable
+                style={[s.orgStatusSecondaryBtn, deleting && s.btnDisabled]}
+                disabled={deleting}
+                onPress={confirmDelete}
+              >
+                <Text style={[s.orgStatusSecondaryText, { color: colors.danger }]}>
+                  {deleting ? 'Deleting...' : 'Delete Tournament'}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         )}
 
@@ -741,7 +796,7 @@ export default function TournamentDetailScreen({
         {tournament.tournamentStatus === 'COMPLETED' && championTeamName && (
           <View style={s.championBanner}>
             <View style={s.championIconWrap}>
-              <TrophyIcon size={20} color="#92400E" />
+              <TrophyIcon size={20} color={colors.warning} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.championEyebrow}>TOURNAMENT CHAMPION</Text>
@@ -778,7 +833,7 @@ export default function TournamentDetailScreen({
             <View style={s.card}>
               <Text style={s.cardHeader}>EVENT LOCATION & VENUE</Text>
               <View style={s.venueRow}>
-                <View style={{ marginTop: 2 }}><LocationPinIcon size={18} color="#111827" /></View>
+                <View style={{ marginTop: 2 }}><LocationPinIcon size={18} color={colors.text} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.venueTitle}>
                     {tournament.venue?.venueName ||
@@ -793,7 +848,7 @@ export default function TournamentDetailScreen({
                   </Text>
                   {formatCoordinates(tournament.venue) && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                      <CompassIcon size={12} color="#111827" />
+                      <CompassIcon size={12} color={colors.text} />
                       <Text style={s.venueCoords}>
                         GPS: {formatCoordinates(tournament.venue)}
                       </Text>
@@ -821,7 +876,7 @@ export default function TournamentDetailScreen({
                   }
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <MapViewIcon size={14} color="#111827" />
+                    <MapViewIcon size={14} color={colors.text} />
                     <Text style={s.venueMapBtnText}>
                       {tournament.venue ? 'Open Venue Location on Map' : 'View Host City on Map'} ↗
                     </Text>
@@ -835,7 +890,7 @@ export default function TournamentDetailScreen({
               <Text style={s.cardHeader}>TOURNAMENT OVERVIEW</Text>
               <Text style={s.cardBody}>
                 {tournament.description ||
-                  'Official SportLK sanctioned competition. Full match schedules, team rosters, and real-time live scoring are hosted on the platform.'}
+                  'Full match schedules, team rosters, and real-time live scoring are hosted on the platform.'}
               </Text>
             </View>
 
@@ -945,7 +1000,7 @@ export default function TournamentDetailScreen({
           <View style={s.tabContent}>
             {matches.length === 0 ? (
               <View style={s.emptyCard}>
-                <View style={{ marginBottom: 10 }}><TrophyIcon size={32} color="#111827" /></View>
+                <View style={{ marginBottom: 10 }}><TrophyIcon size={32} color={colors.text} /></View>
                 <Text style={s.emptyTitle}>No Matches Scheduled Yet</Text>
                 <Text style={s.emptySubtitle}>
                   Once required teams are confirmed and the organizer starts the tournament, fixtures, live scores, and completed match results appear here.
@@ -985,20 +1040,20 @@ export default function TournamentDetailScreen({
                           style={[
                             s.resultStatusPill,
                             isDone
-                              ? { backgroundColor: '#D1FAE5' }
+                              ? { backgroundColor: colors.successTint }
                               : isLiveMatch
-                              ? { backgroundColor: '#FEE2E2' }
-                              : { backgroundColor: '#E0E7FF' },
+                              ? { backgroundColor: colors.dangerSoft }
+                              : { backgroundColor: colors.infoSoft },
                           ]}
                         >
                           <Text
                             style={[
                               s.resultStatusText,
                               isDone
-                                ? { color: '#065F46' }
+                                ? { color: colors.success }
                                 : isLiveMatch
-                                ? { color: '#DC2626' }
-                                : { color: '#3730A3' },
+                                ? { color: colors.danger }
+                                : { color: colors.info },
                             ]}
                           >
                             {isDone ? 'COMPLETED' : isLiveMatch ? 'LIVE' : 'SCHEDULED'}
@@ -1038,7 +1093,7 @@ export default function TournamentDetailScreen({
 
                       {isDone && (
                         <View style={s.resultWinnerBanner}>
-                          <TrophyIcon size={13} color="#065F46" />
+                          <TrophyIcon size={13} color={colors.success} />
                           <Text style={s.resultWinnerBannerText} numberOfLines={1}>
                             {winnerName
                               ? `Winner: ${winnerName}`
@@ -1063,7 +1118,7 @@ export default function TournamentDetailScreen({
                             style={s.resultEditBtn}
                             onPress={() => setEditingMatch(m)}
                           >
-                            <EditIcon size={12} color="#111827" />
+                            <EditIcon size={12} color={colors.text} />
                             <Text style={s.resultEditBtnText}>
                               {isDone ? 'Update Result' : 'Live Score'}
                             </Text>
@@ -1101,7 +1156,7 @@ export default function TournamentDetailScreen({
 
             {registrations.length === 0 ? (
               <View style={s.emptyCard}>
-                <View style={{ marginBottom: 10 }}><UsersIcon size={32} color="#111827" /></View>
+                <View style={{ marginBottom: 10 }}><UsersIcon size={32} color={colors.text} /></View>
                 <Text style={s.emptyTitle}>No Teams Registered Yet</Text>
                 <Text style={s.emptySubtitle}>
                   Team managers can register their squads while registration remains open.
@@ -1135,13 +1190,13 @@ export default function TournamentDetailScreen({
                       </View>
                       <View style={[s.regStatusPill, { backgroundColor: regBadge.bg, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
                         {reg.registrationStatus === 'CONFIRMED' ? (
-                          <CheckIcon size={11} color="#111827" />
+                          <CheckIcon size={11} color={colors.text} />
                         ) : reg.registrationStatus === 'PAYMENT_PENDING' ? (
-                          <ClockIcon size={11} color="#111827" />
+                          <ClockIcon size={11} color={colors.text} />
                         ) : reg.registrationStatus === 'DISQUALIFIED' ? (
-                          <CloseIcon size={11} color="#111827" />
+                          <CloseIcon size={11} color={colors.text} />
                         ) : (
-                          <CircleDotIcon size={10} color="#111827" />
+                          <CircleDotIcon size={10} color={colors.text} />
                         )}
                         <Text style={[s.regStatusText, { color: regBadge.text }]}>
                           {regBadge.label}
@@ -1178,7 +1233,7 @@ export default function TournamentDetailScreen({
                       <View style={s.regActionsRow}>
                         <Text style={s.actionsLabel}>ORGANIZER ACTION:</Text>
                         {isUpdating ? (
-                          <ActivityIndicator size="small" color="#10B981" />
+                          <ActivityIndicator size="small" color={colors.accent} />
                         ) : (
                           <View style={s.statusActionChips}>
                             {reg.registrationStatus !== 'CONFIRMED' && (
@@ -1186,7 +1241,7 @@ export default function TournamentDetailScreen({
                                 style={[s.confirmChip, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
                                 onPress={() => handleUpdateRegStatus(reg.id, 'CONFIRMED')}
                               >
-                                <CheckIcon size={11} color="#111827" />
+                                <CheckIcon size={11} color={colors.text} />
                                 <Text style={s.confirmChipText}>Confirm</Text>
                               </Pressable>
                             )}
@@ -1195,7 +1250,7 @@ export default function TournamentDetailScreen({
                                 style={[s.pendingChip, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
                                 onPress={() => handleUpdateRegStatus(reg.id, 'PAYMENT_PENDING')}
                               >
-                                <ClockIcon size={11} color="#111827" />
+                                <ClockIcon size={11} color={colors.text} />
                                 <Text style={s.pendingChipText}>Pending</Text>
                               </Pressable>
                             )}
@@ -1204,7 +1259,7 @@ export default function TournamentDetailScreen({
                                 style={[s.disqualifyChip, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
                                 onPress={() => handleUpdateRegStatus(reg.id, 'DISQUALIFIED')}
                               >
-                                <CloseIcon size={11} color="#111827" />
+                                <CloseIcon size={11} color={colors.text} />
                                 <Text style={s.disqualifyChipText}>Disqualify</Text>
                               </Pressable>
                             )}
@@ -1226,7 +1281,7 @@ export default function TournamentDetailScreen({
             <View style={s.card}>
               <Text style={s.cardHeader}>VENUE & MATCH GROUND</Text>
               <View style={s.venueRow}>
-                <View style={{ marginTop: 2 }}><LocationPinIcon size={18} color="#111827" /></View>
+                <View style={{ marginTop: 2 }}><LocationPinIcon size={18} color={colors.text} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.venueTitle}>
                     {tournament.venue?.venueName ||
@@ -1243,7 +1298,7 @@ export default function TournamentDetailScreen({
                   </Text>
                   {formatCoordinates(tournament.venue) && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                      <CompassIcon size={12} color="#111827" />
+                      <CompassIcon size={12} color={colors.text} />
                       <Text style={s.venueCoords}>
                         Coordinates: {formatCoordinates(tournament.venue)}
                       </Text>
@@ -1277,7 +1332,7 @@ export default function TournamentDetailScreen({
                   }
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <MapViewIcon size={14} color="#111827" />
+                    <MapViewIcon size={14} color={colors.text} />
                     <Text style={s.venueMapBtnText}>
                       {tournament.venue ? 'Open Map Location' : 'View Host City on Map'} ↗
                     </Text>
@@ -1325,12 +1380,12 @@ export default function TournamentDetailScreen({
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Register Team Squad</Text>
               <Pressable onPress={() => setRegisterModalOpen(false)}>
-                <CloseIcon size={16} color="#111827" />
+                <CloseIcon size={16} color={colors.text} />
               </Pressable>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: 540 }}>
               <View style={s.feeBanner}>
-                <BanknoteIcon size={16} color="#065F46" />
+                <BanknoteIcon size={16} color={colors.success} />
                 <View style={{ flex: 1 }}>
                   <Text style={s.feeBannerTitle}>
                     {entryFee > 0 ? `Entry Fee: LKR ${entryFee.toLocaleString()}` : 'Tournament Registration'}
@@ -1345,7 +1400,7 @@ export default function TournamentDetailScreen({
 
               <Text style={s.modalLabel}>YOUR ELIGIBLE TEAMS *</Text>
               {loadingManagerTeams ? (
-                <ActivityIndicator color="#10B981" style={s.teamListLoader} />
+                <ActivityIndicator color={colors.accent} style={s.teamListLoader} />
               ) : teamLoadError ? (
                 <View style={s.teamLoadErrorBox}>
                   <Text style={s.noEligibleTeams}>{teamLoadError}</Text>
@@ -1407,7 +1462,7 @@ export default function TournamentDetailScreen({
                   )}
                   <View style={s.receiptPreviewFooter}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <CheckIcon size={13} color="#065F46" />
+                      <CheckIcon size={13} color={colors.success} />
                       <Text style={s.receiptAttachedText}>
                         {isPdfReceipt(receiptImageDataUrl) ? 'Bank slip PDF attached' : 'Bank slip image attached'}
                       </Text>
@@ -1460,7 +1515,7 @@ export default function TournamentDetailScreen({
                 value={paymentReference}
                 onChangeText={setPaymentReference}
                 placeholder="e.g. TXN-984210 / Bank Transfer Ref"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.faint}
                 maxLength={120}
               />
 
@@ -1473,11 +1528,11 @@ export default function TournamentDetailScreen({
                 disabled={registering || loadingManagerTeams || !selectedTeamId}
               >
                 {registering ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.onStrong} />
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Text style={s.modalSubmitText}>Submit Registration</Text>
-                    <RocketIcon size={15} color="#FFFFFF" />
+                    <RocketIcon size={15} color={colors.onStrong} />
                   </View>
                 )}
               </Pressable>
@@ -1505,7 +1560,7 @@ export default function TournamentDetailScreen({
                 </Text>
               </View>
               <Pressable onPress={() => setViewingReceiptReg(null)}>
-                <CloseIcon size={18} color="#111827" />
+                <CloseIcon size={18} color={colors.text} />
               </Pressable>
             </View>
             {Boolean(viewingReceiptReg?.receiptImageUrl) && (
@@ -1542,7 +1597,7 @@ export default function TournamentDetailScreen({
               )
             )}
             <Pressable
-              style={[s.modalSubmitBtn, { backgroundColor: '#111827', marginTop: 12 }]}
+              style={[s.modalSubmitBtn, { backgroundColor: colors.strong, marginTop: 12 }]}
               onPress={() => setViewingReceiptReg(null)}
             >
               <Text style={s.modalSubmitText}>Close</Text>
@@ -1550,14 +1605,29 @@ export default function TournamentDetailScreen({
           </View>
         </View>
       </Modal>
+
+      <Modal visible={editing} animationType="slide" onRequestClose={() => setEditing(false)}>
+        <SafeAreaView style={s.container}>
+          <TournamentFormView
+            tournament={tournament}
+            accessToken={accessToken}
+            onBack={() => setEditing(false)}
+            onSaved={() => {
+              setEditing(false);
+              void loadData();
+              onTournamentUpdated?.();
+            }}
+          />
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -1565,9 +1635,9 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
   },
   backBtn: {
     width: 36,
@@ -1575,7 +1645,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
   },
   topBarTitleWrap: {
     flex: 1,
@@ -1585,11 +1655,11 @@ const s = StyleSheet.create({
   topBarTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   topBarSubtitle: {
     fontSize: 11,
-    color: '#10B981',
+    color: c.accent,
     fontWeight: '700',
   },
   scrollContent: {
@@ -1597,11 +1667,12 @@ const s = StyleSheet.create({
     paddingBottom: 40,
   },
   heroCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: c.strong,
     borderRadius: 16,
     padding: 18,
     marginBottom: 14,
   },
+  heroImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, marginBottom: 14 },
   heroTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1619,34 +1690,34 @@ const s = StyleSheet.create({
     letterSpacing: 0.5,
   },
   sportPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: c.glass,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   sportPillText: {
-    color: '#34D399',
+    color: c.onStrongAccent,
     fontSize: 11,
     fontWeight: '800',
   },
   tournamentTitle: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 20,
     fontWeight: '800',
     marginBottom: 4,
   },
   formatText: {
-    color: '#94A3B8',
+    color: c.faint,
     fontSize: 13,
     marginBottom: 14,
   },
   metricStrip: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: c.glass,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: c.glass,
   },
   metricItem: {
     flex: 1,
@@ -1657,12 +1728,13 @@ const s = StyleSheet.create({
     marginBottom: 2,
   },
   metricVal: {
-    color: '#FFFFFF',
+    color: c.onStrong,
+    textAlign: 'center',
     fontSize: 13,
     fontWeight: '800',
   },
   metricLbl: {
-    color: '#94A3B8',
+    color: c.faint,
     fontSize: 10,
     marginTop: 2,
   },
@@ -1676,9 +1748,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderWidth: 1,
-    borderColor: '#10B981',
+    borderColor: c.primary,
     borderRadius: 12,
     padding: 12,
   },
@@ -1687,9 +1759,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     borderRadius: 12,
     padding: 12,
   },
@@ -1699,16 +1771,16 @@ const s = StyleSheet.create({
   actionBtnTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   actionBtnSub: {
     fontSize: 11,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 1,
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.line,
     borderRadius: 10,
     padding: 3,
     marginBottom: 14,
@@ -1720,8 +1792,8 @@ const s = StyleSheet.create({
     borderRadius: 8,
   },
   tabButtonActive: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
+    backgroundColor: c.card,
+    shadowColor: c.shadow,
     shadowOpacity: 0.05,
     shadowOffset: { width: 0, height: 1 },
     shadowRadius: 2,
@@ -1730,26 +1802,26 @@ const s = StyleSheet.create({
   tabText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#6B7280',
+    color: c.muted,
   },
   tabTextActive: {
-    color: '#111827',
+    color: c.text,
     fontWeight: '800',
   },
   tabContent: {
     gap: 12,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   cardHeader: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#10B981',
+    color: c.accent,
     letterSpacing: 0.8,
     marginBottom: 8,
   },
@@ -1762,38 +1834,38 @@ const s = StyleSheet.create({
   capacityCount: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   cardBody: {
     fontSize: 13,
-    color: '#4B5563',
+    color: c.textSoft,
     lineHeight: 20,
   },
   progressBarTrack: {
     height: 8,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderRadius: 4,
     overflow: 'hidden',
     marginBottom: 6,
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 4,
   },
   capacitySub: {
     fontSize: 11,
-    color: '#6B7280',
+    color: c.muted,
     marginBottom: 12,
   },
   registerTeamCta: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
   },
   registerTeamCtaText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -1807,32 +1879,32 @@ const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#0F172A',
+    backgroundColor: c.strong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   organizerAvatarText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontWeight: '800',
     fontSize: 15,
   },
   organizerName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   organizerEmail: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
   },
   accreditedBadge: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: c.successTint,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   accreditedBadgeText: {
-    color: '#065F46',
+    color: c.success,
     fontSize: 10,
     fontWeight: '800',
   },
@@ -1844,27 +1916,27 @@ const s = StyleSheet.create({
   },
   listHeaderSub: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 2,
   },
   addTeamSmallBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
   addTeamSmallBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 12,
     fontWeight: '700',
   },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 30,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   emptyIcon: {
     fontSize: 36,
@@ -1873,33 +1945,33 @@ const s = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     marginBottom: 4,
   },
   emptySubtitle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 16,
   },
   emptyActionBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
   },
   emptyActionText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 13,
     fontWeight: '700',
   },
   teamCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     marginBottom: 8,
   },
   teamCardTop: {
@@ -1911,25 +1983,25 @@ const s = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
   teamAvatarText: {
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     fontSize: 14,
   },
   teamName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   teamSub: {
     fontSize: 11,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 2,
   },
   regStatusPill: {
@@ -1948,12 +2020,12 @@ const s = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: c.line,
   },
   actionsLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#9CA3AF',
+    color: c.faint,
     letterSpacing: 0.5,
   },
   statusActionChips: {
@@ -1961,35 +2033,35 @@ const s = StyleSheet.create({
     gap: 6,
   },
   confirmChip: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: c.successTint,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   confirmChipText: {
-    color: '#065F46',
+    color: c.success,
     fontSize: 11,
     fontWeight: '700',
   },
   pendingChip: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: c.warningSoft,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   pendingChipText: {
-    color: '#92400E',
+    color: c.warning,
     fontSize: 11,
     fontWeight: '700',
   },
   disqualifyChip: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: c.dangerSoft,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   disqualifyChipText: {
-    color: '#991B1B',
+    color: c.danger,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -2006,49 +2078,49 @@ const s = StyleSheet.create({
   venueTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   venueDesc: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 2,
   },
   venueRate: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#10B981',
+    color: c.accent,
     marginTop: 4,
   },
   venueCoords: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#047857',
+    color: c.accent,
     marginTop: 4,
   },
   venueMapBtn: {
     marginTop: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: c.successLine,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
   },
   venueMapBtnText: {
-    color: '#047857',
+    color: c.accent,
     fontSize: 12,
     fontWeight: '800',
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: c.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalCard: {
     width: '100%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 20,
   },
@@ -2061,55 +2133,55 @@ const s = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   modalClose: {
     fontSize: 18,
-    color: '#9CA3AF',
+    color: c.faint,
     fontWeight: '800',
   },
   modalSubtitle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     marginBottom: 14,
     lineHeight: 18,
   },
   modalLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#4B5563',
+    color: c.textSoft,
     marginBottom: 6,
     letterSpacing: 0.5,
   },
   modalInput: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
-    color: '#111827',
+    color: c.text,
     marginBottom: 12,
   },
   teamListLoader: { marginVertical: 20 },
-  teamOptions: { maxHeight: 210, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 10, marginBottom: 14, overflow: 'hidden' },
-  teamOption: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
-  teamOptionSelected: { backgroundColor: '#ECFDF5' },
-  teamOptionName: { color: '#111827', fontSize: 13, fontWeight: '700' },
-  teamOptionMeta: { color: '#6B7280', fontSize: 10, marginTop: 3 },
-  teamOptionRadio: { color: '#059669', fontSize: 18, marginLeft: 10 },
-  noEligibleTeams: { color: '#6B7280', fontSize: 12, backgroundColor: '#F9FAFB', borderRadius: 10, padding: 12, marginBottom: 14 },
+  teamOptions: { maxHeight: 210, borderWidth: 1, borderColor: c.line, borderRadius: 10, marginBottom: 14, overflow: 'hidden' },
+  teamOption: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line },
+  teamOptionSelected: { backgroundColor: c.successSoft },
+  teamOptionName: { color: c.text, fontSize: 13, fontWeight: '700' },
+  teamOptionMeta: { color: c.muted, fontSize: 10, marginTop: 3 },
+  teamOptionRadio: { color: c.accent, fontSize: 18, marginLeft: 10 },
+  noEligibleTeams: { color: c.muted, fontSize: 12, backgroundColor: c.background, borderRadius: 10, padding: 12, marginBottom: 14 },
   teamLoadErrorBox: { marginBottom: 14 },
-  retryTeamsText: { color: '#047857', fontSize: 12, fontWeight: '700', textAlign: 'right', padding: 8 },
+  retryTeamsText: { color: c.accent, fontSize: 12, fontWeight: '700', textAlign: 'right', padding: 8 },
   modalSubmitBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
   modalSubmitText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 14,
     fontWeight: '800',
   },
@@ -2117,11 +2189,11 @@ const s = StyleSheet.create({
     opacity: 0.6,
   },
   organizerStatusCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     marginBottom: 14,
   },
   organizerStatusHeader: {
@@ -2133,35 +2205,35 @@ const s = StyleSheet.create({
   organizerStatusEyebrow: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     letterSpacing: 0.7,
   },
   organizerStatusValue: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#059669',
+    color: c.accent,
   },
   statusFeedbackBox: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
     marginBottom: 10,
   },
   statusFeedbackError: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: c.dangerSoft,
   },
   statusFeedbackText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#065F46',
+    color: c.success,
   },
   statusFeedbackErrorText: {
-    color: '#B91C1C',
+    color: c.danger,
   },
   suspendedNoticeText: {
     fontSize: 12,
-    color: '#B91C1C',
+    color: c.danger,
     fontWeight: '600',
   },
   completedNoticeRow: {
@@ -2171,7 +2243,7 @@ const s = StyleSheet.create({
   },
   completedNoticeText: {
     fontSize: 12,
-    color: '#065F46',
+    color: c.success,
     fontWeight: '600',
     flex: 1,
   },
@@ -2187,7 +2259,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -2199,7 +2271,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -2207,32 +2279,32 @@ const s = StyleSheet.create({
   orgStatusPrimaryText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   orgStatusSecondaryBtn: {
     flex: 1,
     minWidth: 120,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   orgStatusSecondaryText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   feeBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: c.successLine,
     borderRadius: 10,
     padding: 10,
     marginBottom: 12,
@@ -2240,20 +2312,20 @@ const s = StyleSheet.create({
   feeBannerTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#065F46',
+    color: c.success,
   },
   feeBannerSub: {
     fontSize: 11,
-    color: '#047857',
+    color: c.accent,
     marginTop: 2,
     lineHeight: 15,
   },
   uploadDropBox: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#CBD5E1',
+    borderColor: c.lineStrong,
     borderRadius: 12,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: c.background,
     padding: 14,
     alignItems: 'center',
     marginBottom: 12,
@@ -2261,11 +2333,11 @@ const s = StyleSheet.create({
   uploadDropTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   uploadDropSub: {
     fontSize: 10,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 2,
     marginBottom: 10,
   },
@@ -2276,7 +2348,7 @@ const s = StyleSheet.create({
   },
   uploadPrimaryFileBtn: {
     width: '100%',
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     paddingVertical: 10,
     borderRadius: 8,
     alignItems: 'center',
@@ -2287,41 +2359,41 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     padding: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#A7F3D0',
+    borderBottomColor: c.successLine,
   },
   pdfBadge: {
     width: 38,
     height: 38,
     borderRadius: 8,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: c.dangerSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pdfBadgeText: {
     fontSize: 11,
     fontWeight: '900',
-    color: '#B91C1C',
+    color: c.danger,
   },
   pdfFileName: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   pdfFileSub: {
     fontSize: 10,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 2,
   },
   pdfPreviewBtn: {
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 6,
   },
   pdfPreviewBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -2329,16 +2401,16 @@ const s = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderRadius: 12,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.line,
     marginTop: 10,
   },
   fullPdfBadge: {
     width: 56,
     height: 56,
     borderRadius: 14,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: c.dangerSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
@@ -2346,58 +2418,58 @@ const s = StyleSheet.create({
   fullPdfBadgeText: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#B91C1C',
+    color: c.danger,
   },
   fullPdfTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   fullPdfSub: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     textAlign: 'center',
     lineHeight: 17,
     marginTop: 4,
   },
   uploadPickerBtn: {
     flex: 1,
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     paddingVertical: 9,
     borderRadius: 8,
     alignItems: 'center',
   },
   uploadPickerBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 11,
     fontWeight: '700',
   },
   uploadCameraBtn: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     paddingVertical: 9,
     borderRadius: 8,
     alignItems: 'center',
   },
   uploadCameraBtnText: {
-    color: '#111827',
+    color: c.text,
     fontSize: 11,
     fontWeight: '700',
   },
   receiptPreviewBox: {
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: c.successLine,
     borderRadius: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     overflow: 'hidden',
     marginBottom: 12,
   },
   receiptPreviewImg: {
     width: '100%',
     height: 150,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.line,
   },
   receiptPreviewFooter: {
     flexDirection: 'row',
@@ -2409,17 +2481,17 @@ const s = StyleSheet.create({
   receiptAttachedText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#065F46',
+    color: c.success,
   },
   receiptChangeLink: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#047857',
+    color: c.accent,
   },
   receiptRemoveLink: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#DC2626',
+    color: c.danger,
   },
   receiptRow: {
     flexDirection: 'row',
@@ -2429,63 +2501,63 @@ const s = StyleSheet.create({
     marginTop: 10,
     padding: 9,
     borderRadius: 8,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   receiptRowTitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   receiptRowRef: {
     fontSize: 10,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 1,
   },
   viewReceiptBtn: {
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 6,
   },
   viewReceiptBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 10,
     fontWeight: '700',
   },
   receiptModalTeam: {
     fontSize: 11,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 2,
   },
   fullReceiptImage: {
     width: '100%',
     height: 360,
     borderRadius: 10,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     marginTop: 8,
   },
   readinessBox: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: c.background,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.line,
   },
   readinessText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#334155',
+    color: c.textSoft,
   },
   championBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: c.warningSoft,
     borderWidth: 1,
-    borderColor: '#FCD34D',
+    borderColor: c.warningLine,
     borderRadius: 14,
     padding: 14,
     marginBottom: 14,
@@ -2494,20 +2566,20 @@ const s = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FDE68A',
+    backgroundColor: c.warningLine,
     alignItems: 'center',
     justifyContent: 'center',
   },
   championEyebrow: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#92400E',
+    color: c.warning,
     letterSpacing: 0.7,
   },
   championTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#78350F',
+    color: c.warning,
     marginTop: 2,
   },
   miniResultRow: {
@@ -2516,35 +2588,35 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: c.line,
     gap: 10,
   },
   miniResultTeams: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   miniResultMeta: {
     fontSize: 11,
-    color: '#059669',
+    color: c.accent,
     fontWeight: '600',
     marginTop: 2,
   },
   miniResultScore: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#111827',
-    backgroundColor: '#F3F4F6',
+    color: c.text,
+    backgroundColor: c.subtle,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
   },
   resultCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   resultCardTop: {
     flexDirection: 'row',
@@ -2555,7 +2627,7 @@ const s = StyleSheet.create({
   resultMatchDate: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#6B7280',
+    color: c.muted,
   },
   resultStatusPill: {
     paddingHorizontal: 8,
@@ -2578,22 +2650,22 @@ const s = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
-    color: '#111827',
+    color: c.text,
   },
   resultWinnerTeam: {
     fontWeight: '900',
-    color: '#065F46',
+    color: c.success,
   },
   resultScoreVal: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   resultWinnerBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -2602,7 +2674,7 @@ const s = StyleSheet.create({
   resultWinnerBannerText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#065F46',
+    color: c.success,
     flex: 1,
   },
   resultActionsRow: {
@@ -2611,11 +2683,11 @@ const s = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: c.line,
   },
   resultViewBtn: {
     flex: 1,
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     borderRadius: 8,
     paddingVertical: 9,
     alignItems: 'center',
@@ -2623,16 +2695,16 @@ const s = StyleSheet.create({
   resultViewBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   resultEditBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     borderRadius: 8,
     paddingVertical: 9,
     paddingHorizontal: 12,
@@ -2640,7 +2712,7 @@ const s = StyleSheet.create({
   resultEditBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
-});
+}));
 

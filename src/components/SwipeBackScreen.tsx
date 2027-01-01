@@ -3,10 +3,9 @@ import {
   Animated,
   BackHandler,
   Dimensions,
-  PanResponder,
-  StyleSheet,
-  ViewStyle,
+  PanResponder,  ViewStyle,
 } from 'react-native';
+import { themedStyles, useColors } from '../theme/theme';
 
 interface SwipeBackScreenProps {
   onBack: () => void;
@@ -29,10 +28,12 @@ const DISMISS_VELOCITY = 0.45;
 export default function SwipeBackScreen({
   onBack,
   children,
-  backgroundColor = '#FFFFFF',
+  backgroundColor,
   enabled = true,
   style,
 }: SwipeBackScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const translateX = useRef(new Animated.Value(SCREEN_WIDTH * 0.25)).current;
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
@@ -108,7 +109,7 @@ export default function SwipeBackScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     position: 'absolute',
     left: 0,
@@ -118,4 +119,4 @@ const styles = StyleSheet.create({
     zIndex: 50,
     elevation: 16,
   },
-});
+}));

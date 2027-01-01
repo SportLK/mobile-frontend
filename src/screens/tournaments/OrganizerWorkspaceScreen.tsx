@@ -3,9 +3,7 @@ import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
+  ScrollView,  Text,
   View,
 } from 'react-native';
 import { Alert } from '../../utils/alert';
@@ -14,7 +12,6 @@ import { useAuth } from '../../context/AuthContext';
 import { apiRequest, errorMessage } from '../../api';
 import { tournamentService } from '../../services/tournamentService';
 import { Tournament, OrganizerWorkspaceStats, TournamentStatus } from '../../types/tournament.types';
-import { COLORS } from '../../constants/colors';
 import {
   AwardIcon,
   BracketIcon,
@@ -29,6 +26,7 @@ import {
   ZapIcon,
 } from '../../components/AppIcons';
 import { HomeIcon } from '../../components/NavIcons';
+import { themedStyles, useColors } from '../../theme/theme';
 
 interface Props {
   onCreateTournament?: () => void;
@@ -49,6 +47,8 @@ export default function OrganizerWorkspaceScreen({
   onManageRegistrations,
   onSwitchWorkspace,
 }: Props) {
+  const colors = useColors();
+  const s = useStyles();
   const { accessToken, userId, userName } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -122,17 +122,17 @@ export default function OrganizerWorkspaceScreen({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'OPEN_FOR_REGISTRATION':
-        return { label: 'OPEN FOR ENTRY', bg: '#D1FAE5', text: '#065F46' };
+        return { label: 'OPEN FOR ENTRY', bg: colors.successTint, text: colors.success };
       case 'ONGOING':
-        return { label: 'ONGOING', bg: '#FEE2E2', text: '#991B1B' };
+        return { label: 'ONGOING', bg: colors.dangerSoft, text: colors.danger };
       case 'COMPLETED':
-        return { label: 'COMPLETED', bg: '#E0E7FF', text: '#3730A3' };
+        return { label: 'COMPLETED', bg: colors.infoSoft, text: colors.info };
       case 'REGISTRATION_CLOSED':
-        return { label: 'REGISTRATION CLOSED', bg: '#FEF3C7', text: '#92400E' };
+        return { label: 'REGISTRATION CLOSED', bg: colors.warningSoft, text: colors.warning };
       case 'CANCELLED':
-        return { label: 'SUSPENDED', bg: '#FEE2E2', text: '#991B1B' };
+        return { label: 'SUSPENDED', bg: colors.dangerSoft, text: colors.danger };
       default:
-        return { label: status, bg: '#F3F4F6', text: '#4B5563' };
+        return { label: status, bg: colors.subtle, text: colors.textSoft };
     }
   };
 
@@ -161,7 +161,7 @@ export default function OrganizerWorkspaceScreen({
     <ScrollView
       style={s.container}
       contentContainerStyle={s.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#10B981']} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.accent]} />}
       showsVerticalScrollIndicator={false}
     >
       {/* ── 1. Organizer Identity Header ─────────────────────────────────── */}
@@ -175,7 +175,7 @@ export default function OrganizerWorkspaceScreen({
           <View style={s.organizerInfo}>
             <View style={s.badgeRow}>
               <View style={[s.verifiedPill, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}>
-                <AwardIcon size={12} color="#111827" />
+                <AwardIcon size={12} color={colors.text} />
                 <Text style={s.verifiedPillText}>ACCREDITED HOST</Text>
               </View>
             </View>
@@ -185,7 +185,7 @@ export default function OrganizerWorkspaceScreen({
           {onSwitchWorkspace && (
             <Pressable style={[s.switchBtn, { flexDirection: 'row', alignItems: 'center', gap: 5 }]} onPress={onSwitchWorkspace}>
               <Text style={s.switchBtnText}>Switch</Text>
-              <HomeIcon size={13} color="#111827" />
+              <HomeIcon size={13} color={colors.text} />
             </Pressable>
           )}
         </View>
@@ -216,22 +216,22 @@ export default function OrganizerWorkspaceScreen({
       <Text style={s.sectionHeader}>WORKSPACE OVERVIEW</Text>
       <View style={s.metricsGrid}>
         <View style={s.metricCard}>
-          <View style={{ marginBottom: 4 }}><TrophyIcon size={19} color="#111827" /></View>
+          <View style={{ marginBottom: 4 }}><TrophyIcon size={19} color={colors.text} /></View>
           <Text style={s.metricValue}>{stats.totalTournaments}</Text>
           <Text style={s.metricLabel}>Total Tournaments</Text>
         </View>
         <View style={[s.metricCard, s.metricCardGreen]}>
-          <View style={{ marginBottom: 4 }}><LivePulseIcon size={19} color="#111827" /></View>
+          <View style={{ marginBottom: 4 }}><LivePulseIcon size={19} color={colors.text} /></View>
           <Text style={[s.metricValue, s.textGreen]}>{stats.ongoingTournaments}</Text>
           <Text style={s.metricLabel}>Live / Ongoing</Text>
         </View>
         <View style={s.metricCard}>
-          <View style={{ marginBottom: 4 }}><EditIcon size={19} color="#111827" /></View>
+          <View style={{ marginBottom: 4 }}><EditIcon size={19} color={colors.text} /></View>
           <Text style={s.metricValue}>{stats.openTournaments}</Text>
           <Text style={s.metricLabel}>Open for Entry</Text>
         </View>
         <View style={s.metricCard}>
-          <View style={{ marginBottom: 4 }}><UsersIcon size={19} color="#111827" /></View>
+          <View style={{ marginBottom: 4 }}><UsersIcon size={19} color={colors.text} /></View>
           <Text style={s.metricValue}>{stats.totalRegistrations}</Text>
           <Text style={s.metricLabel}>Team Entries</Text>
         </View>
@@ -243,7 +243,7 @@ export default function OrganizerWorkspaceScreen({
           style={s.actionPrimary}
           onPress={() => onCreateTournament && onCreateTournament()}
         >
-          <PlusIcon size={20} color="#FFFFFF" />
+          <PlusIcon size={20} color={colors.onStrong} />
           <View>
             <Text style={s.actionPrimaryTitle}>Create Tournament</Text>
             <Text style={s.actionPrimarySubtitle}>Set format, dates & select venue</Text>
@@ -283,12 +283,12 @@ export default function OrganizerWorkspaceScreen({
       {/* Tournaments List */}
       {loading ? (
         <View style={s.centerBox}>
-          <ActivityIndicator size="large" color="#10B981" />
+          <ActivityIndicator size="large" color={colors.accent} />
           <Text style={s.loadingText}>Fetching organizer tournaments...</Text>
         </View>
       ) : filteredTournaments.length === 0 ? (
         <View style={s.emptyCard}>
-          <View style={{ marginBottom: 10 }}><TrophyIcon size={32} color="#111827" /></View>
+          <View style={{ marginBottom: 10 }}><TrophyIcon size={32} color={colors.text} /></View>
           <Text style={s.emptyTitle}>No Tournaments Found</Text>
           <Text style={s.emptySubtitle}>
             {filter === 'ALL'
@@ -300,7 +300,7 @@ export default function OrganizerWorkspaceScreen({
             onPress={() => onCreateTournament && onCreateTournament()}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <PlusIcon size={14} color="#FFFFFF" />
+              <PlusIcon size={14} color={colors.onStrong} />
               <Text style={s.emptyButtonText}>Create Your First Tournament</Text>
             </View>
           </Pressable>
@@ -320,7 +320,7 @@ export default function OrganizerWorkspaceScreen({
               {/* Card Header */}
               <View style={s.cardTopRow}>
                 <View style={s.sportTag}>
-                  <SportIcon sport={tournament.sportType} size={14} color="#111827" />
+                  <SportIcon sport={tournament.sportType} size={14} color={colors.text} />
                   <Text style={s.sportTagText}>{tournament.sportType}</Text>
                 </View>
                 <View style={[s.statusBadge, { backgroundColor: badge.bg }]}>
@@ -391,10 +391,10 @@ export default function OrganizerWorkspaceScreen({
                           onPress={() => handleQuickStatusChange(tournament, 'ONGOING')}
                         >
                           {updatingTournamentId === tournament.id ? (
-                            <ActivityIndicator size="small" color="#FFFFFF" />
+                            <ActivityIndicator size="small" color={colors.onStrong} />
                           ) : (
                             <>
-                              <PlayIcon size={12} color="#FFFFFF" />
+                              <PlayIcon size={12} color={colors.onStrong} />
                               <Text style={s.quickStartText}>Start Tournament</Text>
                             </>
                           )}
@@ -432,7 +432,7 @@ export default function OrganizerWorkspaceScreen({
                             style={s.quickStartBtn}
                             onPress={() => onManageSchedules(tournament)}
                           >
-                            <LivePulseIcon size={12} color="#FFFFFF" />
+                            <LivePulseIcon size={12} color={colors.onStrong} />
                             <Text style={s.quickStartText}>Live Scores</Text>
                           </Pressable>
                         )}
@@ -444,7 +444,7 @@ export default function OrganizerWorkspaceScreen({
                           disabled={updatingTournamentId === tournament.id}
                           onPress={() => handleQuickStatusChange(tournament, 'COMPLETED')}
                         >
-                          <CheckIcon size={12} color="#FFFFFF" />
+                          <CheckIcon size={12} color={colors.onStrong} />
                           <Text style={s.quickStartText}>Finish Tournament</Text>
                         </Pressable>
                       </>
@@ -470,7 +470,7 @@ export default function OrganizerWorkspaceScreen({
                   onPress={() => onManageRegistrations && onManageRegistrations(tournament)}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <UsersIcon size={13} color="#111827" />
+                    <UsersIcon size={13} color={colors.text} />
                     <Text style={s.cardActionBtnText}>Teams ({confirmedCount})</Text>
                   </View>
                 </Pressable>
@@ -480,7 +480,7 @@ export default function OrganizerWorkspaceScreen({
                   onPress={() => onManageBrackets && onManageBrackets(tournament)}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <BracketIcon size={13} color="#111827" />
+                    <BracketIcon size={13} color={colors.text} />
                     <Text style={s.cardActionBtnTextHighlight}>Bracket Tree</Text>
                   </View>
                 </Pressable>
@@ -500,21 +500,21 @@ export default function OrganizerWorkspaceScreen({
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
   },
   content: {
     padding: 16,
     paddingBottom: 40,
   },
   headerCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: c.strong,
     borderRadius: 16,
     padding: 18,
     marginBottom: 20,
-    shadowColor: '#000',
+    shadowColor: c.shadow,
     shadowOpacity: 0.1,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 10,
@@ -528,13 +528,13 @@ const s = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
   },
   organizerAvatarText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -547,59 +547,59 @@ const s = StyleSheet.create({
     marginBottom: 2,
   },
   verifiedPill: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: c.glassSuccess,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   verifiedPillText: {
-    color: '#34D399',
+    color: c.onStrongAccent,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   organizerName: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 18,
     fontWeight: '800',
     marginTop: 2,
   },
   organizerWorkspaceTag: {
-    color: '#94A3B8',
+    color: c.faint,
     fontSize: 12,
     fontWeight: '500',
   },
   switchBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: c.glass,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
   switchBtnText: {
-    color: '#E2E8F0',
+    color: c.onStrongMuted,
     fontSize: 12,
     fontWeight: '600',
   },
   sectionHeader: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#6B7280',
+    color: c.muted,
     letterSpacing: 0.8,
     marginBottom: 10,
   },
-  emptyApplications: { marginBottom: 18, color: '#8A929A', fontSize: 12 },
-  applicationCard: { padding: 12, marginBottom: 10, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 10, backgroundColor: '#FFF' },
-  applicationName: { color: '#253347', fontSize: 13, fontWeight: '700' },
-  applicationMeta: { marginTop: 3, color: '#7B8793', fontSize: 11 },
-  applicationExperience: { marginTop: 8, color: '#586575', fontSize: 12, lineHeight: 17 },
+  emptyApplications: { marginBottom: 18, color: c.faint, fontSize: 12 },
+  applicationCard: { padding: 12, marginBottom: 10, borderWidth: 1, borderColor: c.line, borderRadius: 10, backgroundColor: c.card },
+  applicationName: { color: c.text, fontSize: 13, fontWeight: '700' },
+  applicationMeta: { marginTop: 3, color: c.muted, fontSize: 11 },
+  applicationExperience: { marginTop: 8, color: c.textSoft, fontSize: 12, lineHeight: 17 },
   applicationActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 10 },
-  rejectApplication: { paddingHorizontal: 13, paddingVertical: 8, borderWidth: 1, borderColor: '#F1C5C5', borderRadius: 7 },
-  rejectApplicationText: { color: '#B42318', fontSize: 12, fontWeight: '700' },
-  approveApplication: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 7, backgroundColor: '#047857' },
-  approveApplicationText: { color: '#FFF', fontSize: 12, fontWeight: '700' },
+  rejectApplication: { paddingHorizontal: 13, paddingVertical: 8, borderWidth: 1, borderColor: c.dangerLine, borderRadius: 7 },
+  rejectApplicationText: { color: c.danger, fontSize: 12, fontWeight: '700' },
+  approveApplication: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 7, backgroundColor: c.primaryStrong },
+  approveApplicationText: { color: c.onStrong, fontSize: 12, fontWeight: '700' },
   sectionSub: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: -6,
     marginBottom: 12,
   },
@@ -612,15 +612,15 @@ const s = StyleSheet.create({
   metricCard: {
     flex: 1,
     minWidth: '46%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   metricCardGreen: {
-    borderColor: '#D1FAE5',
-    backgroundColor: '#F0FDF4',
+    borderColor: c.successLine,
+    backgroundColor: c.successSoft,
   },
   metricIcon: {
     fontSize: 18,
@@ -629,14 +629,14 @@ const s = StyleSheet.create({
   metricValue: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   textGreen: {
-    color: '#059669',
+    color: c.accent,
   },
   metricLabel: {
     fontSize: 11,
-    color: '#6B7280',
+    color: c.muted,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -646,10 +646,10 @@ const s = StyleSheet.create({
   actionPrimary: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 14,
     padding: 16,
-    shadowColor: '#10B981',
+    shadowColor: c.shadow,
     shadowOpacity: 0.25,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 8,
@@ -657,17 +657,17 @@ const s = StyleSheet.create({
   },
   actionPrimaryIcon: {
     fontSize: 26,
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontWeight: '800',
     marginRight: 14,
   },
   actionPrimaryTitle: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 16,
     fontWeight: '800',
   },
   actionPrimarySubtitle: {
-    color: '#D1FAE5',
+    color: c.onStrongAccent,
     fontSize: 12,
     marginTop: 2,
   },
@@ -685,18 +685,18 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.line,
   },
   filterPillActive: {
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
   },
   filterText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   filterTextActive: {
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   centerBox: {
     paddingVertical: 50,
@@ -705,15 +705,15 @@ const s = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 13,
-    color: '#6B7280',
+    color: c.muted,
   },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   emptyIcon: {
     fontSize: 40,
@@ -722,35 +722,35 @@ const s = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
     marginBottom: 6,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: '#6B7280',
+    color: c.muted,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 16,
   },
   emptyButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
   },
   emptyButtonText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 13,
     fontWeight: '700',
   },
   tournamentCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
+    borderColor: c.line,
+    shadowColor: c.shadow,
     shadowOpacity: 0.03,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 5,
@@ -765,7 +765,7 @@ const s = StyleSheet.create({
   sportTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
@@ -777,7 +777,7 @@ const s = StyleSheet.create({
   sportTagText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#374151',
+    color: c.textSoft,
   },
   statusBadge: {
     paddingHorizontal: 8,
@@ -792,7 +792,7 @@ const s = StyleSheet.create({
   tournamentTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     marginBottom: 12,
   },
   metaGrid: {
@@ -807,17 +807,17 @@ const s = StyleSheet.create({
   metaLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#9CA3AF',
+    color: c.faint,
     letterSpacing: 0.5,
   },
   metaValue: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#1F2937',
+    color: c.text,
     marginTop: 2,
   },
   capacitySection: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderRadius: 10,
     padding: 10,
     marginBottom: 14,
@@ -829,52 +829,52 @@ const s = StyleSheet.create({
   },
   capacityLabel: {
     fontSize: 11,
-    color: '#6B7280',
+    color: c.muted,
     fontWeight: '600',
   },
   capacityValue: {
     fontSize: 11,
-    color: '#111827',
+    color: c.text,
     fontWeight: '700',
   },
   progressBarBg: {
     height: 6,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.line,
     borderRadius: 3,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 3,
   },
   cardActionsRow: {
     flexDirection: 'row',
     gap: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: c.line,
     paddingTop: 12,
   },
   cardActionBtn: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     paddingVertical: 8,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardActionBtnHighlight: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: c.successTint,
   },
   cardActionBtnText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#374151',
+    color: c.textSoft,
   },
   cardActionBtnTextHighlight: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#065F46',
+    color: c.success,
   },
   quickStatusRow: {
     flexDirection: 'row',
@@ -887,7 +887,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 8,
     paddingVertical: 9,
     paddingHorizontal: 10,
@@ -898,7 +898,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     borderRadius: 8,
     paddingVertical: 9,
     paddingHorizontal: 10,
@@ -906,22 +906,22 @@ const s = StyleSheet.create({
   quickStartText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   quickSecondaryBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderRadius: 8,
     paddingVertical: 9,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   quickSecondaryText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
-});
+}));
 

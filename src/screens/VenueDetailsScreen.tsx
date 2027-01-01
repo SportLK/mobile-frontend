@@ -1,15 +1,12 @@
 import React from 'react';
 import {
   View,
-  Text,
-  StyleSheet,
-  ScrollView,
+  Text,  ScrollView,
   TouchableOpacity,
   Linking,
 } from 'react-native';
 import { Alert } from '../utils/alert';
 import { Venue } from '../types/venue.types';
-import { Colors } from '../theme/colors';
 import {
   BackIcon,
   CheckCircleIcon,
@@ -21,6 +18,7 @@ import {
   TrophyIcon,
 } from '../components/AppIcons';
 import { VenueImage } from '../components/VenueImage';
+import { themedStyles, useColors } from '../theme/theme';
 
 interface VenueDetailsScreenProps {
   venue: Venue;
@@ -28,6 +26,8 @@ interface VenueDetailsScreenProps {
 }
 
 export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, onBack }) => {
+  const styles = useStyles();
+  const colors = useColors();
   const handleCall = () => {
     if (venue.contactPhone) {
       Linking.openURL(`tel:${venue.contactPhone}`).catch(() => {
@@ -50,13 +50,13 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
       {/* Top Floating Back Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.8}>
-          <BackIcon size={18} color="#111827" />
+          <BackIcon size={18} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.topBarTitle} numberOfLines={1}>
           {venue.venueName}
         </Text>
         <TouchableOpacity style={styles.shareButton} onPress={handleDirections}>
-          <MapViewIcon size={18} color="#111827" />
+          <MapViewIcon size={18} color={colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -70,7 +70,7 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
             <View style={styles.titleCol}>
               <Text style={styles.venueName}>{venue.venueName}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                <LocationPinIcon size={13} color="#111827" />
+                <LocationPinIcon size={13} color={colors.text} />
                 <Text style={styles.locationSubtitle}>
                   {venue.addressLine}, {venue.city}
                 </Text>
@@ -91,7 +91,7 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
           {venue.distanceKm !== undefined && (
             <View style={styles.distanceBadge}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <ParkingIcon size={14} color="#111827" />
+                <ParkingIcon size={14} color={colors.text} />
                 <Text style={styles.distanceText}>
                   Approx. {venue.distanceKm} km from your current location
                 </Text>
@@ -108,7 +108,7 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
                 activeOpacity={0.85}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <PhoneIcon size={15} color="#111827" />
+                  <PhoneIcon size={15} color={colors.text} />
                   <Text style={styles.callBtnText}>Call Venue</Text>
                 </View>
               </TouchableOpacity>
@@ -120,7 +120,7 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
               activeOpacity={0.85}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <MapViewIcon size={15} color="#FFFFFF" />
+                <MapViewIcon size={15} color={colors.onStrong} />
                 <Text style={styles.dirBtnText}>Get Directions</Text>
               </View>
             </TouchableOpacity>
@@ -141,19 +141,19 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
 
                     <View style={styles.amenityPills}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        {fac.hasFloodlights ? <CheckCircleIcon size={13} color="#111827" /> : <CrossCircleIcon size={13} color="#6B7280" />}
+                        {fac.hasFloodlights ? <CheckCircleIcon size={13} color={colors.text} /> : <CrossCircleIcon size={13} color={colors.muted} />}
                         <Text style={styles.amenityPill}>
                           {fac.hasFloodlights ? 'Floodlights' : 'No lights'}
                         </Text>
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        {fac.hasParking ? <CheckCircleIcon size={13} color="#111827" /> : <CrossCircleIcon size={13} color="#6B7280" />}
+                        {fac.hasParking ? <CheckCircleIcon size={13} color={colors.text} /> : <CrossCircleIcon size={13} color={colors.muted} />}
                         <Text style={styles.amenityPill}>
                           {fac.hasParking ? 'Parking' : 'No parking'}
                         </Text>
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        {fac.hasChangingRooms ? <CheckCircleIcon size={13} color="#111827" /> : <CrossCircleIcon size={13} color="#6B7280" />}
+                        {fac.hasChangingRooms ? <CheckCircleIcon size={13} color={colors.text} /> : <CrossCircleIcon size={13} color={colors.muted} />}
                         <Text style={styles.amenityPill}>
                           {fac.hasChangingRooms ? 'Changing rooms' : 'No changing rooms'}
                         </Text>
@@ -172,7 +172,7 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
           {/* Tournament Organizer Notice (From Figma & SRS) */}
           <View style={styles.organizerNotice}>
             <View style={{ marginRight: 10 }}>
-              <TrophyIcon size={22} color="#111827" />
+              <TrophyIcon size={22} color={colors.text} />
             </View>
             <View style={styles.noticeBody}>
               <Text style={styles.noticeTitle}>Tournament Selection</Text>
@@ -187,10 +187,10 @@ export const VenueDetailsScreen: React.FC<VenueDetailsScreenProps> = ({ venue, o
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: c.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -199,27 +199,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.line,
   },
   backButton: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
   backIcon: {
     fontSize: 20,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   topBarTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
     flex: 1,
     textAlign: 'center',
     marginHorizontal: 10,
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -254,16 +254,16 @@ const styles = StyleSheet.create({
   venueName: {
     fontSize: 22,
     fontWeight: '800',
-    color: Colors.textPrimary,
+    color: c.text,
     marginBottom: 4,
   },
   locationSubtitle: {
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     lineHeight: 20,
   },
   rateBox: {
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: c.successTint,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
@@ -272,15 +272,15 @@ const styles = StyleSheet.create({
   rateAmount: {
     fontSize: 15,
     fontWeight: '800',
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   rateUnit: {
     fontSize: 10,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     fontWeight: '500',
   },
   distanceBadge: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: c.infoSoft,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   distanceText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#1D4ED8',
+    color: c.info,
   },
   actionRow: {
     flexDirection: 'row',
@@ -304,18 +304,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   callBtn: {
-    backgroundColor: Colors.primary,
+    backgroundColor: c.primary,
   },
   callBtnText: {
-    color: Colors.white,
+    color: c.onStrong,
     fontSize: 14,
     fontWeight: '700',
   },
   dirBtn: {
-    backgroundColor: Colors.textPrimary,
+    backgroundColor: c.text,
   },
   dirBtnText: {
-    color: Colors.white,
+    color: c.onStrong,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -325,28 +325,28 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
     marginBottom: 12,
   },
   amenitiesGrid: {
     gap: 12,
   },
   facilityCard: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   facilitySport: {
     fontSize: 15,
     fontWeight: '700',
-    color: Colors.primaryDark,
+    color: c.accent,
     marginBottom: 2,
   },
   facilityCourts: {
     fontSize: 13,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginBottom: 10,
   },
   amenityPills: {
@@ -357,23 +357,23 @@ const styles = StyleSheet.create({
   amenityPill: {
     fontSize: 11,
     fontWeight: '500',
-    color: Colors.textSecondary,
-    backgroundColor: Colors.surfaceSecondary,
+    color: c.textSoft,
+    backgroundColor: c.subtle,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   noFacilitiesText: {
     fontSize: 13,
-    color: Colors.textMuted,
+    color: c.faint,
   },
   organizerNotice: {
     flexDirection: 'row',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: c.warningSoft,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: c.warningLine,
   },
   noticeIcon: {
     fontSize: 24,
@@ -385,12 +385,12 @@ const styles = StyleSheet.create({
   noticeTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#92400E',
+    color: c.warning,
     marginBottom: 2,
   },
   noticeDescription: {
     fontSize: 12,
-    color: '#B45309',
+    color: c.warning,
     lineHeight: 18,
   },
-});
+}));

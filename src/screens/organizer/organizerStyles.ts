@@ -1,42 +1,16 @@
-import { StyleSheet } from 'react-native';
+import { themedStyles } from '../../theme/theme';
 
-export const ORG_COLORS = {
-  bg: '#FFFFFF',
-  surface: '#F8FAFC',
-  card: '#FFFFFF',
-  border: '#E5E7EB',
-  borderLight: '#F1F5F9',
-  navy: '#111A2B',
-  navySoft: '#1E293B',
-  ink: '#0F172A',
-  muted: '#64748B',
-  mutedLight: '#94A3B8',
-  lime: '#C6EA5C',
-  limeEyebrow: '#B8E055',
-  oliveBg: '#EFF6E3',
-  olivePill: '#EAF5D4',
-  oliveText: '#4D7C0F',
-  oliveBanner: '#F1F4E5',
-  oliveBannerTitle: '#3F6212',
-  slateBanner: '#E9EEF5',
-  slateBannerTitle: '#1E3A5F',
-  amberBg: '#FEF3C7',
-  amberText: '#92400E',
-  roseBg: '#FEE2E2',
-  roseText: '#DC2626',
-};
-
-export const orgStyles = StyleSheet.create({
+export const useOrgStyles = themedStyles((c) => ({
   safe: {
     flex: 1,
-    backgroundColor: ORG_COLORS.bg,
+    backgroundColor: c.card,
     alignItems: 'center',
   },
   frame: {
     flex: 1,
     width: '100%',
     maxWidth: 640,
-    backgroundColor: ORG_COLORS.bg,
+    backgroundColor: c.card,
   },
   header: {
     minHeight: 58,
@@ -44,9 +18,9 @@ export const orgStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: ORG_COLORS.bg,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: ORG_COLORS.borderLight,
+    borderBottomColor: c.line,
   },
   brandRow: {
     flexDirection: 'row',
@@ -61,11 +35,11 @@ export const orgStyles = StyleSheet.create({
   brandTitle: {
     fontSize: 19,
     fontWeight: '800',
-    color: ORG_COLORS.ink,
+    color: c.text,
     letterSpacing: -0.4,
   },
   brandAccent: {
-    color: ORG_COLORS.oliveText,
+    color: c.olive,
   },
   headerActions: {
     flexDirection: 'row',
@@ -77,15 +51,15 @@ export const orgStyles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
-    backgroundColor: ORG_COLORS.bg,
+    borderColor: c.line,
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
   headerIconBtnActive: {
-    borderColor: ORG_COLORS.lime,
-    backgroundColor: '#F7FCEB',
+    borderColor: c.lime,
+    backgroundColor: c.oliveSoft,
   },
   unreadBadgeDot: {
     position: 'absolute',
@@ -94,11 +68,11 @@ export const orgStyles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#EF4444',
+    backgroundColor: c.dangerSolid,
   },
   scroll: {
     flex: 1,
-    backgroundColor: ORG_COLORS.bg,
+    backgroundColor: c.card,
   },
   scrollContent: {
     paddingHorizontal: 18,
@@ -108,12 +82,12 @@ export const orgStyles = StyleSheet.create({
   pageTitle: {
     fontSize: 25,
     fontWeight: '800',
-    color: ORG_COLORS.ink,
+    color: c.text,
     letterSpacing: -0.5,
   },
   pageSubtitle: {
     fontSize: 13,
-    color: ORG_COLORS.muted,
+    color: c.muted,
     marginTop: 4,
     marginBottom: 18,
     lineHeight: 19,
@@ -128,11 +102,11 @@ export const orgStyles = StyleSheet.create({
   backLinkText: {
     fontSize: 13,
     fontWeight: '700',
-    color: ORG_COLORS.muted,
+    color: c.muted,
   },
   // 01 Home Hero
   heroCard: {
-    backgroundColor: ORG_COLORS.navy,
+    backgroundColor: c.strong,
     borderRadius: 18,
     padding: 20,
     marginBottom: 14,
@@ -140,27 +114,27 @@ export const orgStyles = StyleSheet.create({
   heroEyebrow: {
     fontSize: 10,
     fontWeight: '800',
-    color: ORG_COLORS.limeEyebrow,
+    color: c.lime,
     letterSpacing: 1.2,
     marginBottom: 10,
   },
   heroHeading: {
     fontSize: 26,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: c.onStrong,
     lineHeight: 30,
     letterSpacing: -0.5,
     marginBottom: 8,
   },
   heroDesc: {
     fontSize: 13,
-    color: '#CBD5E1',
+    color: c.onStrongMuted,
     lineHeight: 18,
     marginBottom: 16,
   },
   heroLimeBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: ORG_COLORS.lime,
+    backgroundColor: c.lime,
     paddingHorizontal: 18,
     paddingVertical: 11,
     borderRadius: 10,
@@ -168,7 +142,7 @@ export const orgStyles = StyleSheet.create({
   heroLimeBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: ORG_COLORS.ink,
+    color: c.onLime,
   },
   // 3 KPI Grid
   kpiRow: {
@@ -178,29 +152,29 @@ export const orgStyles = StyleSheet.create({
   },
   kpiBox: {
     flex: 1,
-    backgroundColor: ORG_COLORS.surface,
+    backgroundColor: c.background,
     borderRadius: 14,
     paddingVertical: 16,
     paddingHorizontal: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: ORG_COLORS.borderLight,
+    borderColor: c.line,
   },
   kpiVal: {
     fontSize: 22,
     fontWeight: '800',
-    color: ORG_COLORS.ink,
+    color: c.text,
     marginBottom: 3,
   },
   kpiLbl: {
     fontSize: 11,
     fontWeight: '600',
-    color: ORG_COLORS.muted,
+    color: c.muted,
   },
   sectionHeading: {
     fontSize: 17,
     fontWeight: '800',
-    color: ORG_COLORS.ink,
+    color: c.text,
     marginBottom: 10,
   },
   // Quick Actions List
@@ -213,13 +187,13 @@ export const orgStyles = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: ORG_COLORS.borderLight,
+    borderBottomColor: c.line,
   },
   softIconCircle: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: ORG_COLORS.oliveBg,
+    backgroundColor: c.oliveSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -227,7 +201,7 @@ export const orgStyles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#EDF2F7',
+    backgroundColor: c.slateSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -237,16 +211,16 @@ export const orgStyles = StyleSheet.create({
   quickActionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: ORG_COLORS.ink,
+    color: c.text,
   },
   quickActionSub: {
     fontSize: 12,
-    color: ORG_COLORS.muted,
+    color: c.muted,
     marginTop: 2,
   },
   // Primary Navy & Outlined Buttons
   navyPrimaryBtn: {
-    backgroundColor: ORG_COLORS.navy,
+    backgroundColor: c.strong,
     borderRadius: 10,
     paddingVertical: 12,
     paddingHorizontal: 18,
@@ -257,7 +231,7 @@ export const orgStyles = StyleSheet.create({
   },
   navyPrimaryBtnSelf: {
     alignSelf: 'flex-start',
-    backgroundColor: ORG_COLORS.navy,
+    backgroundColor: c.strong,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 16,
@@ -269,12 +243,12 @@ export const orgStyles = StyleSheet.create({
   navyPrimaryText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   outlineBtn: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 16,
@@ -285,9 +259,9 @@ export const orgStyles = StyleSheet.create({
   },
   outlineBtnSelf: {
     alignSelf: 'flex-start',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     borderRadius: 10,
     paddingVertical: 9,
     paddingHorizontal: 14,
@@ -295,14 +269,14 @@ export const orgStyles = StyleSheet.create({
   outlineBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: ORG_COLORS.ink,
+    color: c.text,
   },
   // Tournament Card (Screen 01 & 02)
   tourneyCard: {
-    backgroundColor: ORG_COLORS.card,
+    backgroundColor: c.card,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     padding: 12,
     marginBottom: 14,
   },
@@ -315,11 +289,15 @@ export const orgStyles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
+  tourneyBannerPhoto: {
+    aspectRatio: 16 / 9,
+    overflow: 'hidden',
+  },
   tourneyBannerOlive: {
-    backgroundColor: ORG_COLORS.oliveBanner,
+    backgroundColor: c.oliveSoft,
   },
   tourneyBannerSlate: {
-    backgroundColor: ORG_COLORS.slateBanner,
+    backgroundColor: c.slateSoft,
   },
   tourneyBannerTitle: {
     flex: 1,
@@ -337,7 +315,7 @@ export const orgStyles = StyleSheet.create({
     marginBottom: 6,
   },
   sportPill: {
-    backgroundColor: ORG_COLORS.olivePill,
+    backgroundColor: c.oliveSoft,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 6,
@@ -345,7 +323,7 @@ export const orgStyles = StyleSheet.create({
   sportPillText: {
     fontSize: 11,
     fontWeight: '700',
-    color: ORG_COLORS.oliveText,
+    color: c.olive,
   },
   statusMiniPill: {
     paddingHorizontal: 8,
@@ -358,13 +336,13 @@ export const orgStyles = StyleSheet.create({
   },
   dateLabel: {
     fontSize: 12,
-    color: ORG_COLORS.muted,
+    color: c.muted,
     fontWeight: '500',
   },
   tourneyTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: ORG_COLORS.ink,
+    color: c.text,
     marginBottom: 5,
   },
   tourneyFootRow: {
@@ -375,13 +353,13 @@ export const orgStyles = StyleSheet.create({
   },
   tourneySubMeta: {
     fontSize: 12,
-    color: ORG_COLORS.muted,
+    color: c.muted,
     flex: 1,
   },
   detailsLinkText: {
     fontSize: 12,
     fontWeight: '800',
-    color: ORG_COLORS.oliveText,
+    color: c.olive,
   },
   tourneyQuickLinks: {
     flexDirection: 'row',
@@ -390,52 +368,52 @@ export const orgStyles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: ORG_COLORS.borderLight,
+    borderTopColor: c.line,
   },
   smallChipBtn: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: ORG_COLORS.surface,
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
   },
   smallChipBtnDark: {
-    backgroundColor: ORG_COLORS.navy,
-    borderColor: ORG_COLORS.navy,
+    backgroundColor: c.strong,
+    borderColor: c.strong,
   },
   smallChipBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: ORG_COLORS.ink,
+    color: c.text,
   },
   smallChipBtnLightText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   // Form Fields (03 Create Tournament & Modals)
   fieldLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: ORG_COLORS.ink,
+    color: c.text,
     marginBottom: 6,
     marginTop: 12,
   },
   inputBox: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     borderRadius: 10,
     paddingHorizontal: 13,
     paddingVertical: 11,
     fontSize: 13,
-    color: ORG_COLORS.ink,
+    color: c.text,
   },
   selectBox: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     borderRadius: 10,
     paddingHorizontal: 13,
     paddingVertical: 12,
@@ -446,7 +424,7 @@ export const orgStyles = StyleSheet.create({
   selectBoxText: {
     fontSize: 13,
     fontWeight: '500',
-    color: ORG_COLORS.ink,
+    color: c.text,
   },
   rowTwoCol: {
     flexDirection: 'row',
@@ -457,13 +435,13 @@ export const orgStyles = StyleSheet.create({
     marginTop: 8,
     fontSize: 12,
     fontWeight: '700',
-    color: ORG_COLORS.oliveText,
+    color: c.olive,
   },
   // Card Container (04 Teams, 05 Bracket, 06 Schedule)
   listCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     borderRadius: 14,
     padding: 15,
     marginBottom: 12,
@@ -478,18 +456,18 @@ export const orgStyles = StyleSheet.create({
   listCardTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: ORG_COLORS.ink,
+    color: c.text,
     flex: 1,
   },
   listCardSub: {
     fontSize: 12,
-    color: ORG_COLORS.muted,
+    color: c.muted,
     lineHeight: 18,
   },
   eyebrowMuted: {
     fontSize: 10,
     fontWeight: '700',
-    color: ORG_COLORS.mutedLight,
+    color: c.faint,
     letterSpacing: 0.7,
     textTransform: 'uppercase',
     marginBottom: 6,
@@ -500,9 +478,9 @@ export const orgStyles = StyleSheet.create({
     marginRight: 14,
   },
   bracketCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     borderRadius: 12,
     padding: 12,
     marginBottom: 10,
@@ -516,35 +494,35 @@ export const orgStyles = StyleSheet.create({
   bracketTeamName: {
     fontSize: 13,
     fontWeight: '500',
-    color: ORG_COLORS.ink,
+    color: c.text,
     flex: 1,
     marginRight: 8,
   },
   bracketTeamWinner: {
     fontWeight: '800',
-    color: ORG_COLORS.oliveText,
+    color: c.olive,
   },
   bracketScore: {
     fontSize: 13,
     fontWeight: '700',
-    color: ORG_COLORS.ink,
+    color: c.text,
   },
   // Scoreboard Card (07)
   liveTagPill: {
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 6,
-    backgroundColor: ORG_COLORS.roseBg,
+    backgroundColor: c.dangerSoft,
   },
   liveTagText: {
     fontSize: 11,
     fontWeight: '800',
-    color: ORG_COLORS.roseText,
+    color: c.danger,
   },
   scoreControlCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     borderRadius: 16,
     paddingVertical: 22,
     paddingHorizontal: 14,
@@ -560,28 +538,28 @@ export const orgStyles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#EDF2F7',
+    backgroundColor: c.slateSoft,
     marginBottom: 10,
   },
   monogramPillAlt: {
-    backgroundColor: '#FCEEE3',
+    backgroundColor: c.warningSoft,
   },
   monogramText: {
     fontSize: 13,
     fontWeight: '800',
-    color: ORG_COLORS.ink,
+    color: c.text,
   },
   scoreTeamTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: ORG_COLORS.ink,
+    color: c.text,
     textAlign: 'center',
     marginBottom: 8,
   },
   scoreHugeNum: {
     fontSize: 34,
     fontWeight: '900',
-    color: ORG_COLORS.ink,
+    color: c.text,
     marginBottom: 14,
   },
   stepperRow: {
@@ -592,16 +570,16 @@ export const orgStyles = StyleSheet.create({
     width: 42,
     height: 36,
     borderRadius: 9,
-    backgroundColor: ORG_COLORS.oliveBg,
+    backgroundColor: c.oliveSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   // Grouped Settings Box (09)
   settingsGroupCard: {
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     marginTop: 14,
     marginBottom: 18,
     overflow: 'hidden',
@@ -615,26 +593,26 @@ export const orgStyles = StyleSheet.create({
   },
   settingsGroupDivider: {
     height: 1,
-    backgroundColor: ORG_COLORS.borderLight,
+    backgroundColor: c.line,
   },
   settingsGroupLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: ORG_COLORS.ink,
+    color: c.text,
   },
   checkboxBox: {
     width: 20,
     height: 20,
     borderRadius: 5,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
+    borderColor: c.line,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
   },
   checkboxBoxChecked: {
-    borderColor: ORG_COLORS.navy,
-    backgroundColor: ORG_COLORS.surface,
+    borderColor: c.strong,
+    backgroundColor: c.background,
   },
   // Switch Workspace Cards (10)
   workspaceCardItem: {
@@ -644,16 +622,16 @@ export const orgStyles = StyleSheet.create({
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
-    backgroundColor: '#FFFFFF',
+    borderColor: c.line,
+    backgroundColor: c.card,
     marginBottom: 10,
   },
   workspaceCardActive: {
-    borderColor: ORG_COLORS.lime,
-    backgroundColor: '#F9FDF0',
+    borderColor: c.lime,
+    backgroundColor: c.oliveSoft,
   },
   activeBadgePill: {
-    backgroundColor: ORG_COLORS.olivePill,
+    backgroundColor: c.oliveSoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -661,7 +639,7 @@ export const orgStyles = StyleSheet.create({
   activeBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: ORG_COLORS.oliveText,
+    color: c.olive,
   },
   // Horizontal selector chips
   selectorScroll: {
@@ -677,28 +655,28 @@ export const orgStyles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: ORG_COLORS.border,
-    backgroundColor: '#FFFFFF',
+    borderColor: c.line,
+    backgroundColor: c.card,
   },
   selectorChipActive: {
-    backgroundColor: ORG_COLORS.navy,
-    borderColor: ORG_COLORS.navy,
+    backgroundColor: c.strong,
+    borderColor: c.strong,
   },
   selectorChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: ORG_COLORS.muted,
+    color: c.muted,
   },
   selectorChipTextActive: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontWeight: '700',
   },
   // Bottom Nav (5 tabs matching mockups)
   bottomNav: {
     minHeight: 62,
     borderTopWidth: 1,
-    borderTopColor: ORG_COLORS.border,
-    backgroundColor: '#FFFFFF',
+    borderTopColor: c.line,
+    backgroundColor: c.card,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
@@ -714,40 +692,40 @@ export const orgStyles = StyleSheet.create({
   tabLabel: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: ORG_COLORS.mutedLight,
+    color: c.faint,
   },
   tabLabelActive: {
-    color: ORG_COLORS.ink,
+    color: c.text,
     fontWeight: '800',
   },
   feedbackBox: {
-    backgroundColor: ORG_COLORS.olivePill,
+    backgroundColor: c.oliveSoft,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
     marginBottom: 12,
   },
   feedbackBoxErr: {
-    backgroundColor: ORG_COLORS.roseBg,
+    backgroundColor: c.dangerSoft,
   },
   feedbackText: {
     fontSize: 12,
     fontWeight: '700',
-    color: ORG_COLORS.oliveText,
+    color: c.olive,
   },
   feedbackTextErr: {
-    color: ORG_COLORS.roseText,
+    color: c.danger,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: c.scrim,
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     padding: 20,
     maxHeight: '85%',
   },
-});
+}));

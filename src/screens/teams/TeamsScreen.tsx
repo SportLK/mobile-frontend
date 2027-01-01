@@ -31,12 +31,17 @@ import {
   MailIcon,
   PlusIcon,
 } from '../../components/AppIcons';
+import { themedStyles, useColors } from '../../theme/theme';
+import { ImageField } from '../../components/ImageField';
+import { TeamLogo } from '../../components/TeamLogo';
 
 interface TeamsScreenProps {
   onBack?: () => void;
 }
 
 export default function TeamsScreen({ onBack }: TeamsScreenProps) {
+  const s = useStyles();
+  const colors = useColors();
   const { accessToken, userId, userName, userEmail, userCity, roles } = useAuth();
 
   // Navigation & Sub-views
@@ -65,6 +70,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
   const [formSportType, setFormSportType] = useState<SportType>('CRICKET');
   const [formCity, setFormCity] = useState(userCity || 'Colombo');
   const [formBio, setFormBio] = useState('');
+  const [formLogo, setFormLogo] = useState('');
 
   // Form fields: Squad Role & Jersey assignment among joined players
   const [formMemberRole, setFormMemberRole] = useState<TeamMemberRole>('SQUAD_PLAYER');
@@ -166,6 +172,13 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
   };
 
   // ── 1. Create Team ─────────────────────────────────────────────────────────
+  const openCreateTeam = () => {
+    setFormTeamName('');
+    setFormBio('');
+    setFormLogo('');
+    setCreateTeamModal(true);
+  };
+
   const handleCreateTeam = async () => {
     if (!roles.includes('team_manager')) {
       Alert.alert('Team Manager approval required', 'Apply for the Team Manager role and wait for approval before creating a team.');
@@ -188,6 +201,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
           sportType: formSportType,
           primaryLocationCity: formCity.trim() || userCity || 'Colombo',
           teamBio: formBio.trim() || undefined,
+          logoUrl: formLogo || undefined,
         },
         accessToken,
       );
@@ -195,6 +209,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
       setCreateTeamModal(false);
       setFormTeamName('');
       setFormBio('');
+      setFormLogo('');
       Alert.alert('Team Created', `"${created.teamName || formTeamName.trim()}" has been established! You are registered as Captain.`);
     } catch (error) {
       Alert.alert('Team not created', error instanceof Error ? error.message : 'The backend could not create this team.');
@@ -209,7 +224,8 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
       ...selectedTeam,
       teamName: formTeamName.trim() || selectedTeam.teamName,
       primaryLocationCity: formCity.trim() || selectedTeam.primaryLocationCity,
-      teamBio: formBio.trim() || selectedTeam.teamBio,
+      teamBio: formBio.trim(),
+      logoUrl: formLogo,
     };
 
     try {
@@ -219,7 +235,8 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
           {
             teamName: updated.teamName,
             primaryLocationCity: updated.primaryLocationCity || undefined,
-            teamBio: updated.teamBio || undefined,
+            teamBio: updated.teamBio ?? undefined,
+            logoUrl: updated.logoUrl ?? undefined,
           },
           accessToken,
         );
@@ -431,15 +448,15 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {Boolean(onBack) && (
             <TouchableOpacity onPress={onBack} style={s.headerBackBtn} hitSlop={8} accessibilityLabel="Go back">
-              <BackIcon size={18} color="#111827" />
+              <BackIcon size={18} color={colors.text} />
             </TouchableOpacity>
           )}
           <Text style={s.headerTitle}>Teams & Squads</Text>
         </View>
         {roles.includes('team_manager') && (
-          <TouchableOpacity style={s.createBtn} onPress={() => setCreateTeamModal(true)}>
+          <TouchableOpacity style={s.createBtn} onPress={openCreateTeam}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <PlusIcon size={14} color="#FFFFFF" />
+              <PlusIcon size={14} color={colors.onStrong} />
               <Text style={s.createBtnText}>Create Team</Text>
             </View>
           </TouchableOpacity>
@@ -494,7 +511,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                     : 'Check your Invites tab for email invitations or explore existing teams to request to join.'}
                 </Text>
                 {roles.includes('team_manager') && (
-                  <TouchableOpacity style={s.primaryBtn} onPress={() => setCreateTeamModal(true)}>
+                  <TouchableOpacity style={s.primaryBtn} onPress={openCreateTeam}>
                     <Text style={s.primaryBtnText}>Create Your First Team</Text>
                   </TouchableOpacity>
                 )}
@@ -516,11 +533,14 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                         </View>
                       </View>
                       <View style={[s.cityTag, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
-                        <LocationPinIcon size={11} color="#111827" />
+                        <LocationPinIcon size={11} color={colors.text} />
                         <Text style={s.cityTagText}>{team.primaryLocationCity || 'Sri Lanka'}</Text>
                       </View>
                     </View>
-                    <Text style={s.teamName}>{team.teamName}</Text>
+                    <View style={s.teamTitleRow}>
+                      <TeamLogo team={team} size={36} />
+                      <Text style={[s.teamName, { flex: 1, marginBottom: 0 }]}>{team.teamName}</Text>
+                    </View>
                     {Boolean(team.teamBio) && <Text style={s.teamBio} numberOfLines={2}>{team.teamBio}</Text>}
                     <View style={s.teamMeta}>
                       <Text style={s.metaText}>
@@ -555,7 +575,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                 placeholder="Search teams by name, sport, or city..."
                 value={search}
                 onChangeText={setSearch}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.faint}
               />
             </View>
 
@@ -572,11 +592,14 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                       <Text style={s.sportTagText}>{team.sportType}</Text>
                     </View>
                     <View style={[s.cityTag, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
-                      <LocationPinIcon size={11} color="#111827" />
+                      <LocationPinIcon size={11} color={colors.text} />
                       <Text style={s.cityTagText}>{team.primaryLocationCity || 'Sri Lanka'}</Text>
                     </View>
                   </View>
-                  <Text style={s.teamName}>{team.teamName}</Text>
+                  <View style={s.teamTitleRow}>
+                    <TeamLogo team={team} size={36} />
+                    <Text style={[s.teamName, { flex: 1, marginBottom: 0 }]}>{team.teamName}</Text>
+                  </View>
                   {Boolean(team.teamBio) && <Text style={s.teamBio} numberOfLines={2}>{team.teamBio}</Text>}
                   <View style={s.teamMeta}>
                     <Text style={s.metaText}>
@@ -598,7 +621,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                         <Text style={s.primaryActionText}>Request to Join</Text>
-                        <PlusIcon size={13} color="#FFFFFF" />
+                        <PlusIcon size={13} color={colors.onStrong} />
                       </View>
                     </TouchableOpacity>
                   </View>
@@ -613,7 +636,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
           <View style={s.section}>
             <View style={s.infoBanner}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <MailIcon size={15} color="#065F46" />
+                <MailIcon size={15} color={colors.success} />
                 <Text style={s.infoBannerTitle}>Team Invitations</Text>
               </View>
               <Text style={s.infoBannerSub}>
@@ -637,7 +660,10 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                       <Text style={s.statusChipText}>INVITED</Text>
                     </View>
                   </View>
-                  <Text style={s.teamName}>{inv.team?.teamName || 'SportLK Squad'}</Text>
+                  <View style={s.teamTitleRow}>
+                    <TeamLogo team={inv.team} size={36} />
+                    <Text style={[s.teamName, { flex: 1, marginBottom: 0 }]}>{inv.team?.teamName || 'SportLK Squad'}</Text>
+                  </View>
                   <Text style={s.metaText}>
                     Manager:{' '}
                     <Text style={s.metaBold}>
@@ -677,7 +703,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
               {/* Header */}
               <View style={s.profileHeaderBar}>
                 <TouchableOpacity onPress={() => setSelectedTeam(null)} style={s.backBtn} hitSlop={8} accessibilityLabel="Go back">
-                  <BackIcon size={18} color="#111827" />
+                  <BackIcon size={18} color={colors.text} />
                 </TouchableOpacity>
                 <Text style={s.profileHeaderBarTitle}>Team Profile</Text>
                 {isManagerOfTeam(selectedTeam) ? (
@@ -686,6 +712,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                       setFormTeamName(selectedTeam.teamName);
                       setFormCity(selectedTeam.primaryLocationCity || 'Colombo');
                       setFormBio(selectedTeam.teamBio || '');
+                      setFormLogo(selectedTeam.logoUrl || '');
                       setEditTeamModal(true);
                     }}
                     style={s.editBtn}
@@ -700,14 +727,14 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
             <ScrollView showsVerticalScrollIndicator={false}>
               {/* Profile Hero */}
               <View style={s.profileHero}>
-                <View style={s.profileBadge}>
-                  <Text style={s.profileBadgeText}>{selectedTeam.teamName.slice(0, 2).toUpperCase()}</Text>
+                <View style={{ marginBottom: 10 }}>
+                  <TeamLogo team={selectedTeam} size={64} />
                 </View>
                 <Text style={s.profileTitle}>{selectedTeam.teamName}</Text>
                 <View style={s.profileMetaRow}>
                   <View style={s.sportTag}><Text style={s.sportTagText}>{selectedTeam.sportType}</Text></View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <LocationPinIcon size={12} color="#111827" />
+                    <LocationPinIcon size={12} color={colors.text} />
                     <Text style={s.profileLocation}>{selectedTeam.primaryLocationCity || 'Sri Lanka'}</Text>
                   </View>
                   <View style={s.statusTag}><Text style={s.statusTagText}>{selectedTeam.status}</Text></View>
@@ -729,24 +756,24 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                       }}
                     >
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <MailIcon size={14} color="#FFFFFF" />
+                        <MailIcon size={14} color={colors.onStrong} />
                         <Text style={s.profileActionText}>Invite Player by Email</Text>
                       </View>
                     </TouchableOpacity>
                   </View>
                 ) : !isMemberOfTeam(selectedTeam) ? (
                   <TouchableOpacity
-                    style={[s.profileActionBtn, { backgroundColor: '#059669', alignSelf: 'stretch', marginTop: 12, alignItems: 'center' }]}
+                    style={[s.profileActionBtn, { backgroundColor: colors.primaryStrong, alignSelf: 'stretch', marginTop: 12, alignItems: 'center' }]}
                     onPress={() => handleSendJoinRequest(selectedTeam)}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                       <Text style={s.profileActionText}>Request to Join Squad</Text>
-                      <PlusIcon size={13} color="#FFFFFF" />
+                      <PlusIcon size={13} color={colors.onStrong} />
                     </View>
                   </TouchableOpacity>
                 ) : (
                   <View style={s.joinedMemberBanner}>
-                    <CheckIcon size={13} color="#065F46" />
+                    <CheckIcon size={13} color={colors.success} />
                     <Text style={s.joinedMemberBannerText}>You are a joined member of this squad</Text>
                   </View>
                 )}
@@ -843,7 +870,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                                 style={s.removeMemberBtn}
                                 onPress={() => handleRemoveMember(m)}
                               >
-                                <CloseIcon size={13} color="#111827" />
+                                <CloseIcon size={13} color={colors.text} />
                               </TouchableOpacity>
                             )}
                           </View>
@@ -903,7 +930,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                      <MailIcon size={14} color="#065F46" />
+                      <MailIcon size={14} color={colors.success} />
                       <Text style={s.inviteBannerBtnText}>Invite Player by Email</Text>
                     </View>
                   </TouchableOpacity>
@@ -974,13 +1001,16 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
             <Text style={s.modalTitle}>Establish Sports Team</Text>
             <Text style={s.modalSub}>Create your squad, invite players by email, and assign roles once they join.</Text>
 
+            <Text style={s.inputLabel}>LOGO</Text>
+            <ImageField kind="logo" value={formLogo} onChange={setFormLogo} />
+
             <Text style={s.inputLabel}>TEAM NAME *</Text>
             <TextInput
               style={s.input}
               placeholder="e.g. Colombo Falcons CC"
               value={formTeamName}
               onChangeText={setFormTeamName}
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.faint}
             />
 
             <Text style={s.inputLabel}>SPORT TYPE *</Text>
@@ -1002,7 +1032,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
               placeholder="e.g. Colombo"
               value={formCity}
               onChangeText={setFormCity}
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.faint}
             />
 
             <Text style={s.inputLabel}>TEAM BIO / DESCRIPTION</Text>
@@ -1013,7 +1043,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
               numberOfLines={3}
               value={formBio}
               onChangeText={setFormBio}
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.faint}
             />
 
             <View style={s.modalActions}>
@@ -1034,6 +1064,9 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setEditTeamModal(false)} />
           <View style={s.modalBox}>
             <Text style={s.modalTitle}>Edit Team Profile</Text>
+
+            <Text style={s.inputLabel}>LOGO</Text>
+            <ImageField kind="logo" value={formLogo} onChange={setFormLogo} />
 
             <Text style={s.inputLabel}>TEAM NAME</Text>
             <TextInput
@@ -1099,7 +1132,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                         {member.user?.email ? ` · ${member.user.email}` : ''}
                       </Text>
                     </View>
-                    {active && <CheckIcon size={15} color="#059669" />}
+                    {active && <CheckIcon size={15} color={colors.accent} />}
                   </TouchableOpacity>
                 );
               })}
@@ -1127,7 +1160,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
               keyboardType="number-pad"
               value={formJersey}
               onChangeText={setFormJersey}
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.faint}
               maxLength={3}
             />
             {Boolean(usedJerseyHint) && (
@@ -1139,7 +1172,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                 <Text style={s.modalCancelText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[s.modalSubmit, (savingRole || !selectedMember) && { backgroundColor: '#9CA3AF' }]}
+                style={[s.modalSubmit, (savingRole || !selectedMember) && { backgroundColor: colors.faint }]}
                 disabled={savingRole || !selectedMember}
                 onPress={handleUpdateMemberRole}
               >
@@ -1169,7 +1202,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.faint}
             />
 
             {matchingPlayers.length > 0 && (
@@ -1192,7 +1225,7 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
                 <Text style={s.modalCancelText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[s.modalSubmit, sendingInvite && { backgroundColor: '#9CA3AF' }]}
+                style={[s.modalSubmit, sendingInvite && { backgroundColor: colors.faint }]}
                 disabled={sendingInvite}
                 onPress={handleSendInvitation}
               >
@@ -1206,171 +1239,170 @@ export default function TeamsScreen({ onBack }: TeamsScreenProps) {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9FAFB' },
+const useStyles = themedStyles((c) => ({
+  container: { flex: 1, backgroundColor: c.background },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
   },
-  headerTitle: { fontSize: 19, fontWeight: '800', color: '#111827' },
-  headerBackBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center' },
-  createBtn: { backgroundColor: '#111827', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
-  createBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
-  navTabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5E7EB', paddingHorizontal: 12 },
+  headerTitle: { fontSize: 19, fontWeight: '800', color: c.text },
+  headerBackBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.subtle, alignItems: 'center', justifyContent: 'center' },
+  createBtn: { backgroundColor: c.strong, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
+  createBtnText: { color: c.onStrong, fontSize: 11, fontWeight: '700' },
+  navTabs: { flexDirection: 'row', backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 12 },
   navTab: { flex: 1, paddingVertical: 12, alignItems: 'center' },
-  navTabActive: { borderBottomWidth: 2, borderBottomColor: '#059669' },
-  navTabText: { fontSize: 12, fontWeight: '600', color: '#6B7280' },
-  navTabTextActive: { color: '#059669', fontWeight: '800' },
+  navTabActive: { borderBottomWidth: 2, borderBottomColor: c.primaryStrong },
+  navTabText: { fontSize: 12, fontWeight: '600', color: c.muted },
+  navTabTextActive: { color: c.accent, fontWeight: '800' },
   content: { flex: 1, padding: 16 },
   section: { paddingBottom: 40 },
   searchWrap: { marginBottom: 12 },
-  searchInput: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 13, color: '#111827' },
-  emptyBox: { backgroundColor: '#FFFFFF', padding: 24, borderRadius: 14, alignItems: 'center', borderWidth: 1, borderColor: '#E5E7EB', marginTop: 14 },
-  emptyTitle: { fontSize: 15, fontWeight: '700', color: '#111827', marginBottom: 4 },
-  emptySub: { fontSize: 12, color: '#6B7280', textAlign: 'center', lineHeight: 17, marginBottom: 16 },
-  primaryBtn: { backgroundColor: '#059669', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
-  primaryBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  teamCard: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: '#E5E7EB', elevation: 1 },
+  searchInput: { backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 13, color: c.text },
+  emptyBox: { backgroundColor: c.card, padding: 24, borderRadius: 14, alignItems: 'center', borderWidth: 1, borderColor: c.line, marginTop: 14 },
+  emptyTitle: { fontSize: 15, fontWeight: '700', color: c.text, marginBottom: 4 },
+  emptySub: { fontSize: 12, color: c.muted, textAlign: 'center', lineHeight: 17, marginBottom: 16 },
+  primaryBtn: { backgroundColor: c.primaryStrong, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
+  primaryBtnText: { color: c.onStrong, fontSize: 12, fontWeight: '700' },
+  teamCard: { backgroundColor: c.card, borderRadius: 14, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: c.line, elevation: 1 },
   teamCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  sportTag: { backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
-  sportTagText: { color: '#059669', fontSize: 10, fontWeight: '800' },
-  roleOwnerBadge: { backgroundColor: '#E0E7FF', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 4 },
-  roleJoinedBadge: { backgroundColor: '#F3F4F6' },
-  roleOwnerBadgeText: { color: '#3730A3', fontSize: 9, fontWeight: '800' },
-  roleJoinedBadgeText: { color: '#4B5563' },
+  sportTag: { backgroundColor: c.successSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
+  sportTagText: { color: c.accent, fontSize: 10, fontWeight: '800' },
+  roleOwnerBadge: { backgroundColor: c.infoSoft, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 4 },
+  roleJoinedBadge: { backgroundColor: c.subtle },
+  roleOwnerBadgeText: { color: c.info, fontSize: 9, fontWeight: '800' },
+  roleJoinedBadgeText: { color: c.textSoft },
   cityTag: { paddingHorizontal: 4, paddingVertical: 3 },
-  cityTagText: { color: '#6B7280', fontSize: 11, fontWeight: '500' },
-  teamName: { fontSize: 16, fontWeight: '800', color: '#111827', marginBottom: 4 },
-  teamBio: { fontSize: 12, color: '#4B5563', lineHeight: 17, marginBottom: 10 },
+  cityTagText: { color: c.muted, fontSize: 11, fontWeight: '500' },
+  teamTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+  teamName: { fontSize: 16, fontWeight: '800', color: c.text, marginBottom: 4 },
+  teamBio: { fontSize: 12, color: c.textSoft, lineHeight: 17, marginBottom: 10 },
   teamMeta: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  metaText: { fontSize: 11, color: '#6B7280' },
-  metaBold: { fontWeight: '700', color: '#374151' },
-  metaDot: { marginHorizontal: 6, color: '#9CA3AF' },
+  metaText: { fontSize: 11, color: c.muted },
+  metaBold: { fontWeight: '700', color: c.textSoft },
+  metaDot: { marginHorizontal: 6, color: c.faint },
   teamCardActions: { flexDirection: 'row', gap: 8 },
-  outlineActionBtn: { flex: 1.4, borderWidth: 1, borderColor: '#D1D5DB', paddingVertical: 9, borderRadius: 8, alignItems: 'center' },
-  outlineActionText: { fontSize: 11, fontWeight: '700', color: '#111827' },
-  primaryActionBtn: { flex: 1, backgroundColor: '#059669', paddingVertical: 9, borderRadius: 8, alignItems: 'center' },
-  primaryActionText: { fontSize: 11, fontWeight: '700', color: '#FFFFFF' },
+  outlineActionBtn: { flex: 1.4, borderWidth: 1, borderColor: c.lineStrong, paddingVertical: 9, borderRadius: 8, alignItems: 'center' },
+  outlineActionText: { fontSize: 11, fontWeight: '700', color: c.text },
+  primaryActionBtn: { flex: 1, backgroundColor: c.primaryStrong, paddingVertical: 9, borderRadius: 8, alignItems: 'center' },
+  primaryActionText: { fontSize: 11, fontWeight: '700', color: c.onStrong },
 
   // Invites tab
-  infoBanner: { backgroundColor: '#ECFDF5', borderRadius: 10, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#A7F3D0' },
-  infoBannerTitle: { fontSize: 13, fontWeight: '800', color: '#065F46', marginBottom: 2 },
-  infoBannerSub: { fontSize: 11, color: '#047857', lineHeight: 15 },
+  infoBanner: { backgroundColor: c.successSoft, borderRadius: 10, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: c.successLine },
+  infoBannerTitle: { fontSize: 13, fontWeight: '800', color: c.success, marginBottom: 2 },
+  infoBannerSub: { fontSize: 11, color: c.accent, lineHeight: 15 },
   inviteActionsRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  acceptBtn: { flex: 1, backgroundColor: '#059669', paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
-  acceptBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
-  declineBtn: { borderWidth: 1, borderColor: '#DC2626', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
-  declineBtnText: { color: '#DC2626', fontSize: 11, fontWeight: '600' },
+  acceptBtn: { flex: 1, backgroundColor: c.primaryStrong, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
+  acceptBtnText: { color: c.onStrong, fontSize: 11, fontWeight: '700' },
+  declineBtn: { borderWidth: 1, borderColor: c.dangerSolid, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
+  declineBtnText: { color: c.danger, fontSize: 11, fontWeight: '600' },
 
   // Status chips
-  statusChip: { backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-  statusChipAccepted: { backgroundColor: '#D1FAE5' },
-  statusChipDeclined: { backgroundColor: '#FEE2E2' },
-  statusChipText: { fontSize: 9, fontWeight: '800', color: '#B45309' },
-  statusChipTextAccepted: { color: '#065F46' },
-  statusChipTextDeclined: { color: '#991B1B' },
+  statusChip: { backgroundColor: c.warningSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  statusChipAccepted: { backgroundColor: c.successTint },
+  statusChipDeclined: { backgroundColor: c.dangerSoft },
+  statusChipText: { fontSize: 9, fontWeight: '800', color: c.warning },
+  statusChipTextAccepted: { color: c.success },
+  statusChipTextDeclined: { color: c.danger },
 
   // Full Screen Team Profile View
-  fullModalContainer: { flex: 1, backgroundColor: '#FFFFFF' },
-  profileHeaderBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#E5E7EB' },
-  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center' },
-  profileHeaderBarTitle: { fontSize: 16, fontWeight: '800', color: '#111827' },
+  fullModalContainer: { flex: 1, backgroundColor: c.card },
+  profileHeaderBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.line },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.subtle, alignItems: 'center', justifyContent: 'center' },
+  profileHeaderBarTitle: { fontSize: 16, fontWeight: '800', color: c.text },
   editBtn: { padding: 4 },
-  editBtnText: { fontSize: 13, fontWeight: '700', color: '#111827' },
-  profileHero: { padding: 16, backgroundColor: '#F9FAFB', borderBottomWidth: 1, borderBottomColor: '#E5E7EB', alignItems: 'center' },
-  profileBadge: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#111827', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  profileBadgeText: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
-  profileTitle: { fontSize: 19, fontWeight: '800', color: '#111827', marginBottom: 4, textAlign: 'center' },
+  editBtnText: { fontSize: 13, fontWeight: '700', color: c.text },
+  profileHero: { padding: 16, backgroundColor: c.background, borderBottomWidth: 1, borderBottomColor: c.line, alignItems: 'center' },
+  profileTitle: { fontSize: 19, fontWeight: '800', color: c.text, marginBottom: 4, textAlign: 'center' },
   profileMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  profileLocation: { fontSize: 12, color: '#6B7280' },
-  statusTag: { backgroundColor: '#E0E7FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  statusTagText: { fontSize: 9, fontWeight: '700', color: '#3730A3' },
-  profileBio: { fontSize: 12, color: '#4B5563', textAlign: 'center', lineHeight: 17, marginBottom: 8, paddingHorizontal: 10 },
-  profileManager: { fontSize: 11, color: '#6B7280' },
+  profileLocation: { fontSize: 12, color: c.muted },
+  statusTag: { backgroundColor: c.infoSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  statusTagText: { fontSize: 9, fontWeight: '700', color: c.info },
+  profileBio: { fontSize: 12, color: c.textSoft, textAlign: 'center', lineHeight: 17, marginBottom: 8, paddingHorizontal: 10 },
+  profileManager: { fontSize: 11, color: c.muted },
   profileActionsRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  profileActionBtn: { backgroundColor: '#059669', paddingHorizontal: 16, paddingVertical: 9, borderRadius: 8 },
-  profileActionText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  joinedMemberBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
-  joinedMemberBannerText: { color: '#065F46', fontSize: 11, fontWeight: '700' },
+  profileActionBtn: { backgroundColor: c.primaryStrong, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 8 },
+  profileActionText: { color: c.onStrong, fontSize: 12, fontWeight: '700' },
+  joinedMemberBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: c.successSoft, borderWidth: 1, borderColor: c.successLine },
+  joinedMemberBannerText: { color: c.success, fontSize: 11, fontWeight: '700' },
 
-  profileSubTabs: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E5E7EB', paddingHorizontal: 8 },
+  profileSubTabs: { flexDirection: 'row', backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 8 },
   profileSubTab: { flex: 1, paddingVertical: 10, alignItems: 'center' },
-  profileSubTabActive: { borderBottomWidth: 2, borderBottomColor: '#059669' },
-  profileSubTabText: { fontSize: 11, fontWeight: '600', color: '#6B7280' },
-  profileSubTabTextActive: { color: '#059669', fontWeight: '800' },
+  profileSubTabActive: { borderBottomWidth: 2, borderBottomColor: c.primaryStrong },
+  profileSubTabText: { fontSize: 11, fontWeight: '600', color: c.muted },
+  profileSubTabTextActive: { color: c.accent, fontWeight: '800' },
   profileTabContent: { padding: 16 },
 
   // Joined Players / Roster View
-  memberCard: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
-  memberAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  memberAvatarText: { fontSize: 11, fontWeight: '800', color: '#374151' },
+  memberCard: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line },
+  memberAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: c.line, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  memberAvatarText: { fontSize: 11, fontWeight: '800', color: c.textSoft },
   memberInfo: { flex: 1 },
-  memberName: { fontSize: 13, fontWeight: '700', color: '#111827' },
-  memberEmail: { fontSize: 10, color: '#6B7280', marginTop: 1 },
+  memberName: { fontSize: 13, fontWeight: '700', color: c.text },
+  memberEmail: { fontSize: 10, color: c.muted, marginTop: 1 },
   memberRoleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  roleChip: { backgroundColor: '#F3F4F6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  roleChipCaptain: { backgroundColor: '#FEF3C7' },
-  roleChipVice: { backgroundColor: '#D1FAE5' },
-  roleChipText: { fontSize: 9, fontWeight: '700', color: '#6B7280' },
-  roleChipTextCaptain: { color: '#B45309' },
-  roleChipTextVice: { color: '#065F46' },
-  jerseyText: { fontSize: 10, fontWeight: '700', color: '#374151' },
+  roleChip: { backgroundColor: c.subtle, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  roleChipCaptain: { backgroundColor: c.warningSoft },
+  roleChipVice: { backgroundColor: c.successTint },
+  roleChipText: { fontSize: 9, fontWeight: '700', color: c.muted },
+  roleChipTextCaptain: { color: c.warning },
+  roleChipTextVice: { color: c.success },
+  jerseyText: { fontSize: 10, fontWeight: '700', color: c.textSoft },
   memberActions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  editMemberBtn: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 6, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
-  editMemberText: { fontSize: 10, fontWeight: '700', color: '#047857' },
+  editMemberBtn: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 6, backgroundColor: c.successSoft, borderWidth: 1, borderColor: c.successLine },
+  editMemberText: { fontSize: 10, fontWeight: '700', color: c.accent },
   removeMemberBtn: { paddingHorizontal: 6, paddingVertical: 4 },
 
   // Join Requests & Invitations
   emptySmall: { padding: 20, alignItems: 'center' },
-  emptySmallText: { fontSize: 12, color: '#9CA3AF', textAlign: 'center' },
-  requestCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, backgroundColor: '#F9FAFB', borderRadius: 10, marginBottom: 10, borderWidth: 1, borderColor: '#E5E7EB', gap: 8 },
+  emptySmallText: { fontSize: 12, color: c.faint, textAlign: 'center' },
+  requestCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, backgroundColor: c.background, borderRadius: 10, marginBottom: 10, borderWidth: 1, borderColor: c.line, gap: 8 },
   requestInfo: { flex: 1 },
-  requestName: { fontSize: 13, fontWeight: '700', color: '#111827' },
-  requestEmail: { fontSize: 11, color: '#4B5563', marginTop: 1 },
-  requestDate: { fontSize: 10, color: '#6B7280', marginTop: 2 },
+  requestName: { fontSize: 13, fontWeight: '700', color: c.text },
+  requestEmail: { fontSize: 11, color: c.textSoft, marginTop: 1 },
+  requestDate: { fontSize: 10, color: c.muted, marginTop: 2 },
   requestActions: { flexDirection: 'row', gap: 6 },
-  acceptRequestBtn: { backgroundColor: '#059669', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
-  acceptRequestText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
-  rejectRequestBtn: { borderWidth: 1, borderColor: '#DC2626', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 6 },
-  rejectRequestText: { color: '#DC2626', fontSize: 10, fontWeight: '600' },
-  inviteBannerBtn: { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', paddingVertical: 10, borderRadius: 8, alignItems: 'center', marginBottom: 12 },
-  inviteBannerBtnText: { color: '#065F46', fontSize: 12, fontWeight: '700' },
-  cancelInviteBtn: { borderWidth: 1, borderColor: '#D1D5DB', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
-  cancelInviteText: { color: '#6B7280', fontSize: 10, fontWeight: '600' },
+  acceptRequestBtn: { backgroundColor: c.primaryStrong, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
+  acceptRequestText: { color: c.onStrong, fontSize: 10, fontWeight: '700' },
+  rejectRequestBtn: { borderWidth: 1, borderColor: c.dangerSolid, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 6 },
+  rejectRequestText: { color: c.danger, fontSize: 10, fontWeight: '600' },
+  inviteBannerBtn: { backgroundColor: c.successSoft, borderWidth: 1, borderColor: c.successLine, paddingVertical: 10, borderRadius: 8, alignItems: 'center', marginBottom: 12 },
+  inviteBannerBtnText: { color: c.success, fontSize: 12, fontWeight: '700' },
+  cancelInviteBtn: { borderWidth: 1, borderColor: c.lineStrong, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
+  cancelInviteText: { color: c.muted, fontSize: 10, fontWeight: '600' },
 
   // Forms & Dialog Modals
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 18 },
-  modalBox: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, width: '100%', maxWidth: 520, maxHeight: '90%', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
-  modalTitle: { fontSize: 17, fontWeight: '800', color: '#111827', marginBottom: 4 },
-  modalSub: { fontSize: 11, color: '#6B7280', lineHeight: 15, marginBottom: 12 },
-  inputLabel: { fontSize: 10, fontWeight: '800', color: '#4B5563', marginBottom: 5, marginTop: 8, letterSpacing: 0.5 },
-  input: { borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 13, color: '#111827', backgroundColor: '#F9FAFB' },
+  modalOverlay: { flex: 1, backgroundColor: c.scrim, justifyContent: 'center', alignItems: 'center', padding: 18 },
+  modalBox: { backgroundColor: c.card, borderRadius: 16, padding: 18, width: '100%', maxWidth: 520, maxHeight: '90%', shadowColor: c.shadow, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: c.text, marginBottom: 4 },
+  modalSub: { fontSize: 11, color: c.muted, lineHeight: 15, marginBottom: 12 },
+  inputLabel: { fontSize: 10, fontWeight: '800', color: c.textSoft, marginBottom: 5, marginTop: 8, letterSpacing: 0.5 },
+  input: { borderWidth: 1, borderColor: c.lineStrong, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 13, color: c.text, backgroundColor: c.background },
   inputMulti: { height: 60, textAlignVertical: 'top' },
   chipGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
-  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: '#F3F4F6' },
-  chipActive: { backgroundColor: '#059669' },
-  chipText: { fontSize: 11, color: '#4B5563', fontWeight: '600' },
-  chipTextActive: { color: '#FFFFFF' },
-  joinedPickerList: { maxHeight: 150, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, marginBottom: 6, backgroundColor: '#F9FAFB' },
-  joinedPickerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#E5E7EB' },
-  joinedPickerRowActive: { backgroundColor: '#ECFDF5' },
-  joinedPickerName: { fontSize: 12, fontWeight: '700', color: '#111827' },
-  joinedPickerNameActive: { color: '#047857' },
-  joinedPickerMeta: { fontSize: 10, color: '#6B7280', marginTop: 2 },
-  jerseyHint: { fontSize: 10, color: '#6B7280', marginTop: 4 },
-  suggestionList: { maxHeight: 120, marginTop: 6, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8 },
-  suggestionRow: { paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
-  suggestionName: { fontSize: 12, fontWeight: '700', color: '#111827' },
-  suggestionEmail: { fontSize: 10, color: '#059669', marginTop: 1 },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: c.subtle },
+  chipActive: { backgroundColor: c.primaryStrong },
+  chipText: { fontSize: 11, color: c.textSoft, fontWeight: '600' },
+  chipTextActive: { color: c.onStrong },
+  joinedPickerList: { maxHeight: 150, borderWidth: 1, borderColor: c.line, borderRadius: 8, marginBottom: 6, backgroundColor: c.background },
+  joinedPickerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.line },
+  joinedPickerRowActive: { backgroundColor: c.successSoft },
+  joinedPickerName: { fontSize: 12, fontWeight: '700', color: c.text },
+  joinedPickerNameActive: { color: c.accent },
+  joinedPickerMeta: { fontSize: 10, color: c.muted, marginTop: 2 },
+  jerseyHint: { fontSize: 10, color: c.muted, marginTop: 4 },
+  suggestionList: { maxHeight: 120, marginTop: 6, borderWidth: 1, borderColor: c.line, borderRadius: 8 },
+  suggestionRow: { paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.line },
+  suggestionName: { fontSize: 12, fontWeight: '700', color: c.text },
+  suggestionEmail: { fontSize: 10, color: c.accent, marginTop: 1 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
   modalCancel: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6 },
-  modalCancelText: { color: '#6B7280', fontWeight: '600', fontSize: 12 },
-  modalSubmit: { backgroundColor: '#059669', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 6 },
-  modalSubmitText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
-});
+  modalCancelText: { color: c.muted, fontWeight: '600', fontSize: 12 },
+  modalSubmit: { backgroundColor: c.primaryStrong, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 6 },
+  modalSubmitText: { color: c.onStrong, fontWeight: '700', fontSize: 12 },
+}));

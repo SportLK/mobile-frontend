@@ -4,6 +4,7 @@ process.env.EXPO_PUBLIC_API_URL = 'https://api.test/api/v1';
 jest.mock('expo-secure-store', () => {
   const values = new Map<string, string>();
   return {
+    getItem: jest.fn((key: string) => values.get(key) ?? null),
     getItemAsync: jest.fn(async (key: string) => values.get(key) ?? null),
     setItemAsync: jest.fn(async (key: string, value: string) => void values.set(key, value)),
     deleteItemAsync: jest.fn(async (key: string) => void values.delete(key)),

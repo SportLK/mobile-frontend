@@ -76,6 +76,8 @@ export interface Tournament {
   startDate: string;
   endDate: string;
   registrationDeadline?: string | null;
+  /** "HH:MM" in Sri Lanka, when play begins on the first day. */
+  startTime?: string | null;
   tournamentStatus: TournamentStatus;
   organizerId: string;
   organizer?: {

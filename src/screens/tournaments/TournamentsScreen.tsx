@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
+  Image,
   View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Text,  TouchableOpacity,
   ScrollView,
   TextInput,
   RefreshControl,
@@ -11,7 +10,6 @@ import {
 } from 'react-native';
 import { errorMessage } from '../../api';
 import LoadErrorBar from '../../components/LoadErrorBar';
-import { COLORS } from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { tournamentService } from '../../services/tournamentService';
 import { Tournament, TournamentStatus, SportType } from '../../types/tournament.types';
@@ -23,6 +21,8 @@ import {
   TrophyIcon,
   UsersIcon,
 } from '../../components/AppIcons';
+import { formatEventStart } from '../../utils/dates';
+import { themedStyles, useColors } from '../../theme/theme';
 
 interface TournamentsScreenProps {
   onSelectTournament: (tournament: Tournament) => void;
@@ -42,6 +42,8 @@ export default function TournamentsScreen({
   onCreateTournament,
   onOpenOrganizerWorkspace,
 }: TournamentsScreenProps) {
+  const colors = useColors();
+  const s = useStyles();
   const { roles } = useAuth();
   const isOrganizer = roles.includes('organizer');
 
@@ -96,15 +98,15 @@ export default function TournamentsScreen({
 
   const getStatusColor = (rawStatus: string) => {
     if (rawStatus === 'OPEN_FOR_REGISTRATION' || rawStatus === 'OPEN') {
-      return { bg: '#D1FAE5', text: '#065F46', label: 'REGISTRATIONS OPEN' };
+      return { bg: colors.successTint, text: colors.success, label: 'REGISTRATIONS OPEN' };
     }
     if (rawStatus === 'ONGOING') {
-      return { bg: '#DBEAFE', text: '#1E40AF', label: 'IN PROGRESS' };
+      return { bg: colors.infoSoft, text: colors.info, label: 'IN PROGRESS' };
     }
     if (rawStatus === 'COMPLETED') {
-      return { bg: '#F3F4F6', text: '#4B5563', label: 'COMPLETED' };
+      return { bg: colors.subtle, text: colors.textSoft, label: 'COMPLETED' };
     }
-    return { bg: '#FEF3C7', text: '#92400E', label: rawStatus };
+    return { bg: colors.warningSoft, text: colors.warning, label: rawStatus };
   };
 
   return (
@@ -116,7 +118,7 @@ export default function TournamentsScreen({
           <TouchableOpacity style={s.organizerBtn} onPress={onOpenOrganizerWorkspace}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Text style={s.organizerBtnText}>Organizer Workspace</Text>
-              <SettingsIcon size={13} color="#FFFFFF" />
+              <SettingsIcon size={13} color={colors.onStrong} />
             </View>
           </TouchableOpacity>
         )}
@@ -131,7 +133,7 @@ export default function TournamentsScreen({
           placeholder="Search tournaments, venues, cities..."
           value={search}
           onChangeText={setSearch}
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={colors.faint}
         />
       </View>
 
@@ -195,6 +197,9 @@ export default function TournamentsScreen({
 
             return (
               <View key={t.id} style={s.card}>
+                {Boolean(t.bannerImageUrl) && (
+                  <Image source={{ uri: t.bannerImageUrl! }} style={s.cardImage} resizeMode="cover" />
+                )}
                 <View style={s.cardTopRow}>
                   <View style={s.sportTag}>
                     <Text style={s.sportTagText}>{t.sportType}</Text>
@@ -213,24 +218,24 @@ export default function TournamentsScreen({
 
                 <View style={s.metaGrid}>
                   <View style={s.metaItemRow}>
-                    <StadiumIcon size={13} color="#111827" />
+                    <StadiumIcon size={13} color={colors.text} />
                     <Text style={s.metaItem}>{[venue, t.city].filter(Boolean).join(' · ') || 'Venue to be announced'}</Text>
                   </View>
                   <View style={s.metaItemRow}>
-                    <CalendarIcon size={13} color="#111827" />
-                    <Text style={s.metaItem}>{t.startDate} - {t.endDate}</Text>
+                    <CalendarIcon size={13} color={colors.text} />
+                    <Text style={s.metaItem}>{formatEventStart(t)} - {t.endDate}</Text>
                   </View>
                   <View style={s.metaItemRow}>
-                    <UsersIcon size={13} color="#111827" />
+                    <UsersIcon size={13} color={colors.text} />
                     <Text style={s.metaItem}>
                       {confirmedTeams} / {maxTeams} Teams Registered
                     </Text>
                   </View>
                   {Boolean(t.prizePool) && (
                     <View style={s.metaItemRow}>
-                      <TrophyIcon size={13} color="#111827" />
+                      <TrophyIcon size={13} color={colors.text} />
                       <Text style={[s.metaItem, s.metaPrize]}>
-                        Prize: LKR {t.prizePool}
+                        Prize: {t.prizePool}
                       </Text>
                     </View>
                   )}
@@ -250,7 +255,7 @@ export default function TournamentsScreen({
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <Text style={s.secondaryActionText}>Brackets</Text>
-                      <BracketIcon size={12} color="#111827" />
+                      <BracketIcon size={12} color={colors.text} />
                     </View>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -259,7 +264,7 @@ export default function TournamentsScreen({
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <Text style={s.secondaryActionText}>Schedules</Text>
-                      <CalendarIcon size={12} color="#111827" />
+                      <CalendarIcon size={12} color={colors.text} />
                     </View>
                   </TouchableOpacity>
                 </View>
@@ -272,10 +277,10 @@ export default function TournamentsScreen({
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
   },
   header: {
     flexDirection: 'row',
@@ -283,29 +288,29 @@ const s = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
   },
   headerKicker: {
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.8,
-    color: '#059669',
+    color: c.accent,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   organizerBtn: {
-    backgroundColor: '#059669',
+    backgroundColor: c.primaryStrong,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
   },
   organizerBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -313,19 +318,19 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
   },
   searchInput: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 13,
-    color: '#111827',
+    color: c.text,
   },
   filterRow: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     paddingHorizontal: 16,
     paddingBottom: 10,
     gap: 8,
@@ -334,25 +339,25 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
   },
   filterChipActive: {
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
   },
   filterChipText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   filterChipTextActive: {
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   sportStripWrap: {
     flexGrow: 0,
     flexShrink: 0,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
   },
   sportScroll: {
     flexGrow: 0,
@@ -368,22 +373,22 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     alignSelf: 'flex-start',
   },
   sportChipActive: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#059669',
+    backgroundColor: c.successSoft,
+    borderColor: c.primaryStrong,
   },
   sportChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   sportChipTextActive: {
-    color: '#059669',
+    color: c.accent,
     fontWeight: '700',
   },
   listScroll: {
@@ -395,37 +400,38 @@ const s = StyleSheet.create({
     paddingBottom: 32,
   },
   emptyBox: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     padding: 24,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 20,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
     marginBottom: 4,
   },
   emptySub: {
     fontSize: 13,
-    color: '#6B7280',
+    color: c.muted,
     textAlign: 'center',
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
+    borderColor: c.line,
+    shadowColor: c.shadow,
     shadowOpacity: 0.04,
     shadowRadius: 5,
     elevation: 2,
   },
+  cardImage: { width: '100%', aspectRatio: 16 / 9, borderRadius: 10, marginBottom: 12 },
   cardTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -433,7 +439,7 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   sportTag: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 4,
@@ -441,7 +447,7 @@ const s = StyleSheet.create({
   sportTagText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#374151',
+    color: c.textSoft,
   },
   statusBadge: {
     paddingHorizontal: 8,
@@ -456,17 +462,17 @@ const s = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     marginBottom: 4,
   },
   cardDesc: {
     fontSize: 12,
-    color: '#4B5563',
+    color: c.textSoft,
     lineHeight: 17,
     marginBottom: 10,
   },
   metaGrid: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderRadius: 8,
     padding: 10,
     gap: 5,
@@ -479,11 +485,11 @@ const s = StyleSheet.create({
   },
   metaItem: {
     fontSize: 11,
-    color: '#4B5563',
+    color: c.textSoft,
     fontWeight: '500',
   },
   metaPrize: {
-    color: '#D97706',
+    color: c.warning,
     fontWeight: '700',
   },
   cardActions: {
@@ -492,7 +498,7 @@ const s = StyleSheet.create({
   },
   primaryAction: {
     flex: 1.4,
-    backgroundColor: '#059669',
+    backgroundColor: c.primaryStrong,
     paddingVertical: 8,
     borderRadius: 6,
     alignItems: 'center',
@@ -500,12 +506,12 @@ const s = StyleSheet.create({
   primaryActionText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   secondaryAction: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     paddingVertical: 8,
     borderRadius: 6,
     alignItems: 'center',
@@ -513,6 +519,6 @@ const s = StyleSheet.create({
   secondaryActionText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#374151',
+    color: c.textSoft,
   },
-});
+}));

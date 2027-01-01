@@ -23,7 +23,13 @@ The mobile app communicates with the backend API. It does not connect to the dat
 - Manage player profiles, sports preferences, and role applications
 - Browse community posts, interact with members, and receive notifications
 - Register teams for tournaments, follow brackets, live scores and statistics
+- Create teams with a logo, and tournaments with an image and start time, listed at once
 - Run tournaments, registrations, schedules and live scoring as an organizer
+- Use a light or dark theme, or follow the device (Profile or Settings → Appearance)
+
+## 🎨 Colours
+
+Every colour is in `src/theme/palette.ts`, once for light and once for dark. Make styles with `themedStyles((c) => ({ ... }))` and read single colours with `useColors()`, both from `src/theme/theme.tsx`. Colour codes do not belong in screens.
 
 ## 🚀 Run locally
 

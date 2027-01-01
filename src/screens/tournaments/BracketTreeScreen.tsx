@@ -3,9 +3,7 @@ import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
+  ScrollView,  Text,
   View,
 } from 'react-native';
 import { errorMessage } from '../../api';
@@ -26,6 +24,7 @@ import {
   TrophyIcon,
   ZapIcon,
 } from '../../components/AppIcons';
+import { themedStyles, useColors } from '../../theme/theme';
 
 interface Props {
   tournament: Tournament;
@@ -38,6 +37,8 @@ export default function BracketTreeScreen({
   onBack,
   onTournamentUpdated,
 }: Props) {
+  const s = useStyles();
+  const colors = useColors();
   const { accessToken, roles, userId } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -158,7 +159,7 @@ export default function BracketTreeScreen({
       {/* ── Top Header ────────────────────────────────────────────── */}
       <View style={s.topBar}>
         <Pressable style={s.backBtn} onPress={onBack} hitSlop={8} accessibilityLabel="Go back">
-          <BackIcon size={18} color="#111827" />
+          <BackIcon size={18} color={colors.text} />
         </Pressable>
         <View style={s.topBarTitleWrap}>
           <Text style={s.topBarTitle}>Knockout Bracket Tree</Text>
@@ -170,7 +171,7 @@ export default function BracketTreeScreen({
       <LoadErrorBar message={loadError} onRetry={onRefresh} />
       <ScrollView
         contentContainerStyle={s.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#10B981']} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.accent]} />}
         showsVerticalScrollIndicator={false}
       >
         {/* ── Hero Banner ─────────────────────────────────────────── */}
@@ -181,7 +182,7 @@ export default function BracketTreeScreen({
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Text style={s.sportTag}>{tournament.sportType}</Text>
-              <TrophyIcon size={13} color="#FFFFFF" />
+              <TrophyIcon size={13} color={colors.onStrong} />
             </View>
           </View>
           <Text style={s.heroTitle}>Tournament Bracket & Finals</Text>
@@ -198,10 +199,10 @@ export default function BracketTreeScreen({
               disabled={generating}
             >
               {generating ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={colors.onStrong} size="small" />
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  <ZapIcon size={14} color="#FFFFFF" />
+                  <ZapIcon size={14} color={colors.onStrong} />
                   <Text style={s.generateBtnText}>
                     {rounds.length > 0 ? 'Re-generate Bracket' : 'Auto-Generate Bracket Tree'}
                   </Text>
@@ -213,13 +214,13 @@ export default function BracketTreeScreen({
 
         {loading ? (
           <View style={s.centerBox}>
-            <ActivityIndicator size="large" color="#10B981" />
+            <ActivityIndicator size="large" color={colors.accent} />
             <Text style={s.mutedText}>Loading bracket matchups...</Text>
           </View>
         ) : rounds.length === 0 && loadError ? null : rounds.length === 0 ? (
           /* Empty State: No bracket generated yet */
           <View style={s.emptyCard}>
-            <View style={{ marginBottom: 10 }}><TrophyIcon size={34} color="#111827" /></View>
+            <View style={{ marginBottom: 10 }}><TrophyIcon size={34} color={colors.text} /></View>
             <Text style={s.emptyTitle}>No Bracket Generated</Text>
             <Text style={s.emptySubtitle}>
               The tournament bracket has not been seeded yet. Once participating teams are confirmed,
@@ -229,7 +230,7 @@ export default function BracketTreeScreen({
               <Pressable style={s.primaryActionBtn} onPress={handleGenerateBracket}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                   <Text style={s.primaryActionBtnText}>Generate Bracket Now</Text>
-                  <ZapIcon size={14} color="#FFFFFF" />
+                  <ZapIcon size={14} color={colors.onStrong} />
                 </View>
               </Pressable>
             )}
@@ -290,7 +291,7 @@ export default function BracketTreeScreen({
                         {hasWinner ? (
                           <View style={[s.finishedBadge, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
                             <Text style={s.finishedBadgeText}>FINISHED</Text>
-                            <CheckIcon size={11} color="#065F46" />
+                            <CheckIcon size={11} color={colors.success} />
                           </View>
                         ) : node.team1 && node.team2 ? (
                           <View style={s.readyBadge}>
@@ -326,7 +327,7 @@ export default function BracketTreeScreen({
                           </Text>
                           {node.winner?.id === node.team1?.id && (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                              <CrownIcon size={11} color="#111827" />
+                              <CrownIcon size={11} color={colors.text} />
                               <Text style={s.winnerTag}>ROUND WINNER</Text>
                             </View>
                           )}
@@ -346,7 +347,7 @@ export default function BracketTreeScreen({
                             disabled={isAdvancing}
                           >
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                              <CrownIcon size={12} color="#FFFFFF" />
+                              <CrownIcon size={12} color={colors.onStrong} />
                               <Text style={s.crownWinnerBtnText}>Win</Text>
                             </View>
                           </Pressable>
@@ -383,7 +384,7 @@ export default function BracketTreeScreen({
                           </Text>
                           {node.winner?.id === node.team2?.id && (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                              <CrownIcon size={11} color="#111827" />
+                              <CrownIcon size={11} color={colors.text} />
                               <Text style={s.winnerTag}>ROUND WINNER</Text>
                             </View>
                           )}
@@ -403,7 +404,7 @@ export default function BracketTreeScreen({
                             disabled={isAdvancing}
                           >
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                              <CrownIcon size={12} color="#FFFFFF" />
+                              <CrownIcon size={12} color={colors.onStrong} />
                               <Text style={s.crownWinnerBtnText}>Win</Text>
                             </View>
                           </Pressable>
@@ -412,7 +413,7 @@ export default function BracketTreeScreen({
 
                       {isAdvancing && (
                         <View style={s.advancingOverlay}>
-                          <ActivityIndicator size="small" color="#10B981" />
+                          <ActivityIndicator size="small" color={colors.accent} />
                           <Text style={s.advancingText}>Advancing winner...</Text>
                         </View>
                       )}
@@ -428,10 +429,10 @@ export default function BracketTreeScreen({
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -439,9 +440,9 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
   },
   backBtn: {
     width: 36,
@@ -449,7 +450,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
   },
   topBarTitleWrap: {
     flex: 1,
@@ -459,11 +460,11 @@ const s = StyleSheet.create({
   topBarTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   topBarSubtitle: {
     fontSize: 11,
-    color: '#10B981',
+    color: c.accent,
     fontWeight: '700',
   },
   scrollContent: {
@@ -471,7 +472,7 @@ const s = StyleSheet.create({
     paddingBottom: 40,
   },
   heroBanner: {
-    backgroundColor: '#0F172A',
+    backgroundColor: c.strong,
     borderRadius: 16,
     padding: 18,
     marginBottom: 16,
@@ -483,42 +484,42 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   badgePill: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: c.glassSuccess,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   badgeText: {
-    color: '#34D399',
+    color: c.onStrongAccent,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   sportTag: {
-    color: '#E2E8F0',
+    color: c.onStrongMuted,
     fontSize: 12,
     fontWeight: '700',
   },
   heroTitle: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 20,
     fontWeight: '800',
     marginBottom: 6,
   },
   heroDesc: {
-    color: '#94A3B8',
+    color: c.faint,
     fontSize: 12,
     lineHeight: 18,
     marginBottom: 14,
   },
   generateBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: 'center',
   },
   generateBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -532,15 +533,15 @@ const s = StyleSheet.create({
   mutedText: {
     marginTop: 12,
     fontSize: 13,
-    color: '#6B7280',
+    color: c.muted,
   },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 30,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   emptyIcon: {
     fontSize: 40,
@@ -549,24 +550,24 @@ const s = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     marginBottom: 4,
   },
   emptySubtitle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 16,
   },
   primaryActionBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 10,
   },
   primaryActionBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -578,41 +579,41 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
   roundTabActive: {
-    backgroundColor: '#0F172A',
-    borderColor: '#0F172A',
+    backgroundColor: c.strong,
+    borderColor: c.text,
   },
   roundTabText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   roundTabTextActive: {
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   matchCountPill: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 10,
   },
   matchCountPillActive: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
   },
   matchCountText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   matchCountTextActive: {
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   matchesSection: {
     gap: 12,
@@ -623,21 +624,21 @@ const s = StyleSheet.create({
   roundHeaderTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#10B981',
+    color: c.accent,
     letterSpacing: 0.8,
   },
   roundHeaderSub: {
     fontSize: 11,
-    color: '#6B7280',
+    color: c.muted,
     marginTop: 2,
   },
   matchNodeCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
+    borderColor: c.line,
+    shadowColor: c.shadow,
     shadowOpacity: 0.03,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
@@ -651,44 +652,44 @@ const s = StyleSheet.create({
     marginBottom: 10,
     paddingBottom: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.line,
   },
   matchNumberText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#9CA3AF',
+    color: c.faint,
     letterSpacing: 0.5,
   },
   finishedBadge: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: c.successTint,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   finishedBadgeText: {
-    color: '#065F46',
+    color: c.success,
     fontSize: 9,
     fontWeight: '800',
   },
   readyBadge: {
-    backgroundColor: '#E0E7FF',
+    backgroundColor: c.infoSoft,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   readyBadgeText: {
-    color: '#3730A3',
+    color: c.info,
     fontSize: 9,
     fontWeight: '800',
   },
   waitingBadge: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   waitingBadgeText: {
-    color: '#6B7280',
+    color: c.muted,
     fontSize: 9,
     fontWeight: '800',
   },
@@ -701,48 +702,48 @@ const s = StyleSheet.create({
     borderRadius: 8,
   },
   winnerTeamRow: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: c.successSoft,
     borderWidth: 1,
-    borderColor: '#86EFAC',
+    borderColor: c.successLine,
   },
   teamAvatarCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
   teamAvatarChar: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   teamNameText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   winnerText: {
-    color: '#065F46',
+    color: c.success,
     fontWeight: '800',
   },
   winnerTag: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#10B981',
+    color: c.accent,
     marginTop: 1,
   },
   crownWinnerBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 6,
   },
   crownWinnerBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -754,13 +755,13 @@ const s = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
   },
   vsText: {
     paddingHorizontal: 10,
     fontSize: 10,
     fontWeight: '800',
-    color: '#D1D5DB',
+    color: c.onStrongMuted,
   },
   advancingOverlay: {
     position: 'absolute',
@@ -768,7 +769,7 @@ const s = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: c.card,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -778,7 +779,7 @@ const s = StyleSheet.create({
   advancingText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#10B981',
+    color: c.accent,
   },
-});
+}));
 

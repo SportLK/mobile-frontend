@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Text,  TouchableOpacity,
   ScrollView,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { Colors } from '../theme/colors';
 import {
   PlatformOverviewStats,
   SportBreakdownItem,
@@ -57,6 +54,7 @@ import {
   TrophyIcon,
   UsersIcon,
 } from '../components/AppIcons';
+import { themedStyles, useColors } from '../theme/theme';
 
 /** Ranks teams by the matches they have finished, newest result last in `form`. */
 export function teamStandings(teams: Team[], completed: Match[]): TeamLeaderboardItem[] {
@@ -84,6 +82,8 @@ export function teamStandings(teams: Team[], completed: Match[]): TeamLeaderboar
 }
 
 export const StatisticsScreen: React.FC = () => {
+  const styles = useStyles();
+  const colors = useColors();
   const [activeTab, setActiveTab] = useState<StatsTab>('venues');
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -153,15 +153,15 @@ export const StatisticsScreen: React.FC = () => {
         style={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.primary]} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.accent]} />
         }
       >
         {/* KPI CARDS GRID */}
         <View style={styles.kpiGrid}>
           {/* Card 1 */}
           <View style={styles.kpiCard}>
-            <View style={[styles.kpiIconBox, { backgroundColor: Colors.primaryLight }]}>
-              <StadiumIcon size={18} color="#111827" />
+            <View style={[styles.kpiIconBox, { backgroundColor: colors.successTint }]}>
+              <StadiumIcon size={18} color={colors.text} />
             </View>
             <Text style={styles.kpiValue}>{overview.venues?.active ?? 0}</Text>
             <Text style={styles.kpiLabel}>Active Grounds</Text>
@@ -169,8 +169,8 @@ export const StatisticsScreen: React.FC = () => {
 
           {/* Card 2 */}
           <View style={styles.kpiCard}>
-            <View style={[styles.kpiIconBox, { backgroundColor: '#EFF6FF' }]}>
-              <TrophyIcon size={18} color="#111827" />
+            <View style={[styles.kpiIconBox, { backgroundColor: colors.infoSoft }]}>
+              <TrophyIcon size={18} color={colors.text} />
             </View>
             <Text style={styles.kpiValue}>{overview.matches?.total ?? 0}</Text>
             <Text style={styles.kpiLabel}>Total Fixtures</Text>
@@ -178,10 +178,10 @@ export const StatisticsScreen: React.FC = () => {
 
           {/* Card 3 */}
           <View style={styles.kpiCard}>
-            <View style={[styles.kpiIconBox, { backgroundColor: Colors.liveRedLight }]}>
-              <LivePulseIcon size={18} color="#111827" />
+            <View style={[styles.kpiIconBox, { backgroundColor: colors.dangerSoft }]}>
+              <LivePulseIcon size={18} color={colors.text} />
             </View>
-            <Text style={[styles.kpiValue, { color: Colors.liveRed }]}>
+            <Text style={[styles.kpiValue, { color: colors.danger }]}>
               {overview.matches?.byStatus?.LIVE ?? 0}
             </Text>
             <Text style={styles.kpiLabel}>Live Right Now</Text>
@@ -189,8 +189,8 @@ export const StatisticsScreen: React.FC = () => {
 
           {/* Card 4 */}
           <View style={styles.kpiCard}>
-            <View style={[styles.kpiIconBox, { backgroundColor: '#F3E8FF' }]}>
-              <UsersIcon size={18} color="#111827" />
+            <View style={[styles.kpiIconBox, { backgroundColor: colors.purpleSoft }]}>
+              <UsersIcon size={18} color={colors.text} />
             </View>
             <Text style={styles.kpiValue}>{overview.teams?.activeTotal ?? 0}</Text>
             <Text style={styles.kpiLabel}>Registered Teams</Text>
@@ -205,7 +205,7 @@ export const StatisticsScreen: React.FC = () => {
               onPress={() => setActiveTab('venues')}
             >
               <View style={styles.subTabInner}>
-                <StadiumIcon size={14} color={activeTab === 'venues' ? Colors.primaryDark : '#111827'} />
+                <StadiumIcon size={14} color={activeTab === 'venues' ? colors.accent : colors.text} />
                 <Text style={[styles.subTabText, activeTab === 'venues' && styles.subTabTextActive]}>
                   Top Grounds
                 </Text>
@@ -217,7 +217,7 @@ export const StatisticsScreen: React.FC = () => {
               onPress={() => setActiveTab('sports')}
             >
               <View style={styles.subTabInner}>
-                <ChartIcon size={14} color={activeTab === 'sports' ? Colors.primaryDark : '#111827'} />
+                <ChartIcon size={14} color={activeTab === 'sports' ? colors.accent : colors.text} />
                 <Text style={[styles.subTabText, activeTab === 'sports' && styles.subTabTextActive]}>
                   Sports Share
                 </Text>
@@ -229,7 +229,7 @@ export const StatisticsScreen: React.FC = () => {
               onPress={() => setActiveTab('teams')}
             >
               <View style={styles.subTabInner}>
-                <AwardIcon size={14} color={activeTab === 'teams' ? Colors.primaryDark : '#111827'} />
+                <AwardIcon size={14} color={activeTab === 'teams' ? colors.accent : colors.text} />
                 <Text style={[styles.subTabText, activeTab === 'teams' && styles.subTabTextActive]}>
                   Team Leaderboard
                 </Text>
@@ -241,7 +241,7 @@ export const StatisticsScreen: React.FC = () => {
               onPress={() => setActiveTab('players')}
             >
               <View style={styles.subTabInner}>
-                <StarIcon size={14} color={activeTab === 'players' ? Colors.primaryDark : '#111827'} />
+                <StarIcon size={14} color={activeTab === 'players' ? colors.accent : colors.text} />
                 <Text style={[styles.subTabText, activeTab === 'players' && styles.subTabTextActive]}>
                   Top Players
                 </Text>
@@ -258,7 +258,7 @@ export const StatisticsScreen: React.FC = () => {
 
             {topVenues.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <View style={styles.emptyIconWrap}><StadiumIcon size={30} color="#111827" /></View>
+                <View style={styles.emptyIconWrap}><StadiumIcon size={30} color={colors.text} /></View>
                 <Text style={styles.emptyTitle}>No Grounds Data Yet</Text>
                 <Text style={styles.emptySubtitle}>Venues will be ranked here based on hosted tournament matches.</Text>
               </View>
@@ -271,7 +271,7 @@ export const StatisticsScreen: React.FC = () => {
                   <View style={styles.venueRankInfo}>
                     <Text style={styles.venueRankName} numberOfLines={1}>{v.venueName}</Text>
                     <View style={styles.venueRankCityRow}>
-                      <LocationPinIcon size={11} color="#6B7280" />
+                      <LocationPinIcon size={11} color={colors.muted} />
                       <Text style={styles.venueRankCity}>{v.city || ''}</Text>
                     </View>
                   </View>
@@ -293,7 +293,7 @@ export const StatisticsScreen: React.FC = () => {
 
             {sportsBreakdown.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <View style={styles.emptyIconWrap}><ChartIcon size={30} color="#111827" /></View>
+                <View style={styles.emptyIconWrap}><ChartIcon size={30} color={colors.text} /></View>
                 <Text style={styles.emptyTitle}>No Sport Activity Recorded</Text>
                 <Text style={styles.emptySubtitle}>Fixtures and match distributions will display here as matches are scheduled.</Text>
               </View>
@@ -305,7 +305,7 @@ export const StatisticsScreen: React.FC = () => {
                   <View key={idx} style={styles.sportMetricCard}>
                     <View style={styles.sportCardHeader}>
                       <View style={styles.sportCardTitleRow}>
-                        <SportIcon sport={s.sportType} size={16} color="#111827" />
+                        <SportIcon sport={s.sportType} size={16} color={colors.text} />
                         <Text style={styles.sportCardTitle}>{s.sportType}</Text>
                       </View>
                       <Text style={styles.sportCardCount}>
@@ -334,7 +334,7 @@ export const StatisticsScreen: React.FC = () => {
 
             {teams.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <View style={styles.emptyIconWrap}><UsersIcon size={30} color="#111827" /></View>
+                <View style={styles.emptyIconWrap}><UsersIcon size={30} color={colors.text} /></View>
                 <Text style={styles.emptyTitle}>No Registered Teams Found</Text>
                 <Text style={styles.emptySubtitle}>Teams registered in the Teams & Squads manager will appear here.</Text>
               </View>
@@ -344,7 +344,7 @@ export const StatisticsScreen: React.FC = () => {
                   <View style={styles.teamRankNum}>
                     <Text style={styles.rankNumText}>#{idx + 1}</Text>
                   </View>
-                  <View style={[styles.teamInitialsCircle, { backgroundColor: Colors.primary }]}>
+                  <View style={[styles.teamInitialsCircle, { backgroundColor: colors.primary }]}>
                     <Text style={styles.teamInitialsText}>{team.shortName}</Text>
                   </View>
                   <View style={styles.teamInfoCol}>
@@ -357,7 +357,7 @@ export const StatisticsScreen: React.FC = () => {
                             key={i}
                             style={[
                               styles.formDot,
-                              { backgroundColor: f === 'W' ? Colors.fourGreen : Colors.wicketRed },
+                              { backgroundColor: f === 'W' ? colors.primary : colors.dangerSolid },
                             ]}
                           >
                             <Text style={styles.formDotText}>{f}</Text>
@@ -386,7 +386,7 @@ export const StatisticsScreen: React.FC = () => {
 
             {players.length === 0 ? (
               <View style={styles.emptyContainer}>
-                <View style={styles.emptyIconWrap}><StarIcon size={30} color="#111827" /></View>
+                <View style={styles.emptyIconWrap}><StarIcon size={30} color={colors.text} /></View>
                 <Text style={styles.emptyTitle}>No Player Statistics Recorded</Text>
                 <Text style={styles.emptySubtitle}>Top grassroots scorers, MVP candidates, and match performers will appear here as tournament fixtures conclude.</Text>
               </View>
@@ -395,7 +395,7 @@ export const StatisticsScreen: React.FC = () => {
                 <View key={p.id} style={styles.playerCard}>
                   <View style={styles.playerTopRow}>
                     <View style={styles.playerAvatarBadge}>
-                      <SportIcon sport={p.sport} size={20} color="#111827" />
+                      <SportIcon sport={p.sport} size={20} color={colors.text} />
                     </View>
                     <View style={styles.playerMetaCol}>
                       <Text style={styles.playerCategoryPill}>{p.category}</Text>
@@ -419,27 +419,27 @@ export const StatisticsScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: c.background,
   },
   header: {
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
+    borderBottomColor: c.line,
   },
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   subtitle: {
     fontSize: 13,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginTop: 2,
   },
   scrollContent: {
@@ -454,13 +454,13 @@ const styles = StyleSheet.create({
   kpiCard: {
     flex: 1,
     minWidth: '46%',
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
     alignItems: 'flex-start',
-    shadowColor: '#000',
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
@@ -480,19 +480,19 @@ const styles = StyleSheet.create({
   kpiValue: {
     fontSize: 22,
     fontWeight: '900',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   kpiLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginTop: 2,
   },
   subTabsContainer: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.line,
   },
   subTabsScroll: {
     paddingHorizontal: 16,
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 14,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
   },
   subTabInner: {
     flexDirection: 'row',
@@ -510,17 +510,17 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   subTabActive: {
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: c.successTint,
     borderWidth: 1,
-    borderColor: Colors.primary,
+    borderColor: c.primary,
   },
   subTabText: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   subTabTextActive: {
-    color: Colors.primaryDark,
+    color: c.accent,
     fontWeight: '800',
   },
   tabSection: {
@@ -529,29 +529,29 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: Colors.textMuted,
+    color: c.faint,
     marginTop: 2,
     marginBottom: 14,
   },
   venueRankCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   rankBadge: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
@@ -559,7 +559,7 @@ const styles = StyleSheet.create({
   rankBadgeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   venueRankInfo: {
     flex: 1,
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
   venueRankName: {
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   venueRankCityRow: {
     flexDirection: 'row',
@@ -577,11 +577,11 @@ const styles = StyleSheet.create({
   },
   venueRankCity: {
     fontSize: 11,
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   matchesHostedBadge: {
     alignItems: 'flex-end',
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: c.successTint,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 10,
@@ -589,20 +589,20 @@ const styles = StyleSheet.create({
   matchesHostedNum: {
     fontSize: 14,
     fontWeight: '900',
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   matchesHostedLabel: {
     fontSize: 9,
     fontWeight: '600',
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   sportMetricCard: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   sportCardHeader: {
     flexDirection: 'row',
@@ -618,23 +618,23 @@ const styles = StyleSheet.create({
   sportCardTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   sportCardCount: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   progressBarTrack: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     overflow: 'hidden',
     marginVertical: 4,
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: Colors.primary,
+    backgroundColor: c.primary,
     borderRadius: 4,
   },
   sportCardFooter: {
@@ -644,17 +644,17 @@ const styles = StyleSheet.create({
   },
   sportCardDetail: {
     fontSize: 11,
-    color: Colors.textMuted,
+    color: c.faint,
   },
   teamLeaderCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   teamRankNum: {
     width: 24,
@@ -663,7 +663,7 @@ const styles = StyleSheet.create({
   rankNumText: {
     fontSize: 12,
     fontWeight: '700',
-    color: Colors.textMuted,
+    color: c.faint,
   },
   teamInitialsCircle: {
     width: 36,
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   teamInitialsText: {
-    color: Colors.white,
+    color: c.onStrong,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
   teamLeaderName: {
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   formBadgeRow: {
     flexDirection: 'row',
@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
   },
   teamFormLabel: {
     fontSize: 10,
-    color: Colors.textMuted,
+    color: c.faint,
   },
   formDot: {
     width: 16,
@@ -706,7 +706,7 @@ const styles = StyleSheet.create({
   formDotText: {
     fontSize: 8,
     fontWeight: '900',
-    color: Colors.white,
+    color: c.onStrong,
   },
   winRateCol: {
     alignItems: 'flex-end',
@@ -714,20 +714,20 @@ const styles = StyleSheet.create({
   winRateNum: {
     fontSize: 15,
     fontWeight: '900',
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   winRateLabel: {
     fontSize: 10,
-    color: Colors.textMuted,
+    color: c.faint,
     marginTop: 1,
   },
   playerCard: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: c.line,
   },
   playerTopRow: {
     flexDirection: 'row',
@@ -737,7 +737,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -751,24 +751,24 @@ const styles = StyleSheet.create({
   playerCategoryPill: {
     fontSize: 10,
     fontWeight: '800',
-    color: Colors.primaryDark,
+    color: c.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   playerNameText: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
     marginTop: 1,
   },
   playerTeamSub: {
     fontSize: 11,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginTop: 1,
   },
   playerStatBadge: {
     alignItems: 'flex-end',
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
@@ -776,11 +776,11 @@ const styles = StyleSheet.create({
   playerPrimaryStat: {
     fontSize: 13,
     fontWeight: '900',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   playerSecondaryStat: {
     fontSize: 9,
-    color: Colors.textMuted,
+    color: c.faint,
     marginTop: 2,
   },
   emptyContainer: {
@@ -793,7 +793,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -805,14 +805,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: Colors.textPrimary,
+    color: c.text,
     marginBottom: 6,
     textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 13,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     textAlign: 'center',
     lineHeight: 18,
   },
-});
+}));

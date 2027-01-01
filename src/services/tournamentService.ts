@@ -84,6 +84,7 @@ export const tournamentService = {
       startDate: string;
       endDate: string;
       registrationDeadline?: string;
+      startTime?: string;
       venueId?: string;
       city?: string;
       description?: string;
@@ -114,6 +115,10 @@ export const tournamentService = {
       },
       token,
     );
+  },
+
+  async deleteTournament(token: string, id: string): Promise<void> {
+    await apiRequest(`/tournaments/${id}`, { method: 'DELETE' }, token);
   },
 
   // ── 3. Team Registrations ────────────────────────────────────────────────

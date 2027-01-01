@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  BackHandler,
-  StyleSheet,
-  View,
+  BackHandler,  View,
   Text,
   TouchableOpacity,
   ScrollView,
@@ -11,8 +9,8 @@ import { MatchesScreen } from './MatchesScreen';
 import { LiveMatchScreen } from './LiveMatchScreen';
 import { StatisticsScreen } from './StatisticsScreen';
 import { Match } from '../types/match.types';
-import { Colors } from '../theme/colors';
 import { ChartIcon, LivePulseIcon, ScoreboardIcon } from '../components/AppIcons';
+import { themedStyles, useColors } from '../theme/theme';
 
 export type SportsHubTab = 'matches' | 'live' | 'stats';
 
@@ -27,6 +25,8 @@ export default function SportsHubScreen({
   initialMatch = null,
   selectionVersion = 0,
 }: SportsHubScreenProps): React.JSX.Element {
+  const styles = useStyles();
+  const colors = useColors();
   const [currentTab, setCurrentTab] = useState<SportsHubTab>(initialTab);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(initialMatch);
 
@@ -67,7 +67,7 @@ export default function SportsHubScreen({
             onPress={() => setCurrentTab('matches')}
           >
             <View style={styles.segmentIconWrap}>
-              <ScoreboardIcon size={15} color="#111827" />
+              <ScoreboardIcon size={15} color={colors.text} />
             </View>
             <Text style={[styles.segmentLabel, currentTab === 'matches' && styles.segmentLabelActive]}>
               Matches
@@ -79,7 +79,7 @@ export default function SportsHubScreen({
             onPress={() => setCurrentTab('live')}
           >
             <View style={styles.segmentIconWrap}>
-              <LivePulseIcon size={15} color="#111827" />
+              <LivePulseIcon size={15} color={colors.text} />
             </View>
             <Text style={[styles.segmentLabel, currentTab === 'live' && styles.segmentLabelActive]}>
               Live Score
@@ -91,7 +91,7 @@ export default function SportsHubScreen({
             onPress={() => setCurrentTab('stats')}
           >
             <View style={styles.segmentIconWrap}>
-              <ChartIcon size={15} color="#111827" />
+              <ChartIcon size={15} color={colors.text} />
             </View>
             <Text style={[styles.segmentLabel, currentTab === 'stats' && styles.segmentLabelActive]}>
               Statistics
@@ -114,15 +114,15 @@ export default function SportsHubScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: c.background,
   },
   topSegmentBar: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
     paddingVertical: 8,
   },
   topSegmentScroll: {
@@ -136,13 +136,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   segmentPillActive: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#059669',
+    backgroundColor: c.successSoft,
+    borderColor: c.primaryStrong,
   },
   segmentIconWrap: {
     marginRight: 6,
@@ -152,13 +152,13 @@ const styles = StyleSheet.create({
   segmentLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   segmentLabelActive: {
-    color: '#059669',
+    color: c.accent,
     fontWeight: '700',
   },
   content: {
     flex: 1,
   },
-});
+}));
