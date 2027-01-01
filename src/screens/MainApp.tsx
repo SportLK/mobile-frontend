@@ -323,7 +323,13 @@ export default function MainApp() {
   useEffect(() => {
     loadHomeMatches();
     const timer = setInterval(loadHomeMatches, 20000);
+    return () => clearInterval(timer);
+  }, [loadHomeMatches]);
 
+  // The list above is read again every 20 seconds, so a live connection is only worth it during a match.
+  const hasLiveMatch = liveMatches.some((m) => m.matchStatus === 'LIVE');
+  useEffect(() => {
+    if (!hasLiveMatch) return;
     const stops = [
       socketService.onScoreUpdated((payload) => {
         if (!payload?.matchId || !payload.score) return;
@@ -342,11 +348,8 @@ export default function MainApp() {
       }),
     ];
 
-    return () => {
-      clearInterval(timer);
-      stops.forEach((stop) => stop());
-    };
-  }, [loadHomeMatches]);
+    return () => stops.forEach((stop) => stop());
+  }, [hasLiveMatch, loadHomeMatches]);
 
   function openMatchDetails(match: Match) {
     setSelectedHubMatch(match);

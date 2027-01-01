@@ -6,6 +6,9 @@ function fakeSocket() {
   const listeners = new Map<string, Set<(payload?: any) => void>>();
   return {
     connected: false,
+    active: true,
+    connect: jest.fn(() => { socket.active = true; }),
+    disconnect: jest.fn(() => { socket.active = false; }),
     emit: jest.fn(),
     on(event: string, listener: (payload?: any) => void) {
       listeners.set(event, (listeners.get(event) ?? new Set()).add(listener));
@@ -67,4 +70,40 @@ test('joins a match once per connection, again after reconnecting, and leaves it
   expect(socket.emit).toHaveBeenCalledTimes(2);
   stopSecond();
   expect(socket.emit).toHaveBeenLastCalledWith('leaveMatch', { matchId: 'm1' });
+});
+
+describe('the connection', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+  });
+
+  test('closes when no screen listens any more, and opens again for the next one', () => {
+    const stop = socketService.onScoreUpdated(jest.fn());
+    socket.disconnect.mockClear();
+    stop();
+    const stopNext = socketService.onScoreUpdated(jest.fn());
+    jest.advanceTimersByTime(5000);
+    expect(socket.disconnect).not.toHaveBeenCalled();
+
+    stopNext();
+    jest.advanceTimersByTime(5000);
+    expect(socket.disconnect).toHaveBeenCalledTimes(1);
+
+    socket.connect.mockClear();
+    socketService.onScoreUpdated(jest.fn())();
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+  });
+
+  test('asks for the match again every 20 seconds while it is open', () => {
+    const stop = socketService.followMatch('m2', jest.fn());
+    socket.fire('connect');
+    jest.advanceTimersByTime(40000);
+    expect(socket.emit.mock.calls.filter(([event]) => event === 'joinMatch')).toHaveLength(3);
+    socket.fire('disconnect');
+    jest.advanceTimersByTime(40000);
+    expect(socket.emit.mock.calls.filter(([event]) => event === 'joinMatch')).toHaveLength(3);
+    stop();
+  });
 });
