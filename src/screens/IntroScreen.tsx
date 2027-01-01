@@ -3,16 +3,14 @@ import {
   Image,
   Platform,
   Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
+  ScrollView,  Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { COLORS } from '../constants/colors';
 import { ForwardIcon } from '../components/AppIcons';
+import { themedStyles, useColors } from '../theme/theme';
 
 interface IntroScreenProps {
   onGetStarted: () => void;
@@ -23,6 +21,8 @@ const SPORTS_BG_IMAGE = require('../../assets/images/onboarding-sports.jpg');
 const LOGO_IMAGE = require('../../assets/logo.jpeg');
 
 export default function IntroScreen({ onGetStarted, onSignIn }: IntroScreenProps) {
+  const s = useStyles();
+  const colors = useColors();
   const { width, height } = useWindowDimensions();
   const isCompactHeight = height < 680;
   const isNarrow = width < 380;
@@ -102,7 +102,7 @@ export default function IntroScreen({ onGetStarted, onSignIn }: IntroScreenProps
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                     <Text style={s.getStartedText}>Get Started</Text>
-                    <ForwardIcon size={17} color="#111827" />
+                    <ForwardIcon size={17} color={colors.text} />
                   </View>
                 </Pressable>
 
@@ -125,10 +125,10 @@ export default function IntroScreen({ onGetStarted, onSignIn }: IntroScreenProps
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   root: {
     flex: 1,
-    backgroundColor: '#071316',
+    backgroundColor: c.strong,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -148,7 +148,7 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     height: '100%',
-    backgroundColor: 'rgba(5, 11, 16, 0.72)',
+    backgroundColor: c.scrim,
   },
   safe: {
     flex: 1,
@@ -187,13 +187,13 @@ const s = StyleSheet.create({
     width: 44,
     height: 44,
     borderWidth: 1.5,
-    borderColor: COLORS.gold,
+    borderColor: c.goldSolid,
     borderRadius: 13,
-    backgroundColor: COLORS.white,
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    shadowColor: '#000',
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -204,16 +204,16 @@ const s = StyleSheet.create({
     height: '100%',
   },
   brandTitle: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 20,
     fontWeight: '900',
     letterSpacing: -0.6,
   },
   brandGold: {
-    color: COLORS.gold,
+    color: c.gold,
   },
   brandTag: {
-    color: '#D1D5DB',
+    color: c.onStrongMuted,
     fontSize: 7.5,
     letterSpacing: 1.5,
     marginTop: 2,
@@ -226,14 +226,14 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
   },
   centerTitle: {
-    color: '#FFFDF6',
+    color: c.onStrong,
     fontSize: 44,
     fontWeight: '900',
     fontStyle: 'italic',
     lineHeight: 50,
     letterSpacing: -1,
     textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.85)',
+    textShadowColor: c.shadow,
     textShadowOffset: { width: 0, height: 4 },
     textShadowRadius: 16,
   },
@@ -246,17 +246,17 @@ const s = StyleSheet.create({
     lineHeight: 40,
   },
   centerTitleAccent: {
-    color: '#10B981',
+    color: c.accent,
   },
   centerSubtitle: {
     marginTop: 12,
-    color: '#E2E8F0',
+    color: c.onStrongMuted,
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',
     textAlign: 'center',
     maxWidth: 300,
-    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowColor: c.shadow,
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 8,
   },
@@ -267,23 +267,23 @@ const s = StyleSheet.create({
     gap: 11,
   },
   getStartedBtn: {
-    backgroundColor: '#059669',
+    backgroundColor: c.primaryStrong,
     height: 52,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#059669',
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.38,
     shadowRadius: 12,
     elevation: 4,
   },
   getStartedBtnPressed: {
-    backgroundColor: '#047857',
+    backgroundColor: c.primaryStrong,
     transform: [{ scale: 0.99 }],
   },
   getStartedText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 15,
     fontWeight: '800',
     letterSpacing: 0.3,
@@ -294,16 +294,16 @@ const s = StyleSheet.create({
     paddingVertical: 6,
   },
   secondaryText: {
-    color: '#CBD5E1',
+    color: c.onStrongMuted,
     fontSize: 13,
     fontWeight: '500',
   },
   secondaryTextBold: {
-    color: COLORS.gold,
+    color: c.gold,
     fontWeight: '800',
     textDecorationLine: 'underline',
   },
   btnPressed: {
     opacity: 0.75,
   },
-});
+}));

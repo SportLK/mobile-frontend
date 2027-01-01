@@ -13,7 +13,6 @@ import {
   View,
 } from 'react-native';
 import { Alert } from '../utils/alert';
-import { COLORS } from '../constants/colors';
 import { RoleApplication, Workspace } from '../types';
 import {
   CheckIcon,
@@ -24,6 +23,7 @@ import {
   TrophyIcon,
   UsersIcon,
 } from './AppIcons';
+import { themedStyles, useColors } from '../theme/theme';
 
 export interface AvailableOrganizer {
   id: string;
@@ -84,6 +84,8 @@ export default function RoleApplicationModal({
   onClose,
   onSubmit,
 }: RoleApplicationModalProps) {
+  const styles = useStyles();
+  const colors = useColors();
   // ── Team Manager separate form state ───────────────────────────────────────
   const [selectedOrganizerId, setSelectedOrganizerId] = useState('');
   const [tmTeamName, setTmTeamName] = useState('');
@@ -297,7 +299,7 @@ export default function RoleApplicationModal({
                 <Text style={styles.sheetTitle}>Apply for a role</Text>
               </View>
               <Pressable onPress={onClose} style={styles.closeButton}>
-                <CloseIcon size={15} color="#111827" />
+                <CloseIcon size={15} color={colors.text} />
               </Pressable>
             </View>
           </View>
@@ -317,7 +319,7 @@ export default function RoleApplicationModal({
                 style={[styles.roleChoice, role === 'team_manager' && styles.roleChoiceActive]}
               >
                 <View style={styles.roleChoiceHeader}>
-                  <UsersIcon size={15} color={role === 'team_manager' ? '#047857' : '#111827'} />
+                  <UsersIcon size={15} color={role === 'team_manager' ? colors.accent : colors.text} />
                   <Text style={[styles.roleChoiceText, role === 'team_manager' && styles.roleChoiceTextActive]}>
                     Team manager
                   </Text>
@@ -330,7 +332,7 @@ export default function RoleApplicationModal({
                 style={[styles.roleChoice, role === 'organizer' && styles.roleChoiceActive]}
               >
                 <View style={styles.roleChoiceHeader}>
-                  <TrophyIcon size={15} color={role === 'organizer' ? '#047857' : '#111827'} />
+                  <TrophyIcon size={15} color={role === 'organizer' ? colors.accent : colors.text} />
                   <Text style={[styles.roleChoiceText, role === 'organizer' && styles.roleChoiceTextActive]}>
                     Organizer
                   </Text>
@@ -342,7 +344,7 @@ export default function RoleApplicationModal({
             {/* Role status guard */}
             {alreadyHasRole ? (
               <View style={styles.statusBannerSuccess}>
-                <CheckIcon size={16} color="#065F46" />
+                <CheckIcon size={16} color={colors.success} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.statusBannerTitle}>Role Already Active</Text>
                   <Text style={styles.statusBannerSub}>
@@ -352,10 +354,10 @@ export default function RoleApplicationModal({
               </View>
             ) : pendingApp ? (
               <View style={styles.statusBannerPending}>
-                <InfoIcon size={16} color="#92400E" />
+                <InfoIcon size={16} color={colors.warning} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.statusBannerTitle, { color: '#92400E' }]}>Application Under Review</Text>
-                  <Text style={[styles.statusBannerSub, { color: '#78350F' }]}>
+                  <Text style={[styles.statusBannerTitle, { color: colors.warning }]}>Application Under Review</Text>
+                  <Text style={[styles.statusBannerSub, { color: colors.warning }]}>
                     Your {role === 'team_manager' ? 'Team Manager' : 'Organizer'} application is currently pending approval. You will be notified once reviewed.
                   </Text>
                 </View>
@@ -377,7 +379,7 @@ export default function RoleApplicationModal({
                 <View style={styles.labelRow}>
                   <Text style={[styles.inputLabel, { marginTop: 0 }]}>SELECT TOURNAMENT ORGANIZER *</Text>
                   <Pressable style={styles.retryInline} onPress={onRetryLoadOrganizers}>
-                    <RefreshIcon size={11} color="#059669" />
+                    <RefreshIcon size={11} color={colors.accent} />
                     <Text style={styles.retryInlineText}>Refresh</Text>
                   </Pressable>
                 </View>
@@ -401,7 +403,7 @@ export default function RoleApplicationModal({
                               <Text style={styles.organizerChoiceSub}>Organizer: {item.name}</Text>
                             )}
                           </View>
-                          {active && <CheckIcon size={14} color="#047857" />}
+                          {active && <CheckIcon size={14} color={colors.accent} />}
                         </Pressable>
                       );
                     })}
@@ -421,7 +423,7 @@ export default function RoleApplicationModal({
                   value={tmTeamName}
                   onChangeText={setTmTeamName}
                   placeholder="e.g. Kandy Falcons CC"
-                  placeholderTextColor={COLORS.placeholder}
+                  placeholderTextColor={colors.faint}
                   maxLength={100}
                 />
 
@@ -435,7 +437,7 @@ export default function RoleApplicationModal({
                         style={[styles.chip, active && styles.chipActive]}
                         onPress={() => setTmSport(sport)}
                       >
-                        <SportIcon sport={sport} size={13} color={active ? '#047857' : '#374151'} />
+                        <SportIcon sport={sport} size={13} color={active ? colors.accent : colors.textSoft} />
                         <Text style={[styles.chipText, active && styles.chipTextActive]}>{sport}</Text>
                       </Pressable>
                     );
@@ -450,7 +452,7 @@ export default function RoleApplicationModal({
                       value={tmCity}
                       onChangeText={setTmCity}
                       placeholder="e.g. Colombo"
-                      placeholderTextColor={COLORS.placeholder}
+                      placeholderTextColor={colors.faint}
                       maxLength={60}
                     />
                   </View>
@@ -461,7 +463,7 @@ export default function RoleApplicationModal({
                       value={tmPhone}
                       onChangeText={setTmPhone}
                       placeholder="+94 77 123 4567"
-                      placeholderTextColor={COLORS.placeholder}
+                      placeholderTextColor={colors.faint}
                       keyboardType="phone-pad"
                       maxLength={25}
                     />
@@ -510,7 +512,7 @@ export default function RoleApplicationModal({
                   value={tmExperience}
                   onChangeText={setTmExperience}
                   placeholder="Share your coaching or captaincy background, leagues played, and goals for your squad..."
-                  placeholderTextColor={COLORS.placeholder}
+                  placeholderTextColor={colors.faint}
                   multiline
                   textAlignVertical="top"
                   maxLength={1500}
@@ -518,7 +520,7 @@ export default function RoleApplicationModal({
 
                 <Pressable style={styles.checkboxRow} onPress={() => setTmAgreed((v) => !v)}>
                   <View style={[styles.checkbox, tmAgreed && styles.checkboxChecked]}>
-                    {tmAgreed && <CheckIcon size={12} color="#FFFFFF" strokeWidth={2.5} />}
+                    {tmAgreed && <CheckIcon size={12} color={colors.onStrong} strokeWidth={2.5} />}
                   </View>
                   <Text style={styles.checkboxText}>
                     I confirm these squad details are accurate and agree to follow organizer tournament rules.
@@ -526,7 +528,7 @@ export default function RoleApplicationModal({
                 </Pressable>
 
                 <View style={styles.reviewNotice}>
-                  <InfoIcon size={15} color="#111827" />
+                  <InfoIcon size={15} color={colors.text} />
                   <Text style={styles.reviewNoticeText}>
                     Sent directly to your selected tournament organizer for review.
                   </Text>
@@ -547,10 +549,10 @@ export default function RoleApplicationModal({
               /* FORM B: TOURNAMENT ORGANIZER APPLICATION FORM                  */
               /* ============================================================== */
               <View>
-                <View style={[styles.formHeaderCard, { backgroundColor: '#111827' }]}>
-                  <Text style={[styles.formHeaderTag, { color: '#34D399' }]}>ORGANIZER FORM</Text>
-                  <Text style={[styles.formHeaderTitle, { color: '#FFFFFF' }]}>Apply to host tournaments</Text>
-                  <Text style={[styles.formHeaderDesc, { color: '#D1D5DB' }]}>
+                <View style={[styles.formHeaderCard, { backgroundColor: colors.strong }]}>
+                  <Text style={[styles.formHeaderTag, { color: colors.onStrongAccent }]}>ORGANIZER FORM</Text>
+                  <Text style={[styles.formHeaderTitle, { color: colors.onStrong }]}>Apply to host tournaments</Text>
+                  <Text style={[styles.formHeaderDesc, { color: colors.onStrongMuted }]}>
                     Unlock tournament creation, knockout & round-robin brackets, match scheduling, and team manager approvals.
                   </Text>
                 </View>
@@ -562,7 +564,7 @@ export default function RoleApplicationModal({
                   value={orgName}
                   onChangeText={setOrgName}
                   placeholder="e.g. Colombo Super Futsal Academy"
-                  placeholderTextColor={COLORS.placeholder}
+                  placeholderTextColor={colors.faint}
                   maxLength={140}
                 />
 
@@ -574,7 +576,7 @@ export default function RoleApplicationModal({
                       value={orgCity}
                       onChangeText={setOrgCity}
                       placeholder="e.g. Colombo, Galle"
-                      placeholderTextColor={COLORS.placeholder}
+                      placeholderTextColor={colors.faint}
                       maxLength={60}
                     />
                   </View>
@@ -585,7 +587,7 @@ export default function RoleApplicationModal({
                       value={orgPhone}
                       onChangeText={setOrgPhone}
                       placeholder="+94 77 123 4567"
-                      placeholderTextColor={COLORS.placeholder}
+                      placeholderTextColor={colors.faint}
                       keyboardType="phone-pad"
                       maxLength={25}
                     />
@@ -603,7 +605,7 @@ export default function RoleApplicationModal({
                         style={[styles.chip, active && styles.chipActive]}
                         onPress={() => toggleOrgSport(sport)}
                       >
-                        <SportIcon sport={sport} size={13} color={active ? '#047857' : '#374151'} />
+                        <SportIcon sport={sport} size={13} color={active ? colors.accent : colors.textSoft} />
                         <Text style={[styles.chipText, active && styles.chipTextActive]}>{sport}</Text>
                       </Pressable>
                     );
@@ -649,7 +651,7 @@ export default function RoleApplicationModal({
                   value={orgVenues}
                   onChangeText={setOrgVenues}
                   placeholder="e.g. Sugathadasa Stadium, CR&FC Grounds"
-                  placeholderTextColor={COLORS.placeholder}
+                  placeholderTextColor={colors.faint}
                   maxLength={180}
                 />
 
@@ -662,7 +664,7 @@ export default function RoleApplicationModal({
                   value={orgExperience}
                   onChangeText={setOrgExperience}
                   placeholder="Describe tournaments, leagues, or sports meets your club or committee has successfully organized..."
-                  placeholderTextColor={COLORS.placeholder}
+                  placeholderTextColor={colors.faint}
                   multiline
                   textAlignVertical="top"
                   maxLength={1400}
@@ -670,7 +672,7 @@ export default function RoleApplicationModal({
 
                 <Pressable style={styles.checkboxRow} onPress={() => setOrgAgreed((v) => !v)}>
                   <View style={[styles.checkbox, orgAgreed && styles.checkboxChecked]}>
-                    {orgAgreed && <CheckIcon size={12} color="#FFFFFF" strokeWidth={2.5} />}
+                    {orgAgreed && <CheckIcon size={12} color={colors.onStrong} strokeWidth={2.5} />}
                   </View>
                   <Text style={styles.checkboxText}>
                     I agree to the SportLK Tournament Hosting & Fair-Play Guidelines.
@@ -678,7 +680,7 @@ export default function RoleApplicationModal({
                 </Pressable>
 
                 <View style={styles.reviewNotice}>
-                  <InfoIcon size={15} color="#111827" />
+                  <InfoIcon size={15} color={colors.text} />
                   <Text style={styles.reviewNoticeText}>
                     Reviewed by the SportLK admin team before unlocking Organizer Workspace.
                   </Text>
@@ -702,12 +704,12 @@ export default function RoleApplicationModal({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
     alignItems: 'center',
-    backgroundColor: 'rgba(15,25,38,.45)',
+    backgroundColor: c.scrim,
   },
   sheet: {
     width: '100%',
@@ -717,7 +719,7 @@ const styles = StyleSheet.create({
     paddingBottom: 22,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     maxHeight: '92%',
   },
   sheetHandle: {
@@ -726,7 +728,7 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 3,
     marginBottom: 12,
-    backgroundColor: '#D1D5DB',
+    backgroundColor: c.lineStrong,
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -735,14 +737,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   sheetEyebrow: {
-    color: '#059669',
+    color: c.accent,
     fontSize: 9,
     letterSpacing: 1,
     fontWeight: '800',
   },
   sheetTitle: {
     marginTop: 3,
-    color: '#111827',
+    color: c.text,
     fontSize: 18,
     fontWeight: '800',
   },
@@ -752,7 +754,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
   },
   scroll: {
     flexShrink: 1,
@@ -770,13 +772,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     borderRadius: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
   },
   roleChoiceActive: {
-    borderColor: '#059669',
-    backgroundColor: '#ECFDF5',
+    borderColor: c.primaryStrong,
+    backgroundColor: c.successSoft,
   },
   roleChoiceHeader: {
     flexDirection: 'row',
@@ -784,56 +786,56 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   roleChoiceText: {
-    color: '#111827',
+    color: c.text,
     fontSize: 12,
     fontWeight: '700',
   },
   roleChoiceTextActive: {
-    color: '#047857',
+    color: c.accent,
     fontWeight: '800',
   },
   roleChoiceSub: {
     marginTop: 3,
-    color: '#6B7280',
+    color: c.muted,
     fontSize: 9,
   },
   formHeaderCard: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderRadius: 12,
     padding: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: c.successLine,
   },
   formHeaderTag: {
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.9,
-    color: '#047857',
+    color: c.accent,
   },
   formHeaderTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     marginTop: 3,
   },
   formHeaderDesc: {
     fontSize: 11,
-    color: '#374151',
+    color: c.textSoft,
     lineHeight: 15,
     marginTop: 3,
   },
   sectionDividerTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     marginTop: 12,
     marginBottom: 4,
   },
   inputLabel: {
     marginTop: 8,
     marginBottom: 5,
-    color: '#4B5563',
+    color: c.textSoft,
     fontSize: 9,
     letterSpacing: 0.8,
     fontWeight: '800',
@@ -848,7 +850,7 @@ const styles = StyleSheet.create({
   charCount: {
     fontSize: 9,
     fontWeight: '600',
-    color: '#9CA3AF',
+    color: c.faint,
   },
   retryInline: {
     flexDirection: 'row',
@@ -858,17 +860,17 @@ const styles = StyleSheet.create({
   retryInlineText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#059669',
+    color: c.accent,
   },
   textInput: {
     minHeight: 40,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     borderRadius: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     paddingHorizontal: 11,
     paddingVertical: 8,
-    color: '#111827',
+    color: c.text,
     fontSize: 12,
   },
   textArea: {
@@ -892,28 +894,28 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#F9FAFB',
+    borderColor: c.line,
+    backgroundColor: c.background,
   },
   chipActive: {
-    borderColor: '#059669',
-    backgroundColor: '#ECFDF5',
+    borderColor: c.primaryStrong,
+    backgroundColor: c.successSoft,
   },
   chipText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   chipTextActive: {
-    color: '#047857',
+    color: c.accent,
     fontWeight: '700',
   },
   organizerChoices: {
     maxHeight: 136,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     borderRadius: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
   },
   organizerChoice: {
     flexDirection: 'row',
@@ -921,22 +923,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.line,
   },
   organizerChoiceSelected: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
   },
   organizerChoiceName: {
-    color: '#374151',
+    color: c.textSoft,
     fontSize: 11,
     fontWeight: '700',
   },
   organizerChoiceNameSelected: {
-    color: '#047857',
+    color: c.accent,
   },
   organizerChoiceSub: {
     marginTop: 2,
-    color: '#6B7280',
+    color: c.muted,
     fontSize: 9,
   },
   noOrganizersWrap: {
@@ -944,12 +946,12 @@ const styles = StyleSheet.create({
   },
   noOrganizers: {
     padding: 10,
-    color: '#6B7280',
+    color: c.muted,
     fontSize: 10,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   checkboxRow: {
     flexDirection: 'row',
@@ -962,19 +964,19 @@ const styles = StyleSheet.create({
     height: 19,
     borderRadius: 5,
     borderWidth: 1.5,
-    borderColor: '#9CA3AF',
+    borderColor: c.faint,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
   },
   checkboxChecked: {
-    backgroundColor: '#059669',
-    borderColor: '#059669',
+    backgroundColor: c.primaryStrong,
+    borderColor: c.primaryStrong,
   },
   checkboxText: {
     flex: 1,
     fontSize: 11,
-    color: '#374151',
+    color: c.textSoft,
     lineHeight: 15,
   },
   reviewNotice: {
@@ -985,11 +987,11 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 12,
     borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
   },
   reviewNoticeText: {
     flex: 1,
-    color: '#4B5563',
+    color: c.textSoft,
     fontSize: 10,
     lineHeight: 14,
   },
@@ -998,15 +1000,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 12,
     fontWeight: '700',
   },
   disabledButton: {
-    backgroundColor: '#9CA3AF',
+    backgroundColor: c.faint,
   },
   statusBannerSuccess: {
     flexDirection: 'row',
@@ -1014,9 +1016,9 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
     borderRadius: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: c.successLine,
     marginTop: 4,
     marginBottom: 8,
   },
@@ -1026,21 +1028,21 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
     borderRadius: 12,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: c.warningSoft,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: c.warningLine,
     marginTop: 4,
     marginBottom: 8,
   },
   statusBannerTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#065F46',
+    color: c.success,
   },
   statusBannerSub: {
     fontSize: 11,
-    color: '#047857',
+    color: c.accent,
     lineHeight: 16,
     marginTop: 3,
   },
-});
+}));

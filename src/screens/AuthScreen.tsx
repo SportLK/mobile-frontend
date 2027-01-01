@@ -5,19 +5,16 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
+  ScrollView,  Text,
   TextInput,
   View,
 } from 'react-native';
 import { Alert } from '../utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
 import { apiRequest, errorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { COLORS } from '../constants/colors';
 import { ChevronLeftIcon, ForwardIcon } from '../components/AppIcons';
+import { ThemedStatusBar, themedStyles, useColors } from '../theme/theme';
 
 const LOGO_IMAGE = require('../../assets/logo.jpeg');
 
@@ -27,6 +24,8 @@ interface AuthScreenProps {
 }
 
 export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
+  const s = useStyles();
+  const colors = useColors();
   const { authMode, setAuthMode, submitAuth, authBusy } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -94,7 +93,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
+      <ThemedStatusBar />
 
       <KeyboardAvoidingView
         style={s.frame}
@@ -114,7 +113,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
                 style={({ pressed }) => [s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 3 }, pressed && s.btnPressed]}
                 hitSlop={12}
               >
-                <ChevronLeftIcon size={16} color="#111827" />
+                <ChevronLeftIcon size={16} color={colors.text} />
                 <Text style={s.backBtnText}>Back</Text>
               </Pressable>
             ) : (
@@ -184,7 +183,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
                   value={name}
                   onChangeText={setName}
                   placeholder="e.g. Kasun Fernando"
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor={colors.faint}
                   autoCapitalize="words"
                   autoCorrect={false}
                 />
@@ -198,7 +197,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
                 value={email}
                 onChangeText={setEmail}
                 placeholder="you@example.com"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.faint}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -212,7 +211,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
                 value={password}
                 onChangeText={setPassword}
                 placeholder="At least 8 characters"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.faint}
                 secureTextEntry
                 autoCapitalize="none"
               />
@@ -243,7 +242,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
             >
               {authBusy ? (
                 <View style={s.busyRow}>
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={colors.onStrong} size="small" />
                   <Text style={s.submitText}>
                     {isRegister ? 'Creating Account…' : 'Connecting…'}
                   </Text>
@@ -253,7 +252,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
                   <Text style={s.submitText}>
                     {isRegister ? 'Create Account' : 'Sign In'}
                   </Text>
-                  <ForwardIcon size={15} color="#FFFFFF" />
+                  <ForwardIcon size={15} color={colors.onStrong} />
                 </View>
               )}
             </Pressable>
@@ -288,10 +287,10 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   safe: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: c.background,
     alignItems: 'center',
   },
   frame: {
@@ -317,12 +316,12 @@ const s = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,
-    backgroundColor: '#EEF0F2',
+    backgroundColor: c.subtle,
   },
   backBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#374151',
+    color: c.textSoft,
   },
   backPlaceholder: {
     width: 40,
@@ -331,9 +330,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: c.successLine,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -342,13 +341,13 @@ const s = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#059669',
+    backgroundColor: c.primaryStrong,
   },
   networkText: {
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.8,
-    color: '#065F46',
+    color: c.success,
   },
   brandHeader: {
     flexDirection: 'row',
@@ -360,13 +359,13 @@ const s = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
+    borderColor: c.line,
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
@@ -380,16 +379,16 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   brandName: {
-    color: '#111827',
+    color: c.text,
     fontSize: 22,
     fontWeight: '900',
     letterSpacing: -0.6,
   },
   brandGold: {
-    color: '#B28A3D',
+    color: c.gold,
   },
   brandTag: {
-    color: '#9CA3AF',
+    color: c.faint,
     fontSize: 8,
     letterSpacing: 1.5,
     marginTop: 2,
@@ -397,7 +396,7 @@ const s = StyleSheet.create({
   },
   modeSwitcher: {
     flexDirection: 'row',
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.line,
     borderRadius: 12,
     padding: 3,
     marginBottom: 20,
@@ -409,8 +408,8 @@ const s = StyleSheet.create({
     borderRadius: 10,
   },
   modeTabActive: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
+    backgroundColor: c.card,
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
@@ -419,23 +418,23 @@ const s = StyleSheet.create({
   modeTabText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#6B7280',
+    color: c.muted,
   },
   modeTabTextActive: {
-    color: '#111827',
+    color: c.text,
     fontWeight: '800',
   },
   headingBlock: {
     marginBottom: 20,
   },
   title: {
-    color: '#111827',
+    color: c.text,
     fontSize: 24,
     fontWeight: '800',
     letterSpacing: -0.5,
   },
   subtitle: {
-    color: '#6B7280',
+    color: c.muted,
     fontSize: 13,
     lineHeight: 18,
     marginTop: 4,
@@ -447,7 +446,7 @@ const s = StyleSheet.create({
     gap: 6,
   },
   label: {
-    color: '#4B5563',
+    color: c.textSoft,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.6,
@@ -455,12 +454,12 @@ const s = StyleSheet.create({
   input: {
     height: 48,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     borderRadius: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     paddingHorizontal: 14,
     fontSize: 14,
-    color: '#111827',
+    color: c.text,
   },
   forgot: {
     alignSelf: 'flex-end',
@@ -470,23 +469,23 @@ const s = StyleSheet.create({
     height: 48,
     marginTop: 6,
     borderRadius: 10,
-    backgroundColor: '#059669',
+    backgroundColor: c.primaryStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#059669',
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 3,
   },
   submitBtnPressed: {
-    backgroundColor: '#047857',
+    backgroundColor: c.primaryStrong,
   },
   submitBtnDisabled: {
     opacity: 0.65,
   },
   submitText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 14,
     fontWeight: '800',
     letterSpacing: 0.2,
@@ -504,26 +503,26 @@ const s = StyleSheet.create({
     gap: 5,
   },
   switchText: {
-    color: '#6B7280',
+    color: c.muted,
     fontSize: 13,
   },
   switchAction: {
-    color: '#059669',
+    color: c.accent,
     fontSize: 13,
     fontWeight: '700',
   },
   legal: {
     marginTop: 24,
-    color: '#9CA3AF',
+    color: c.faint,
     fontSize: 10,
     textAlign: 'center',
     lineHeight: 15,
   },
   legalStrong: {
-    color: '#4B5563',
+    color: c.textSoft,
     fontWeight: '600',
   },
   btnPressed: {
     opacity: 0.7,
   },
-});
+}));

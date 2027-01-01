@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
-  Text,
-  StyleSheet,
-  TextInput,
+  Text,  TextInput,
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
@@ -13,8 +11,8 @@ import {
 import { Venue, SportType } from '../types/venue.types';
 import { venueService } from '../services/venueService';
 import { VenueCard } from '../components/VenueCard';
-import { Colors } from '../theme/colors';
 import { SearchIcon, StadiumIcon } from '../components/AppIcons';
+import { themedStyles, useColors } from '../theme/theme';
 
 interface VenuesScreenProps {
   onSelectVenue: (venue: Venue) => void;
@@ -35,6 +33,8 @@ const DEFAULT_LAT = 6.9271;
 const DEFAULT_LNG = 79.8612;
 
 export const VenuesScreen: React.FC<VenuesScreenProps> = ({ onSelectVenue }) => {
+  const styles = useStyles();
+  const colors = useColors();
   const [venues, setVenues] = useState<Venue[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -94,12 +94,12 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({ onSelectVenue }) => 
         {/* Search Bar */}
         <View style={styles.searchBar}>
           <View style={styles.searchIcon}>
-            <SearchIcon size={16} color="#111827" />
+            <SearchIcon size={16} color={colors.text} />
           </View>
           <TextInput
             style={styles.searchInput}
             placeholder="Search venue name, city, or district..."
-            placeholderTextColor={Colors.textMuted}
+            placeholderTextColor={colors.faint}
             value={searchQuery}
             onChangeText={setSearchQuery}
             clearButtonMode="while-editing"
@@ -155,7 +155,7 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({ onSelectVenue }) => 
       {/* Venues List */}
       {loading && !refreshing ? (
         <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
+          <ActivityIndicator size="large" color={colors.accent} />
           <Text style={styles.loaderText}>Searching nearby arenas...</Text>
         </View>
       ) : (
@@ -170,13 +170,13 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({ onSelectVenue }) => 
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[Colors.primary]}
+              colors={[colors.accent]}
             />
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <View style={{ marginBottom: 10 }}>
-                <StadiumIcon size={34} color="#111827" />
+                <StadiumIcon size={34} color={colors.text} />
               </View>
               <Text style={styles.emptyTitle}>No Venues Found</Text>
               <Text style={styles.emptySubtitle}>
@@ -190,34 +190,34 @@ export const VenuesScreen: React.FC<VenuesScreenProps> = ({ onSelectVenue }) => 
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: c.background,
   },
   header: {
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 12,
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
+    borderBottomColor: c.line,
   },
   title: {
     fontSize: 24,
     fontWeight: '800',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   subtitle: {
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginTop: 2,
     marginBottom: 12,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 44,
@@ -229,14 +229,14 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: Colors.textPrimary,
+    color: c.text,
     paddingVertical: 0,
   },
   filtersContainer: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderBottomColor: c.line,
   },
   chipsScroll: {
     paddingHorizontal: 20,
@@ -247,18 +247,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
   },
   chipActive: {
-    backgroundColor: Colors.textPrimary,
+    backgroundColor: c.text,
   },
   chipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   chipTextActive: {
-    color: Colors.white,
+    color: c.onStrong,
   },
   radiusRow: {
     flexDirection: 'row',
@@ -269,25 +269,25 @@ const styles = StyleSheet.create({
   },
   radiusLabel: {
     fontSize: 12,
-    color: Colors.textMuted,
+    color: c.faint,
     fontWeight: '600',
   },
   radiusPill: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
   },
   radiusPillActive: {
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: c.successTint,
   },
   radiusPillText: {
     fontSize: 11,
     fontWeight: '600',
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   radiusPillTextActive: {
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   listContent: {
     padding: 20,
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   loaderText: {
     marginTop: 10,
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   emptyContainer: {
     paddingVertical: 60,
@@ -315,13 +315,13 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
     marginBottom: 6,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     textAlign: 'center',
     paddingHorizontal: 40,
   },
-});
+}));

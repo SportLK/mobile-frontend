@@ -41,9 +41,12 @@ import {
   UserIcon,
   UsersIcon,
 } from '../../components/AppIcons';
-import { ORG_COLORS, orgStyles as s } from './organizerStyles';
+import { AppearanceSetting } from '../../components/AppearanceSetting';
+import { ImageField } from '../../components/ImageField';
+import { useOrgStyles } from './organizerStyles';
+import { useColors } from '../../theme/theme';
 
-// ── 03 / Create Tournament ────────────────────────────────────────────────────
+// ── 03 / Create or Edit Tournament ────────────────────────────────────────────────────
 const SPORT_OPTIONS: Array<{ id: SportType; label: string }> = [
   { id: 'FUTSAL', label: 'Futsal' },
   { id: 'CRICKET', label: 'Cricket' },
@@ -59,36 +62,47 @@ const FORMAT_OPTIONS: Array<{ id: TournamentFormat; label: string }> = [
   { id: 'GROUP_AND_KNOCKOUT', label: 'Group + knockout' },
 ];
 
-export function CreateTournamentView({
+export function TournamentFormView({
+  tournament,
   accessToken,
   defaultCity,
   onBack,
-  onCreated,
+  onSaved,
 }: {
+  /** The tournament to edit. Left out, the form creates a new one. */
+  tournament?: Tournament;
   accessToken?: string;
   defaultCity?: string;
   onBack: () => void;
-  onCreated: (t: Tournament) => void;
+  onSaved: (t: Tournament) => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
+  const isEditing = Boolean(tournament);
   const today = new Date();
   const nextWeek = new Date(today.getTime() + 7 * 86400000);
   const nextWeekEnd = new Date(today.getTime() + 9 * 86400000);
 
-  const [name, setName] = useState('');
-  const [sportType, setSportType] = useState<SportType>('FUTSAL');
-  const [description, setDescription] = useState('');
-  const [format, setFormat] = useState<TournamentFormat>('KNOCKOUT_SINGLE');
-  const [startDate, setStartDate] = useState(toDateInput(nextWeek));
-  const [endDate, setEndDate] = useState(toDateInput(nextWeekEnd));
-  const [selectedVenueId, setSelectedVenueId] = useState<string>('');
+  const [name, setName] = useState(tournament?.tournamentName ?? '');
+  const [banner, setBanner] = useState(tournament?.bannerImageUrl ?? '');
+  const [sportType, setSportType] = useState<SportType>(tournament?.sportType ?? 'FUTSAL');
+  const [description, setDescription] = useState(tournament?.description ?? '');
+  const [rules, setRules] = useState(tournament?.rules ?? '');
+  const [format, setFormat] = useState<TournamentFormat>(tournament?.tournamentFormat ?? 'KNOCKOUT_SINGLE');
+  const [startDate, setStartDate] = useState(tournament?.startDate.slice(0, 10) ?? toDateInput(nextWeek));
+  const [endDate, setEndDate] = useState(tournament?.endDate.slice(0, 10) ?? toDateInput(nextWeekEnd));
+  const [startTime, setStartTime] = useState(tournament?.startTime ?? '');
+  const [deadline, setDeadline] = useState(tournament?.registrationDeadline?.slice(0, 10) ?? '');
+  const [selectedVenueId, setSelectedVenueId] = useState<string>(tournament?.venueId ?? '');
   const [venues, setVenues] = useState<Venue[]>([]);
   const [showVenuesList, setShowVenuesList] = useState(false);
   const [showSportPicker, setShowSportPicker] = useState(false);
   const [showFormatPicker, setShowFormatPicker] = useState(false);
-  const [minTeams, setMinTeams] = useState('4');
-  const [maxTeams, setMaxTeams] = useState('16');
-  const [fee, setFee] = useState('5000');
-  const [city, setCity] = useState(defaultCity || 'Colombo');
+  const [minTeams, setMinTeams] = useState(String(tournament?.minParticipatingTeams ?? 4));
+  const [maxTeams, setMaxTeams] = useState(String(tournament?.maxParticipatingTeams ?? 16));
+  const [fee, setFee] = useState(tournament ? String(Number(tournament.registrationFee)) : '5000');
+  const [prizePool, setPrizePool] = useState(tournament?.prizePool ?? '');
+  const [city, setCity] = useState(tournament ? tournament.city ?? '' : defaultCity || 'Colombo');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,12 +112,13 @@ export function CreateTournamentView({
       .then((list) => {
         if (Array.isArray(list) && list.length > 0) {
           setVenues(list);
+          if (isEditing) return;
           setSelectedVenueId((prev) => prev || list[0].id);
           if (!defaultCity && list[0].city) setCity(list[0].city);
         }
       })
       .catch(() => undefined);
-  }, [defaultCity]);
+  }, [defaultCity, isEditing]);
 
   const selectedVenue = venues.find((v) => v.id === selectedVenueId) || null;
   const sportLabel = SPORT_OPTIONS.find((o) => o.id === sportType)?.label || sportType;
@@ -111,17 +126,17 @@ export function CreateTournamentView({
 
   const handleSave = async () => {
     if (!accessToken) {
-      setError('Sign in as a Tournament Organizer to create a tournament.');
+      setError('Sign in as a Tournament Organizer first.');
       return;
     }
-    if (!name.trim()) {
-      setError('Please enter a tournament name.');
+    if (name.trim().length < 3) {
+      setError('Please enter a tournament name of at least 3 characters.');
       return;
     }
     const minN = parseInt(minTeams, 10);
     const maxN = parseInt(maxTeams, 10);
     const problem = tournamentFormError({
-      tournamentFormat: format, minTeams: minN, maxTeams: maxN, startDate, endDate,
+      tournamentFormat: format, minTeams: minN, maxTeams: maxN, startDate, endDate, startTime, registrationDeadline: deadline,
     });
     if (problem) {
       setError(problem);
@@ -130,22 +145,42 @@ export function CreateTournamentView({
     setSubmitting(true);
     setError(null);
     try {
-      const created = await tournamentService.createTournament(accessToken, {
+      const details = {
         tournamentName: name.trim(),
         sportType,
         tournamentFormat: format,
-        description: description.trim() || undefined,
         startDate: startDate.trim(),
         endDate: endDate.trim(),
-        venueId: selectedVenue?.id || undefined,
-        city: selectedVenue?.city || city.trim() || undefined,
         minParticipatingTeams: minN,
         maxParticipatingTeams: maxN,
         registrationFee: parseFloat(fee) || 0,
-      });
-      onCreated(created);
+      };
+      const optional = {
+        description: description.trim(),
+        rules: rules.trim(),
+        prizePool: prizePool.trim(),
+        bannerImageUrl: banner,
+        startTime: startTime.trim(),
+        registrationDeadline: deadline.trim(),
+        venueId: selectedVenueId,
+        city: selectedVenue?.city || city.trim(),
+      };
+      // An edit has to say that a field is now empty; a new tournament just leaves it out.
+      const saved = tournament
+        ? await tournamentService.updateTournament(accessToken, tournament.id, {
+            ...details,
+            ...optional,
+            startTime: optional.startTime || null,
+            registrationDeadline: optional.registrationDeadline || null,
+            venueId: optional.venueId || null,
+          })
+        : await tournamentService.createTournament(accessToken, {
+            ...details,
+            ...Object.fromEntries(Object.entries(optional).filter(([, value]) => value)),
+          });
+      onSaved(saved);
     } catch (err: any) {
-      setError(err?.message || 'Could not create tournament.');
+      setError(err?.message || `Could not ${isEditing ? 'save' : 'create'} the tournament.`);
     } finally {
       setSubmitting(false);
     }
@@ -159,12 +194,14 @@ export function CreateTournamentView({
       keyboardShouldPersistTaps="handled"
     >
       <Pressable style={s.backLinkRow} onPress={onBack}>
-        <BackIcon size={15} color={ORG_COLORS.muted} />
-        <Text style={s.backLinkText}>Back to tournaments</Text>
+        <BackIcon size={15} color={colors.muted} />
+        <Text style={s.backLinkText}>{isEditing ? 'Back to details' : 'Back to tournaments'}</Text>
       </Pressable>
 
-      <Text style={s.pageTitle}>Create tournament</Text>
-      <Text style={s.pageSubtitle}>Set the stage for your next competition.</Text>
+      <Text style={s.pageTitle}>{isEditing ? 'Edit tournament' : 'Create tournament'}</Text>
+      <Text style={s.pageSubtitle}>
+        {isEditing ? 'Changes are visible to everyone as soon as you save.' : 'Set the stage for your next competition.'}
+      </Text>
 
       {error && (
         <View style={[s.feedbackBox, s.feedbackBoxErr]}>
@@ -172,13 +209,16 @@ export function CreateTournamentView({
         </View>
       )}
 
+      <Text style={s.fieldLabel}>Image</Text>
+      <ImageField kind="banner" value={banner} onChange={setBanner} />
+
       <Text style={s.fieldLabel}>Tournament name</Text>
       <TextInput
         style={s.inputBox}
         value={name}
         onChangeText={setName}
         placeholder="e.g. Colombo Futsal Cup"
-        placeholderTextColor={ORG_COLORS.mutedLight}
+        placeholderTextColor={colors.faint}
       />
 
       <Text style={s.fieldLabel}>Sport</Text>
@@ -187,7 +227,7 @@ export function CreateTournamentView({
         onPress={() => setShowSportPicker((v) => !v)}
       >
         <Text style={s.selectBoxText}>{sportLabel}</Text>
-        <ChevronDownIcon size={15} color={ORG_COLORS.muted} />
+        <ChevronDownIcon size={15} color={colors.muted} />
       </Pressable>
       {showSportPicker && (
         <View style={[s.listCard, { marginTop: 6, padding: 8 }]}>
@@ -198,14 +238,14 @@ export function CreateTournamentView({
                 paddingVertical: 8,
                 paddingHorizontal: 10,
                 borderRadius: 8,
-                backgroundColor: opt.id === sportType ? ORG_COLORS.oliveBg : 'transparent',
+                backgroundColor: opt.id === sportType ? colors.oliveSoft : 'transparent',
               }}
               onPress={() => {
                 setSportType(opt.id);
                 setShowSportPicker(false);
               }}
             >
-              <Text style={{ fontSize: 13, fontWeight: '600', color: ORG_COLORS.ink }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>
                 {opt.label}
               </Text>
             </Pressable>
@@ -215,11 +255,12 @@ export function CreateTournamentView({
 
       <Text style={s.fieldLabel}>Description</Text>
       <TextInput
-        style={s.inputBox}
+        style={[s.inputBox, { minHeight: 76, textAlignVertical: 'top' }]}
+        multiline
         value={description}
         onChangeText={setDescription}
         placeholder="Brief competition summary and prizes"
-        placeholderTextColor={ORG_COLORS.mutedLight}
+        placeholderTextColor={colors.faint}
       />
 
       <Text style={s.fieldLabel}>Format</Text>
@@ -228,7 +269,7 @@ export function CreateTournamentView({
         onPress={() => setShowFormatPicker((v) => !v)}
       >
         <Text style={s.selectBoxText}>{formatLabel}</Text>
-        <ChevronDownIcon size={15} color={ORG_COLORS.muted} />
+        <ChevronDownIcon size={15} color={colors.muted} />
       </Pressable>
       {showFormatPicker && (
         <View style={[s.listCard, { marginTop: 6, padding: 8 }]}>
@@ -239,14 +280,14 @@ export function CreateTournamentView({
                 paddingVertical: 8,
                 paddingHorizontal: 10,
                 borderRadius: 8,
-                backgroundColor: opt.id === format ? ORG_COLORS.oliveBg : 'transparent',
+                backgroundColor: opt.id === format ? colors.oliveSoft : 'transparent',
               }}
               onPress={() => {
                 setFormat(opt.id);
                 setShowFormatPicker(false);
               }}
             >
-              <Text style={{ fontSize: 13, fontWeight: '600', color: ORG_COLORS.ink }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>
                 {opt.label}
               </Text>
             </Pressable>
@@ -262,6 +303,7 @@ export function CreateTournamentView({
             value={startDate}
             onChangeText={setStartDate}
             placeholder="YYYY-MM-DD"
+            placeholderTextColor={colors.faint}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -271,6 +313,30 @@ export function CreateTournamentView({
             value={endDate}
             onChangeText={setEndDate}
             placeholder="YYYY-MM-DD"
+            placeholderTextColor={colors.faint}
+          />
+        </View>
+      </View>
+
+      <View style={s.rowTwoCol}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.fieldLabel}>Start time</Text>
+          <TextInput
+            style={s.inputBox}
+            value={startTime}
+            onChangeText={setStartTime}
+            placeholder="HH:MM"
+            placeholderTextColor={colors.faint}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.fieldLabel}>Register before</Text>
+          <TextInput
+            style={s.inputBox}
+            value={deadline}
+            onChangeText={setDeadline}
+            placeholder="YYYY-MM-DD"
+            placeholderTextColor={colors.faint}
           />
         </View>
       </View>
@@ -283,9 +349,9 @@ export function CreateTournamentView({
         <Text style={s.selectBoxText} numberOfLines={1}>
           {selectedVenue
             ? `${selectedVenue.venueName} (${selectedVenue.city})`
-            : 'Select a verified SportLK venue'}
+            : 'No venue chosen'}
         </Text>
-        <ChevronDownIcon size={15} color={ORG_COLORS.muted} />
+        <ChevronDownIcon size={15} color={colors.muted} />
       </Pressable>
 
       <Pressable onPress={() => setShowVenuesList((v) => !v)}>
@@ -296,6 +362,17 @@ export function CreateTournamentView({
 
       {showVenuesList && (
         <View style={[s.listCard, { marginTop: 8, padding: 10 }]}>
+          {Boolean(selectedVenueId) && (
+            <Pressable
+              style={{ paddingVertical: 9, paddingHorizontal: 10 }}
+              onPress={() => {
+                setSelectedVenueId('');
+                setShowVenuesList(false);
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.textSoft }}>No venue, only a city</Text>
+            </Pressable>
+          )}
           {venues.length === 0 ? (
             <Text style={s.listCardSub}>No venues available yet.</Text>
           ) : (
@@ -311,7 +388,7 @@ export function CreateTournamentView({
                     paddingVertical: 9,
                     paddingHorizontal: 10,
                     borderRadius: 8,
-                    backgroundColor: active ? ORG_COLORS.oliveBg : 'transparent',
+                    backgroundColor: active ? colors.oliveSoft : 'transparent',
                   }}
                   onPress={() => {
                     setSelectedVenueId(v.id);
@@ -320,10 +397,10 @@ export function CreateTournamentView({
                   }}
                 >
                   <View style={{ flex: 1, marginRight: 8 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: ORG_COLORS.ink }}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
                       {v.venueName}
                     </Text>
-                    <Text style={{ fontSize: 11, color: ORG_COLORS.muted }}>
+                    <Text style={{ fontSize: 11, color: colors.muted }}>
                       {v.city} · LKR {Number(v.hourlyBaseRate || 0).toLocaleString()}/hr
                     </Text>
                   </View>
@@ -332,13 +409,26 @@ export function CreateTournamentView({
                       openVenueInMaps(v, `${v.venueName}, ${v.addressLine}, ${v.city}, Sri Lanka`)
                     }
                   >
-                    <LocationPinIcon size={15} color={ORG_COLORS.oliveText} />
+                    <LocationPinIcon size={15} color={colors.olive} />
                   </Pressable>
                 </Pressable>
               );
             })
           )}
         </View>
+      )}
+
+      {!selectedVenueId && (
+        <>
+          <Text style={s.fieldLabel}>City</Text>
+          <TextInput
+            style={s.inputBox}
+            value={city}
+            onChangeText={setCity}
+            placeholder="e.g. Colombo"
+            placeholderTextColor={colors.faint}
+          />
+        </>
       )}
 
       <View style={s.rowTwoCol}>
@@ -370,15 +460,34 @@ export function CreateTournamentView({
         keyboardType="numeric"
       />
 
+      <Text style={s.fieldLabel}>Prize pool</Text>
+      <TextInput
+        style={s.inputBox}
+        value={prizePool}
+        onChangeText={setPrizePool}
+        placeholder="e.g. 100,000 and a trophy"
+        placeholderTextColor={colors.faint}
+      />
+
+      <Text style={s.fieldLabel}>Rules</Text>
+      <TextInput
+        style={[s.inputBox, { minHeight: 76, textAlignVertical: 'top' }]}
+        multiline
+        value={rules}
+        onChangeText={setRules}
+        placeholder="Who can play, match length, tie-breaks"
+        placeholderTextColor={colors.faint}
+      />
+
       <Pressable
         style={[s.navyPrimaryBtn, { marginTop: 22 }, submitting && { opacity: 0.6 }]}
         disabled={submitting}
         onPress={handleSave}
       >
         {submitting ? (
-          <ActivityIndicator size="small" color="#FFFFFF" />
+          <ActivityIndicator size="small" color={colors.onStrong} />
         ) : (
-          <Text style={s.navyPrimaryText}>Create tournament</Text>
+          <Text style={s.navyPrimaryText}>{isEditing ? 'Save changes' : 'Create tournament'}</Text>
         )}
       </Pressable>
     </ScrollView>
@@ -399,6 +508,8 @@ export function ParticipatingTeamsView({
   onOpenBrackets: () => void;
   onUpdated: () => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const [registrations, setRegistrations] = useState<TournamentRegistration[]>(
     tournament.registrations || [],
   );
@@ -479,7 +590,7 @@ export function ParticipatingTeamsView({
       showsVerticalScrollIndicator={false}
     >
       <Pressable style={s.backLinkRow} onPress={onBack}>
-        <BackIcon size={15} color={ORG_COLORS.muted} />
+        <BackIcon size={15} color={colors.muted} />
         <Text style={s.backLinkText}>Back to tournaments</Text>
       </Pressable>
 
@@ -512,7 +623,7 @@ export function ParticipatingTeamsView({
       )}
 
       {loading ? (
-        <ActivityIndicator size="small" color={ORG_COLORS.navy} style={{ marginVertical: 20 }} />
+        <ActivityIndicator size="small" color={colors.strong} style={{ marginVertical: 20 }} />
       ) : registrations.length === 0 ? (
         <View style={s.listCard}>
           <Text style={s.listCardTitle}>No registered teams yet</Text>
@@ -535,10 +646,10 @@ export function ParticipatingTeamsView({
                     s.statusMiniPill,
                     {
                       backgroundColor: isConfirmed
-                        ? ORG_COLORS.olivePill
+                        ? colors.oliveSoft
                         : isPending
-                        ? ORG_COLORS.amberBg
-                        : ORG_COLORS.roseBg,
+                        ? colors.warningSoft
+                        : colors.dangerSoft,
                     },
                   ]}
                 >
@@ -547,10 +658,10 @@ export function ParticipatingTeamsView({
                       s.statusMiniText,
                       {
                         color: isConfirmed
-                          ? ORG_COLORS.oliveText
+                          ? colors.olive
                           : isPending
-                          ? ORG_COLORS.amberText
-                          : ORG_COLORS.roseText,
+                          ? colors.warning
+                          : colors.danger,
                       },
                     ]}
                   >
@@ -624,7 +735,7 @@ export function ParticipatingTeamsView({
             <View style={[s.listCardTop, { marginBottom: 12 }]}>
               <Text style={s.listCardTitle}>Payment Receipt</Text>
               <Pressable onPress={() => setViewingReceipt(null)}>
-                <CloseIcon size={18} color={ORG_COLORS.ink} />
+                <CloseIcon size={18} color={colors.text} />
               </Pressable>
             </View>
             {viewingReceipt?.receiptImageUrl?.startsWith('data:application/pdf') ? (
@@ -637,7 +748,7 @@ export function ParticipatingTeamsView({
             ) : viewingReceipt?.receiptImageUrl ? (
               <Image
                 source={{ uri: viewingReceipt.receiptImageUrl }}
-                style={{ width: '100%', height: 320, borderRadius: 12, backgroundColor: '#F1F5F9' }}
+                style={{ width: '100%', height: 320, borderRadius: 12, backgroundColor: colors.subtle }}
                 resizeMode="contain"
               />
             ) : null}
@@ -662,6 +773,8 @@ export function BracketView({
   onManageSchedule: () => void;
   onUpdated: () => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const [tree, setTree] = useState<BracketTreeResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -737,7 +850,7 @@ export function BracketView({
       showsVerticalScrollIndicator={false}
     >
       <Pressable style={s.backLinkRow} onPress={onBack}>
-        <BackIcon size={15} color={ORG_COLORS.muted} />
+        <BackIcon size={15} color={colors.muted} />
         <Text style={s.backLinkText}>Back to tournaments</Text>
       </Pressable>
 
@@ -770,7 +883,7 @@ export function BracketView({
       </View>
 
       {loading ? (
-        <ActivityIndicator size="small" color={ORG_COLORS.navy} style={{ marginVertical: 20 }} />
+        <ActivityIndicator size="small" color={colors.strong} style={{ marginVertical: 20 }} />
       ) : !tree?.rounds?.length ? (
         <View style={s.listCard}>
           <Text style={s.listCardTitle}>No bracket rounds yet</Text>
@@ -868,6 +981,8 @@ export function NotificationsView({
   accessToken?: string;
   onBack: () => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   return (
     <ScrollView
       style={s.scroll}
@@ -875,7 +990,7 @@ export function NotificationsView({
       showsVerticalScrollIndicator={false}
     >
       <Pressable style={s.backLinkRow} onPress={onBack}>
-        <BackIcon size={15} color={ORG_COLORS.muted} />
+        <BackIcon size={15} color={colors.muted} />
         <Text style={s.backLinkText}>Back</Text>
       </Pressable>
 
@@ -911,11 +1026,11 @@ export function NotificationsView({
           >
             <View style={s.softIconCircle}>
               {index % 3 === 0 ? (
-                <TrophyIcon size={16} color={ORG_COLORS.ink} />
+                <TrophyIcon size={16} color={colors.text} />
               ) : index % 3 === 1 ? (
-                <UsersIcon size={16} color={ORG_COLORS.ink} />
+                <UsersIcon size={16} color={colors.text} />
               ) : (
-                <ShieldCheckIcon size={16} color={ORG_COLORS.ink} />
+                <ShieldCheckIcon size={16} color={colors.text} />
               )}
             </View>
             <View style={s.quickActionCopy}>
@@ -926,7 +1041,7 @@ export function NotificationsView({
                 {n.body} · {n.ago}
               </Text>
             </View>
-            <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
+            <ChevronRightIcon size={15} color={colors.faint} />
           </Pressable>
         ))
       )}
@@ -948,6 +1063,8 @@ export function SettingsView({
   onApplyWorkspace: () => void;
   onSignOut: () => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const [pushEnabled, setPushEnabled] = useState(true);
 
   return (
@@ -961,36 +1078,38 @@ export function SettingsView({
 
       <Pressable style={s.quickActionRow} onPress={onEditProfile}>
         <View style={s.softIconCircle}>
-          <UserIcon size={17} color={ORG_COLORS.ink} />
+          <UserIcon size={17} color={colors.text} />
         </View>
         <View style={s.quickActionCopy}>
           <Text style={s.quickActionTitle}>Edit profile</Text>
           <Text style={s.quickActionSub}>Personal details and sports interests</Text>
         </View>
-        <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
+        <ChevronRightIcon size={15} color={colors.faint} />
       </Pressable>
 
       <Pressable style={s.quickActionRow} onPress={onSwitchWorkspace}>
         <View style={s.softIconCircle}>
-          <GridIcon size={17} color={ORG_COLORS.ink} />
+          <GridIcon size={17} color={colors.text} />
         </View>
         <View style={s.quickActionCopy}>
           <Text style={s.quickActionTitle}>Switch workspace</Text>
           <Text style={s.quickActionSub}>{workspaceSubtitle}</Text>
         </View>
-        <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
+        <ChevronRightIcon size={15} color={colors.faint} />
       </Pressable>
 
       <Pressable style={s.quickActionRow} onPress={onApplyWorkspace}>
         <View style={s.softIconCircle}>
-          <ShieldCheckIcon size={17} color={ORG_COLORS.ink} />
+          <ShieldCheckIcon size={17} color={colors.text} />
         </View>
         <View style={s.quickActionCopy}>
           <Text style={s.quickActionTitle}>Apply for a workspace</Text>
           <Text style={s.quickActionSub}>Team Manager or Tournament Organizer</Text>
         </View>
-        <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
+        <ChevronRightIcon size={15} color={colors.faint} />
       </Pressable>
+
+      <AppearanceSetting />
 
       <View style={s.settingsGroupCard}>
         <Pressable
@@ -999,7 +1118,7 @@ export function SettingsView({
         >
           <Text style={s.settingsGroupLabel}>Push notifications</Text>
           <View style={[s.checkboxBox, pushEnabled && s.checkboxBoxChecked]}>
-            {pushEnabled && <CheckIcon size={12} color={ORG_COLORS.ink} />}
+            {pushEnabled && <CheckIcon size={12} color={colors.text} />}
           </View>
         </Pressable>
 
@@ -1015,7 +1134,7 @@ export function SettingsView({
           }
         >
           <Text style={s.settingsGroupLabel}>Privacy & data</Text>
-          <ChevronRightIcon size={14} color={ORG_COLORS.mutedLight} />
+          <ChevronRightIcon size={14} color={colors.faint} />
         </Pressable>
 
         <View style={s.settingsGroupDivider} />
@@ -1030,7 +1149,7 @@ export function SettingsView({
           }
         >
           <Text style={s.settingsGroupLabel}>Request account deletion</Text>
-          <ChevronRightIcon size={14} color={ORG_COLORS.mutedLight} />
+          <ChevronRightIcon size={14} color={colors.faint} />
         </Pressable>
       </View>
 
@@ -1059,6 +1178,8 @@ export function SwitchWorkspaceView({
   onApplyRole: (role: Exclude<Workspace, 'player'>) => void;
   onBack: () => void;
 }) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const items: Array<{
     key: Workspace;
     label: string;
@@ -1092,7 +1213,7 @@ export function SwitchWorkspaceView({
       showsVerticalScrollIndicator={false}
     >
       <Pressable style={s.backLinkRow} onPress={onBack}>
-        <BackIcon size={15} color={ORG_COLORS.muted} />
+        <BackIcon size={15} color={colors.muted} />
         <Text style={s.backLinkText}>Back</Text>
       </Pressable>
 
@@ -1121,11 +1242,11 @@ export function SwitchWorkspaceView({
               }
             >
               {item.key === 'player' ? (
-                <UserIcon size={17} color={ORG_COLORS.ink} />
+                <UserIcon size={17} color={colors.text} />
               ) : item.key === 'team_manager' ? (
-                <UsersIcon size={17} color={ORG_COLORS.ink} />
+                <UsersIcon size={17} color={colors.text} />
               ) : (
-                <TrophyIcon size={17} color={ORG_COLORS.ink} />
+                <TrophyIcon size={17} color={colors.text} />
               )}
             </View>
             <View style={s.quickActionCopy}>
@@ -1143,9 +1264,9 @@ export function SwitchWorkspaceView({
                 <Text style={s.activeBadgeText}>Active</Text>
               </View>
             ) : hasRole ? (
-              <ChevronRightIcon size={16} color={ORG_COLORS.mutedLight} />
+              <ChevronRightIcon size={16} color={colors.faint} />
             ) : (
-              <LockIcon size={15} color={ORG_COLORS.mutedLight} />
+              <LockIcon size={15} color={colors.faint} />
             )}
           </Pressable>
         );

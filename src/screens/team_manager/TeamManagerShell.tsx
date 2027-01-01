@@ -5,12 +5,12 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
 import { apiRequest, errorMessage } from '../../api';
 import LoadErrorBar from '../../components/LoadErrorBar';
 import { useAuth } from '../../context/AuthContext';
@@ -40,7 +40,7 @@ import {
   UsersIcon,
 } from '../../components/AppIcons';
 import { HomeIcon } from '../../components/NavIcons';
-import { ORG_COLORS, orgStyles as s } from '../organizer/organizerStyles';
+import { useOrgStyles } from '../organizer/organizerStyles';
 import {
   NotificationsView,
   SettingsView,
@@ -53,6 +53,8 @@ import {
   TeamEditorModal,
   TournamentRegistrationFlowView,
 } from './TeamManagerSubScreens';
+import { ThemedStatusBar, useColors } from '../../theme/theme';
+import { TeamLogo } from '../../components/TeamLogo';
 
 const LOGO_IMAGE = require('../../../assets/logo.jpeg');
 
@@ -112,6 +114,8 @@ export default function TeamManagerShell({
   onOpenEditProfile,
   onDataChanged,
 }: Props) {
+  const s = useOrgStyles();
+  const colors = useColors();
   const { accessToken, userId, userEmail, userCity, roles, workspace, signOut } = useAuth();
 
   const [tab, setTab] = useState<TMTab>('Home');
@@ -357,21 +361,28 @@ export default function TeamManagerShell({
           style={[
             s.tourneyBanner,
             isOlive ? s.tourneyBannerOlive : s.tourneyBannerSlate,
+            Boolean(t.bannerImageUrl) && s.tourneyBannerPhoto,
           ]}
         >
-          <Text
-            style={[
-              s.tourneyBannerTitle,
-              { color: isOlive ? ORG_COLORS.oliveBannerTitle : ORG_COLORS.slateBannerTitle },
-            ]}
-            numberOfLines={3}
-          >
-            {t.tournamentName}
-          </Text>
-          <TrophyIcon
-            size={28}
-            color={isOlive ? ORG_COLORS.oliveBannerTitle : ORG_COLORS.slateBannerTitle}
-          />
+          {t.bannerImageUrl ? (
+            <Image source={{ uri: t.bannerImageUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          ) : (
+            <>
+              <Text
+                style={[
+                  s.tourneyBannerTitle,
+                  { color: isOlive ? colors.olive : colors.slate },
+                ]}
+                numberOfLines={3}
+              >
+                {t.tournamentName}
+              </Text>
+              <TrophyIcon
+                size={28}
+                color={isOlive ? colors.olive : colors.slate}
+              />
+            </>
+          )}
         </View>
 
         <View style={s.tourneyMetaTop}>
@@ -401,7 +412,7 @@ export default function TeamManagerShell({
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <StatusBar style="dark" />
+      <ThemedStatusBar />
       <View style={s.frame}>
         {/* ── Shared Header ────────────────────────────────────────────── */}
         <View style={s.header}>
@@ -424,7 +435,7 @@ export default function TeamManagerShell({
                 )
               }
             >
-              <GridIcon size={17} color={ORG_COLORS.ink} />
+              <GridIcon size={17} color={colors.text} />
             </Pressable>
             <Pressable
               style={[
@@ -435,7 +446,7 @@ export default function TeamManagerShell({
                 setSubView((curr) => (curr === 'NOTIFICATIONS' ? null : 'NOTIFICATIONS'))
               }
             >
-              <BellIcon size={17} color={ORG_COLORS.ink} />
+              <BellIcon size={17} color={colors.text} />
               {unreadCount > 0 && <View style={s.unreadBadgeDot} />}
             </Pressable>
           </View>
@@ -471,25 +482,25 @@ export default function TeamManagerShell({
             showsVerticalScrollIndicator={false}
           >
             <Pressable style={s.backLinkRow} onPress={() => setSubView(null)}>
-              <BackIcon size={15} color={ORG_COLORS.muted} />
+              <BackIcon size={15} color={colors.muted} />
               <Text style={s.backLinkText}>Tournaments</Text>
             </Pressable>
 
             <View style={[s.tourneyBanner, s.tourneyBannerOlive, { marginBottom: 14 }]}>
               <Text
-                style={[s.tourneyBannerTitle, { color: ORG_COLORS.oliveBannerTitle }]}
+                style={[s.tourneyBannerTitle, { color: colors.olive }]}
                 numberOfLines={3}
               >
                 {detailTournament.tournamentName}
               </Text>
-              <TrophyIcon size={30} color={ORG_COLORS.oliveBannerTitle} />
+              <TrophyIcon size={30} color={colors.olive} />
             </View>
 
             <Text
               style={{
                 fontSize: 12,
                 fontWeight: '700',
-                color: ORG_COLORS.oliveText,
+                color: colors.olive,
                 marginBottom: 4,
               }}
             >
@@ -510,7 +521,7 @@ export default function TeamManagerShell({
               style={{
                 flexDirection: 'row',
                 borderBottomWidth: 1,
-                borderBottomColor: ORG_COLORS.border,
+                borderBottomColor: colors.line,
                 marginBottom: 16,
               }}
             >
@@ -525,14 +536,14 @@ export default function TeamManagerShell({
                       paddingVertical: 10,
                       alignItems: 'center',
                       borderBottomWidth: 2,
-                      borderBottomColor: active ? ORG_COLORS.navy : 'transparent',
+                      borderBottomColor: active ? colors.strong : 'transparent',
                     }}
                   >
                     <Text
                       style={{
                         fontSize: 12.5,
                         fontWeight: active ? '800' : '600',
-                        color: active ? ORG_COLORS.ink : ORG_COLORS.muted,
+                        color: active ? colors.text : colors.muted,
                       }}
                     >
                       {dt}
@@ -551,7 +562,7 @@ export default function TeamManagerShell({
 
                 <View style={{ gap: 14, marginBottom: 18 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <CalendarIcon size={18} color={ORG_COLORS.muted} />
+                    <CalendarIcon size={18} color={colors.muted} />
                     <View>
                       <Text style={s.quickActionTitle}>Date & time</Text>
                       <Text style={s.quickActionSub}>
@@ -571,7 +582,7 @@ export default function TeamManagerShell({
                       )
                     }
                   >
-                    <LocationPinIcon size={18} color={ORG_COLORS.muted} />
+                    <LocationPinIcon size={18} color={colors.muted} />
                     <View style={{ flex: 1 }}>
                       <Text style={s.quickActionTitle}>Venue</Text>
                       <Text style={s.quickActionSub}>
@@ -583,7 +594,7 @@ export default function TeamManagerShell({
                   </Pressable>
 
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <TrophyIcon size={18} color={ORG_COLORS.muted} />
+                    <TrophyIcon size={18} color={colors.muted} />
                     <View>
                       <Text style={s.quickActionTitle}>Format</Text>
                       <Text style={s.quickActionSub}>
@@ -594,7 +605,7 @@ export default function TeamManagerShell({
                   </View>
 
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <UsersIcon size={18} color={ORG_COLORS.muted} />
+                    <UsersIcon size={18} color={colors.muted} />
                     <View>
                       <Text style={s.quickActionTitle}>Participation fee</Text>
                       <Text style={s.quickActionSub}>
@@ -653,8 +664,8 @@ export default function TeamManagerShell({
                             {
                               backgroundColor:
                                 reg.registrationStatus === 'CONFIRMED'
-                                  ? ORG_COLORS.olivePill
-                                  : ORG_COLORS.amberBg,
+                                  ? colors.oliveSoft
+                                  : colors.warningSoft,
                             },
                           ]}
                         >
@@ -664,8 +675,8 @@ export default function TeamManagerShell({
                               {
                                 color:
                                   reg.registrationStatus === 'CONFIRMED'
-                                    ? ORG_COLORS.oliveText
-                                    : ORG_COLORS.amberText,
+                                    ? colors.olive
+                                    : colors.warning,
                               },
                             ]}
                           >
@@ -750,7 +761,7 @@ export default function TeamManagerShell({
                               style={{
                                 fontSize: 11,
                                 fontWeight: '800',
-                                color: ORG_COLORS.oliveText,
+                                color: colors.olive,
                               }}
                             >
                               Winner:{' '}
@@ -922,7 +933,7 @@ export default function TeamManagerShell({
                 }}
               >
                 <View style={s.softIconCircle}>
-                  <UsersIcon size={17} color={ORG_COLORS.ink} />
+                  <UsersIcon size={17} color={colors.text} />
                 </View>
                 <View style={s.quickActionCopy}>
                   <Text style={s.quickActionTitle}>Player join requests</Text>
@@ -932,7 +943,7 @@ export default function TeamManagerShell({
                       : 'Review your squad applications'}
                   </Text>
                 </View>
-                <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
+                <ChevronRightIcon size={15} color={colors.faint} />
               </Pressable>
 
               <Pressable
@@ -947,7 +958,7 @@ export default function TeamManagerShell({
                 }}
               >
                 <View style={s.softIconCircle}>
-                  <ShieldCheckIcon size={17} color={ORG_COLORS.ink} />
+                  <ShieldCheckIcon size={17} color={colors.text} />
                 </View>
                 <View style={s.quickActionCopy}>
                   <Text style={s.quickActionTitle}>
@@ -965,7 +976,7 @@ export default function TeamManagerShell({
                       : `${myRegistrations.length} tournament registration(s)`}
                   </Text>
                 </View>
-                <ChevronRightIcon size={15} color={ORG_COLORS.mutedLight} />
+                <ChevronRightIcon size={15} color={colors.faint} />
               </Pressable>
             </View>
 
@@ -1029,7 +1040,7 @@ export default function TeamManagerShell({
 
             {!activeTeam ? (
               <View style={[s.listCard, { alignItems: 'center', paddingVertical: 28 }]}>
-                <UsersIcon size={30} color={ORG_COLORS.muted} />
+                <UsersIcon size={30} color={colors.muted} />
                 <Text style={[s.listCardTitle, { marginTop: 10 }]}>No teams managed yet</Text>
                 <Text style={[s.listCardSub, { textAlign: 'center', marginVertical: 8 }]}>
                   Create your first squad to invite players and enter tournaments.
@@ -1047,15 +1058,8 @@ export default function TeamManagerShell({
             ) : (
               <>
                 <View style={{ alignItems: 'center', marginBottom: 18 }}>
-                  <View
-                    style={[
-                      s.monogramPill,
-                      { width: 64, height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-                    ]}
-                  >
-                    <Text style={[s.monogramText, { fontSize: 20 }]}>
-                      {getInitials(activeTeam.teamName, 'TM')}
-                    </Text>
+                  <View style={{ marginBottom: 12 }}>
+                    <TeamLogo team={activeTeam} size={64} />
                   </View>
                   <Text style={s.pageTitle}>{activeTeam.teamName}</Text>
                   <Text style={[s.listCardSub, { marginTop: 4 }]}>
@@ -1066,7 +1070,7 @@ export default function TeamManagerShell({
                     style={{
                       fontSize: 12,
                       fontWeight: '700',
-                      color: ORG_COLORS.oliveText,
+                      color: colors.olive,
                       marginTop: 6,
                     }}
                   >
@@ -1148,12 +1152,12 @@ export default function TeamManagerShell({
                             {getInitials(nextOrFeaturedMatch.homeTeam?.teamName, 'HM')}
                           </Text>
                         </View>
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: ORG_COLORS.ink }} numberOfLines={1}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }} numberOfLines={1}>
                           {nextOrFeaturedMatch.homeTeam?.teamName || 'Home'}
                         </Text>
                       </View>
                       <View style={{ alignItems: 'center', paddingHorizontal: 8 }}>
-                        <Text style={{ fontSize: 22, fontWeight: '900', color: ORG_COLORS.ink }}>
+                        <Text style={{ fontSize: 22, fontWeight: '900', color: colors.text }}>
                           {nextOrFeaturedMatch.score?.homeTeamScoreDisplay || '0'} :{' '}
                           {nextOrFeaturedMatch.score?.awayTeamScoreDisplay || '0'}
                         </Text>
@@ -1168,7 +1172,7 @@ export default function TeamManagerShell({
                             {getInitials(nextOrFeaturedMatch.awayTeam?.teamName, 'AW')}
                           </Text>
                         </View>
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: ORG_COLORS.ink }} numberOfLines={1}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }} numberOfLines={1}>
                           {nextOrFeaturedMatch.awayTeam?.teamName || 'Away'}
                         </Text>
                       </View>
@@ -1204,7 +1208,7 @@ export default function TeamManagerShell({
                 {(activeTeam.members || []).map((m) => (
                   <View key={m.id} style={s.quickActionRow}>
                     <View style={s.softIconCircleSlate}>
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: ORG_COLORS.ink }}>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
                         {getInitials(m.user?.displayName, 'PL')}
                       </Text>
                     </View>
@@ -1255,13 +1259,13 @@ export default function TeamManagerShell({
                 { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
               ]}
             >
-              <SearchIcon size={15} color={ORG_COLORS.mutedLight} />
+              <SearchIcon size={15} color={colors.faint} />
               <TextInput
-                style={{ flex: 1, fontSize: 13, color: ORG_COLORS.ink }}
+                style={{ flex: 1, fontSize: 13, color: colors.text }}
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 placeholder="Search tournaments..."
-                placeholderTextColor={ORG_COLORS.mutedLight}
+                placeholderTextColor={colors.faint}
               />
             </View>
 
@@ -1290,7 +1294,7 @@ export default function TeamManagerShell({
             </ScrollView>
 
             {loading ? (
-              <ActivityIndicator size="small" color={ORG_COLORS.navy} style={{ marginVertical: 20 }} />
+              <ActivityIndicator size="small" color={colors.strong} style={{ marginVertical: 20 }} />
             ) : filteredTournaments.length === 0 ? (
               <View style={s.listCard}>
                 <Text style={s.listCardTitle}>No tournaments found</Text>
@@ -1317,7 +1321,7 @@ export default function TeamManagerShell({
         <View style={s.bottomNav}>
           <Pressable style={s.tabButton} onPress={() => switchMainTab('Home')}>
             <HomeIcon
-              color={!subView && tab === 'Home' ? ORG_COLORS.ink : ORG_COLORS.mutedLight}
+              color={!subView && tab === 'Home' ? colors.text : colors.faint}
               size={22}
             />
             <Text style={[s.tabLabel, !subView && tab === 'Home' && s.tabLabelActive]}>
@@ -1328,7 +1332,7 @@ export default function TeamManagerShell({
           <Pressable style={s.tabButton} onPress={() => switchMainTab('MyTeam')}>
             <UsersIcon
               size={21}
-              color={!subView && tab === 'MyTeam' ? ORG_COLORS.ink : ORG_COLORS.mutedLight}
+              color={!subView && tab === 'MyTeam' ? colors.text : colors.faint}
             />
             <Text style={[s.tabLabel, !subView && tab === 'MyTeam' && s.tabLabelActive]}>
               My team
@@ -1339,7 +1343,7 @@ export default function TeamManagerShell({
             <TrophyIcon
               size={21}
               color={
-                !subView && tab === 'Tournaments' ? ORG_COLORS.ink : ORG_COLORS.mutedLight
+                !subView && tab === 'Tournaments' ? colors.text : colors.faint
               }
             />
             <Text
@@ -1355,7 +1359,7 @@ export default function TeamManagerShell({
           <Pressable style={s.tabButton} onPress={() => switchMainTab('Settings')}>
             <UserIcon
               size={21}
-              color={!subView && tab === 'Settings' ? ORG_COLORS.ink : ORG_COLORS.mutedLight}
+              color={!subView && tab === 'Settings' ? colors.text : colors.faint}
             />
             <Text
               style={[s.tabLabel, !subView && tab === 'Settings' && s.tabLabelActive]}

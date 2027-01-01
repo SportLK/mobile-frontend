@@ -4,12 +4,10 @@ import {
   Dimensions,
   Easing,
   Image,
-  Platform,
-  StyleSheet,
-  Text,
+  Platform,  Text,
   View,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { ThemedStatusBar, themedStyles } from '../theme/theme';
 
 const LOGO_IMAGE = require('../../assets/logo.jpeg');
 
@@ -20,6 +18,7 @@ interface SplashScreenProps {
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function SplashScreen({ onFinish }: SplashScreenProps) {
+  const s = useStyles();
   const [statusMessage, setStatusMessage] = useState('Initializing SportLK…');
 
   // Animation values
@@ -91,7 +90,7 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
 
   return (
     <Animated.View style={[s.container, { opacity: containerFadeAnim }]}>
-      <StatusBar style="dark" />
+      <ThemedStatusBar />
 
       {/* Centered Brand & Logo */}
       <Animated.View
@@ -124,10 +123,10 @@ export default function SplashScreen({ onFinish }: SplashScreenProps) {
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
@@ -143,6 +142,7 @@ const s = StyleSheet.create({
   logoImage: {
     width: Math.min(270, SCREEN_WIDTH * 0.72),
     height: Math.min(270, SCREEN_WIDTH * 0.72),
+    borderRadius: 28,
   },
   loaderWrapper: {
     position: 'absolute',
@@ -154,19 +154,19 @@ const s = StyleSheet.create({
     width: Math.min(220, SCREEN_WIDTH * 0.58),
     height: 5,
     borderRadius: 3,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     overflow: 'hidden',
   },
   bar: {
     height: '100%',
-    backgroundColor: '#059669',
+    backgroundColor: c.primaryStrong,
     borderRadius: 3,
   },
   statusText: {
     marginTop: 12,
     fontSize: 11,
-    color: '#9CA3AF',
+    color: c.faint,
     fontWeight: '600',
     letterSpacing: 0.2,
   },
-});
+}));

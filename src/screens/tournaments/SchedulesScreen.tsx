@@ -3,9 +3,7 @@ import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
+  ScrollView,  Text,
   View,
 } from 'react-native';
 import { errorMessage } from '../../api';
@@ -25,6 +23,7 @@ import {
   PlayIcon,
   TrophyIcon,
 } from '../../components/AppIcons';
+import { themedStyles, useColors } from '../../theme/theme';
 
 interface Props {
   tournament: Tournament;
@@ -41,6 +40,8 @@ export default function SchedulesScreen({
   onNavigateToBrackets,
   onMatchUpdated,
 }: Props) {
+  const colors = useColors();
+  const s = useStyles();
   const { accessToken, userId, roles } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -107,17 +108,17 @@ export default function SchedulesScreen({
   const getStatusBadge = (status: MatchStatus) => {
     switch (status) {
       case 'LIVE':
-        return { label: 'LIVE', bg: '#FEE2E2', text: '#DC2626' };
+        return { label: 'LIVE', bg: colors.dangerSoft, text: colors.danger };
       case 'COMPLETED':
-        return { label: 'FINISHED', bg: '#D1FAE5', text: '#065F46' };
+        return { label: 'FINISHED', bg: colors.successTint, text: colors.success };
       case 'SCHEDULED':
-        return { label: 'SCHEDULED', bg: '#E0E7FF', text: '#3730A3' };
+        return { label: 'SCHEDULED', bg: colors.infoSoft, text: colors.info };
       case 'POSTPONED':
-        return { label: 'POSTPONED', bg: '#FEF3C7', text: '#92400E' };
+        return { label: 'POSTPONED', bg: colors.warningSoft, text: colors.warning };
       case 'ABANDONED':
-        return { label: 'ABANDONED', bg: '#F3F4F6', text: '#4B5563' };
+        return { label: 'ABANDONED', bg: colors.subtle, text: colors.textSoft };
       default:
-        return { label: status, bg: '#F3F4F6', text: '#4B5563' };
+        return { label: status, bg: colors.subtle, text: colors.textSoft };
     }
   };
 
@@ -148,7 +149,7 @@ export default function SchedulesScreen({
       {/* ── Top Header ────────────────────────────────────────────── */}
       <View style={s.topBar}>
         <Pressable style={s.backBtn} onPress={onBack} hitSlop={8} accessibilityLabel="Go back">
-          <BackIcon size={18} color="#111827" />
+          <BackIcon size={18} color={colors.text} />
         </Pressable>
         <View style={s.topBarTitleWrap}>
           <Text style={s.topBarTitle}>Fixtures & Schedules</Text>
@@ -160,7 +161,7 @@ export default function SchedulesScreen({
 
       <ScrollView
         contentContainerStyle={s.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#10B981']} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.accent]} />}
         showsVerticalScrollIndicator={false}
       >
         {/* ── Hero Info Banner ────────────────────────────────────── */}
@@ -171,14 +172,14 @@ export default function SchedulesScreen({
             </View>
             {liveCount > 0 && (
               <View style={[s.livePill, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}>
-                <LivePulseIcon size={12} color="#FFFFFF" />
+                <LivePulseIcon size={12} color={colors.onStrong} />
                 <Text style={s.livePillText}>{liveCount} MATCH LIVE NOW</Text>
               </View>
             )}
           </View>
           <Text style={s.heroTitle}>Tournament Match Fixtures</Text>
           <Text style={s.heroDesc}>
-            Chronological calendar of all sanctioned tournament matches, venues, real-time score updates,
+            Chronological calendar of all tournament matches, venues, real-time score updates,
             and match results.
           </Text>
 
@@ -228,13 +229,13 @@ export default function SchedulesScreen({
         {/* ── Match List ──────────────────────────────────────────── */}
         {loading ? (
           <View style={s.centerBox}>
-            <ActivityIndicator size="large" color="#10B981" />
+            <ActivityIndicator size="large" color={colors.accent} />
             <Text style={s.mutedText}>Fetching tournament fixtures...</Text>
           </View>
         ) : filteredMatches.length === 0 ? (
           /* Empty State */
           <View style={s.emptyCard}>
-            <View style={{ marginBottom: 10 }}><CalendarIcon size={34} color="#111827" /></View>
+            <View style={{ marginBottom: 10 }}><CalendarIcon size={34} color={colors.text} /></View>
             <Text style={s.emptyTitle}>No Fixtures Found</Text>
             <Text style={s.emptySubtitle}>
               {matches.length === 0
@@ -244,7 +245,7 @@ export default function SchedulesScreen({
             {matches.length === 0 && onNavigateToBrackets && (
               <Pressable style={s.actionBtn} onPress={onNavigateToBrackets}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  <TrophyIcon size={14} color="#FFFFFF" />
+                  <TrophyIcon size={14} color={colors.onStrong} />
                   <Text style={s.actionBtnText}>Open Bracket Tree to Seed Fixtures</Text>
                 </View>
               </Pressable>
@@ -264,7 +265,7 @@ export default function SchedulesScreen({
                   {/* Card Header */}
                   <View style={s.fixtureHeader}>
                     <View style={s.timeRow}>
-                      <CalendarIcon size={13} color="#111827" />
+                      <CalendarIcon size={13} color={colors.text} />
                       <Text style={s.timeText}>
                         {formatDateTime(m.scheduledStartTime)}
                       </Text>
@@ -278,7 +279,7 @@ export default function SchedulesScreen({
 
                   {/* Venue Sub-row */}
                   <View style={s.venueRow}>
-                    <LocationPinIcon size={13} color="#111827" />
+                    <LocationPinIcon size={13} color={colors.text} />
                     <Text style={s.venueName}>
                       {m.venue?.venueName || tournament.venue?.venueName || tournament.city || 'Venue TBA'}
                     </Text>
@@ -332,7 +333,7 @@ export default function SchedulesScreen({
                   {/* Match Footer */}
                   {isFinished && m.winnerTeamId && (
                     <View style={[s.winnerBanner, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
-                      <TrophyIcon size={13} color="#111827" />
+                      <TrophyIcon size={13} color={colors.text} />
                       <Text style={s.winnerBannerText}>
                         Winner:{' '}
                         {m.winnerTeamId === m.homeTeamId
@@ -344,7 +345,7 @@ export default function SchedulesScreen({
 
                   {isLive && (
                     <View style={[s.liveNotice, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
-                      <LivePulseIcon size={13} color="#111827" />
+                      <LivePulseIcon size={13} color={colors.text} />
                       <Text style={s.liveNoticeText}>
                         Live scoring in progress • Official match in play
                       </Text>
@@ -365,10 +366,10 @@ export default function SchedulesScreen({
                             onPress={() => handleStartMatch(m.id)}
                           >
                             {startingMatchId === m.id ? (
-                              <ActivityIndicator size="small" color="#FFFFFF" />
+                              <ActivityIndicator size="small" color={colors.onStrong} />
                             ) : (
                               <>
-                                <PlayIcon size={12} color="#FFFFFF" />
+                                <PlayIcon size={12} color={colors.onStrong} />
                                 <Text style={s.orgStartMatchText}>Start Match</Text>
                               </>
                             )}
@@ -382,7 +383,7 @@ export default function SchedulesScreen({
                         >
                           <EditIcon
                             size={12}
-                            color={isLive ? '#FFFFFF' : '#111827'}
+                            color={isLive ? colors.onStrong : colors.text}
                           />
                           <Text
                             style={
@@ -417,10 +418,10 @@ export default function SchedulesScreen({
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -428,9 +429,9 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
   },
   backBtn: {
     width: 36,
@@ -438,7 +439,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
   },
   topBarTitleWrap: {
     flex: 1,
@@ -448,11 +449,11 @@ const s = StyleSheet.create({
   topBarTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   topBarSubtitle: {
     fontSize: 11,
-    color: '#10B981',
+    color: c.accent,
     fontWeight: '700',
   },
   scrollContent: {
@@ -460,7 +461,7 @@ const s = StyleSheet.create({
     paddingBottom: 40,
   },
   heroBanner: {
-    backgroundColor: '#0F172A',
+    backgroundColor: c.strong,
     borderRadius: 16,
     padding: 18,
     marginBottom: 16,
@@ -472,47 +473,47 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   sportTag: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: c.glassSuccess,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   sportTagText: {
-    color: '#34D399',
+    color: c.onStrongAccent,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   livePill: {
-    backgroundColor: '#DC2626',
+    backgroundColor: c.dangerSolid,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   livePillText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 10,
     fontWeight: '800',
   },
   heroTitle: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 20,
     fontWeight: '800',
     marginBottom: 6,
   },
   heroDesc: {
-    color: '#94A3B8',
+    color: c.faint,
     fontSize: 12,
     lineHeight: 18,
     marginBottom: 14,
   },
   statsStrip: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: c.glass,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: c.glass,
   },
   statBox: {
     flex: 1,
@@ -521,18 +522,18 @@ const s = StyleSheet.create({
   statVal: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   statLbl: {
     fontSize: 10,
-    color: '#94A3B8',
+    color: c.faint,
     marginTop: 2,
   },
   textRed: {
-    color: '#F87171',
+    color: c.onStrongDanger,
   },
   textGreen: {
-    color: '#34D399',
+    color: c.onStrongAccent,
   },
   filterRow: {
     flexDirection: 'row',
@@ -543,22 +544,22 @@ const s = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   filterPillActive: {
-    backgroundColor: '#0F172A',
-    borderColor: '#0F172A',
+    backgroundColor: c.strong,
+    borderColor: c.text,
   },
   filterText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#4B5563',
+    color: c.textSoft,
   },
   filterTextActive: {
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   centerBox: {
     paddingVertical: 50,
@@ -567,15 +568,15 @@ const s = StyleSheet.create({
   mutedText: {
     marginTop: 10,
     fontSize: 13,
-    color: '#6B7280',
+    color: c.muted,
   },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 30,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   emptyIcon: {
     fontSize: 36,
@@ -584,24 +585,24 @@ const s = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     marginBottom: 4,
   },
   emptySubtitle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.muted,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 14,
   },
   actionBtn: {
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
   },
   actionBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -609,12 +610,12 @@ const s = StyleSheet.create({
     gap: 12,
   },
   fixtureCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
+    borderColor: c.line,
+    shadowColor: c.shadow,
     shadowOpacity: 0.03,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
@@ -637,7 +638,7 @@ const s = StyleSheet.create({
   timeText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#374151',
+    color: c.textSoft,
   },
   statusBadge: {
     paddingHorizontal: 6,
@@ -660,10 +661,10 @@ const s = StyleSheet.create({
   },
   venueName: {
     fontSize: 11,
-    color: '#6B7280',
+    color: c.muted,
   },
   teamsBox: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderRadius: 10,
     padding: 10,
     gap: 8,
@@ -677,62 +678,62 @@ const s = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
   teamAvatarText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#374151',
+    color: c.textSoft,
   },
   teamName: {
     flex: 1,
     fontSize: 14,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
   winningTeam: {
-    color: '#065F46',
+    color: c.success,
     fontWeight: '800',
   },
   scoreText: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     paddingHorizontal: 8,
   },
   scoreTextLive: {
-    color: '#DC2626',
+    color: c.danger,
   },
   winnerBanner: {
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: c.line,
     alignItems: 'center',
   },
   winnerBannerText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#10B981',
+    color: c.accent,
   },
   liveNotice: {
     marginTop: 8,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: '#FEE2E2',
+    borderTopColor: c.dangerLine,
     alignItems: 'center',
   },
   liveNoticeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#DC2626',
+    color: c.danger,
   },
   errorBanner: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: c.dangerSoft,
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: c.dangerLine,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -741,7 +742,7 @@ const s = StyleSheet.create({
   errorBannerText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#B91C1C',
+    color: c.danger,
   },
   orgActionsRow: {
     flexDirection: 'row',
@@ -749,7 +750,7 @@ const s = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: c.line,
   },
   orgStartMatchBtn: {
     flex: 1,
@@ -757,14 +758,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     borderRadius: 8,
     paddingVertical: 9,
   },
   orgStartMatchText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   orgScorePrimaryBtn: {
     flex: 1,
@@ -772,14 +773,14 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 8,
     paddingVertical: 9,
   },
   orgScorePrimaryText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   orgScoreSecondaryBtn: {
     flex: 1,
@@ -787,16 +788,16 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderRadius: 8,
     paddingVertical: 9,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   orgScoreSecondaryText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
   },
-});
+}));
 

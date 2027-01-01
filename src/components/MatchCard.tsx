@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { Match } from '../types/match.types';
-import { Colors } from '../theme/colors';
 import { LocationPinIcon, SportIcon, TrophyIcon } from './AppIcons';
+import { themedStyles, useColors } from '../theme/theme';
 
 interface MatchCardProps {
   match: Match;
@@ -10,6 +10,8 @@ interface MatchCardProps {
 }
 
 export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
+  const styles = useStyles();
+  const colors = useColors();
   const isLive = match.matchStatus === 'LIVE';
   const isScheduled = match.matchStatus === 'SCHEDULED';
   const isCompleted = match.matchStatus === 'COMPLETED';
@@ -31,13 +33,13 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
       <View style={styles.topRow}>
         <View style={styles.tournamentContainer}>
           <View style={styles.tournamentNameRow}>
-            <SportIcon sport={match.sportType} size={14} color="#111827" />
+            <SportIcon sport={match.sportType} size={14} color={colors.text} />
             <Text style={styles.tournamentName} numberOfLines={1}>
               {match.tournament?.tournamentName || 'SportLK Championship'}
             </Text>
           </View>
           <View style={styles.venueRow}>
-            <LocationPinIcon size={12} color="#6B7280" />
+            <LocationPinIcon size={12} color={colors.muted} />
             <Text style={styles.venueText} numberOfLines={1}>
               {match.venue?.venueName || 'Venue TBA'}
             </Text>
@@ -67,7 +69,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
       <View style={styles.teamsRow}>
         {/* Home Team */}
         <View style={styles.teamSide}>
-          <View style={[styles.teamAvatar, { backgroundColor: Colors.primary }]}>
+          <View style={[styles.teamAvatar, { backgroundColor: colors.primary }]}>
             <Text style={styles.teamAvatarText}>{match.homeTeam.shortName || 'HT'}</Text>
           </View>
           <Text style={[styles.teamName, homeWon && styles.winningTeamName]} numberOfLines={1}>
@@ -99,7 +101,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
 
         {/* Away Team */}
         <View style={[styles.teamSide, styles.awayTeamSide]}>
-          <View style={[styles.teamAvatar, { backgroundColor: '#3B82F6' }]}>
+          <View style={[styles.teamAvatar, { backgroundColor: colors.infoSolid }]}>
             <Text style={styles.teamAvatarText}>{match.awayTeam.shortName || 'AT'}</Text>
           </View>
           <Text style={[styles.teamName, awayWon && styles.winningTeamName]} numberOfLines={1}>
@@ -113,7 +115,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
 
       {isCompleted && winnerName && (
         <View style={styles.winnerStrip}>
-          <TrophyIcon size={12} color="#065F46" />
+          <TrophyIcon size={12} color={colors.success} />
           <Text style={styles.winnerStripText} numberOfLines={1}>
             Winner: {winnerName}
           </Text>
@@ -137,22 +139,22 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, onPress }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   card: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: Colors.border,
-    shadowColor: '#000',
+    borderColor: c.line,
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 6,
     elevation: 2,
   },
   liveCardBorder: {
-    borderColor: Colors.primaryLight,
+    borderColor: c.successTint,
     borderWidth: 1.5,
   },
   topRow: {
@@ -173,7 +175,7 @@ const styles = StyleSheet.create({
   tournamentName: {
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
     flex: 1,
   },
   venueRow: {
@@ -184,13 +186,13 @@ const styles = StyleSheet.create({
   },
   venueText: {
     fontSize: 11,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     flex: 1,
   },
   liveBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.liveRedLight,
+    backgroundColor: c.dangerSoft,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -199,16 +201,16 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: Colors.liveRed,
+    backgroundColor: c.dangerSolid,
     marginRight: 4,
   },
   liveBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: Colors.liveRed,
+    color: c.danger,
   },
   scheduledBadge: {
-    backgroundColor: Colors.tagScheduled,
+    backgroundColor: c.infoSoft,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -216,10 +218,10 @@ const styles = StyleSheet.create({
   scheduledBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: Colors.tagScheduledText,
+    color: c.info,
   },
   completedBadge: {
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -227,7 +229,7 @@ const styles = StyleSheet.create({
   completedBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   teamsRow: {
     flexDirection: 'row',
@@ -253,19 +255,19 @@ const styles = StyleSheet.create({
   teamAvatarText: {
     fontSize: 12,
     fontWeight: '800',
-    color: Colors.white,
+    color: c.onStrong,
   },
   teamName: {
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.textPrimary,
+    color: c.text,
     textAlign: 'center',
     marginBottom: 4,
   },
   teamScore: {
     fontSize: 18,
     fontWeight: '800',
-    color: Colors.textPrimary,
+    color: c.text,
   },
   vsContainer: {
     paddingHorizontal: 12,
@@ -274,18 +276,18 @@ const styles = StyleSheet.create({
   vsText: {
     fontSize: 12,
     fontWeight: '800',
-    color: Colors.textMuted,
+    color: c.faint,
     letterSpacing: 0.5,
   },
   oversText: {
     fontSize: 10,
-    color: Colors.primaryDark,
+    color: c.accent,
     fontWeight: '700',
     marginTop: 2,
   },
   scheduledTimeText: {
     fontSize: 10,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -296,25 +298,25 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: Colors.borderLight,
+    borderTopColor: c.line,
   },
   footerText: {
     flex: 1,
     fontSize: 11,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginRight: 8,
   },
   winningTeamName: {
     fontWeight: '800',
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   winningTeamScore: {
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   finalCenterLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: Colors.textSecondary,
+    color: c.textSoft,
     marginTop: 2,
   },
   winnerStrip: {
@@ -322,7 +324,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: c.successSoft,
     borderRadius: 8,
     paddingVertical: 5,
     paddingHorizontal: 10,
@@ -331,15 +333,15 @@ const styles = StyleSheet.create({
   winnerStripText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#065F46',
+    color: c.success,
   },
   footerTextLive: {
-    color: '#D97706',
+    color: c.warning,
     fontWeight: '600',
   },
   viewLinkText: {
     fontSize: 11,
     fontWeight: '700',
-    color: Colors.primaryDark,
+    color: c.accent,
   },
-});
+}));

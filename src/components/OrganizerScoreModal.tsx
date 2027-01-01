@@ -3,9 +3,7 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
+  ScrollView,  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -23,6 +21,7 @@ import {
   PlayIcon,
   TrophyIcon,
 } from './AppIcons';
+import { themedStyles, useColors } from '../theme/theme';
 
 interface Props {
   visible: boolean;
@@ -62,6 +61,8 @@ export default function OrganizerScoreModal({
   onClose,
   onSaved,
 }: Props) {
+  const s = useStyles();
+  const colors = useColors();
   const [homeScore, setHomeScore] = useState('0');
   const [awayScore, setAwayScore] = useState('0');
   const [clockOrOvers, setClockOrOvers] = useState('');
@@ -252,7 +253,7 @@ export default function OrganizerScoreModal({
           <View style={s.headerRow}>
             <View style={{ flex: 1 }}>
               <View style={s.headerBadgeRow}>
-                <LivePulseIcon size={14} color="#111827" />
+                <LivePulseIcon size={14} color={colors.text} />
                 <Text style={s.headerEyebrow}>ORGANIZER LIVE CONSOLE</Text>
               </View>
               <Text style={s.headerTitle} numberOfLines={1}>
@@ -260,7 +261,7 @@ export default function OrganizerScoreModal({
               </Text>
             </View>
             <Pressable style={s.closeBtn} onPress={onClose}>
-              <CloseIcon size={18} color="#111827" />
+              <CloseIcon size={18} color={colors.text} />
             </Pressable>
           </View>
 
@@ -281,7 +282,7 @@ export default function OrganizerScoreModal({
                 disabled={saving}
                 onPress={handleStartMatch}
               >
-                <PlayIcon size={16} color="#FFFFFF" />
+                <PlayIcon size={16} color={colors.onStrong} />
                 <Text style={s.startMatchText}>
                   Start Match Now (Go Live)
                 </Text>
@@ -299,6 +300,7 @@ export default function OrganizerScoreModal({
                   value={homeScore}
                   onChangeText={setHomeScore}
                   placeholder={isCricket ? '120/2' : '0'}
+                  placeholderTextColor={colors.faint}
                 />
               </View>
               <View style={s.scoreField}>
@@ -310,6 +312,7 @@ export default function OrganizerScoreModal({
                   value={awayScore}
                   onChangeText={setAwayScore}
                   placeholder={isCricket ? '0/0' : '0'}
+                  placeholderTextColor={colors.faint}
                 />
               </View>
             </View>
@@ -454,6 +457,7 @@ export default function OrganizerScoreModal({
                   value={clockOrOvers}
                   onChangeText={setClockOrOvers}
                   placeholder={isCricket ? '14.3' : "67'"}
+                  placeholderTextColor={colors.faint}
                 />
               </View>
               <View style={s.scoreField}>
@@ -465,6 +469,7 @@ export default function OrganizerScoreModal({
                   value={periodLabel}
                   onChangeText={setPeriodLabel}
                   placeholder={isCricket ? '1st Innings' : '2nd Half'}
+                  placeholderTextColor={colors.faint}
                 />
               </View>
             </View>
@@ -476,6 +481,7 @@ export default function OrganizerScoreModal({
               value={statusNote}
               onChangeText={setStatusNote}
               placeholder="e.g. Second half in progress • Colombo Lions leading"
+              placeholderTextColor={colors.faint}
             />
 
             {/* Save Live Score Button */}
@@ -485,10 +491,10 @@ export default function OrganizerScoreModal({
               onPress={handleSaveScore}
             >
               {saving ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={colors.onStrong} />
               ) : (
                 <>
-                  <CheckIcon size={16} color="#FFFFFF" />
+                  <CheckIcon size={16} color={colors.onStrong} />
                   <Text style={s.saveBtnText}>Publish Live Score</Text>
                 </>
               )}
@@ -497,7 +503,7 @@ export default function OrganizerScoreModal({
             {/* Finish Match / Update Final Match Result Section */}
             <View style={s.completeSection}>
               <View style={s.completeHeader}>
-                <TrophyIcon size={14} color="#111827" />
+                <TrophyIcon size={14} color={colors.text} />
                 <Text style={s.completeTitle}>
                   {match.matchStatus === 'COMPLETED'
                     ? 'UPDATE MATCH RESULT & WINNER'
@@ -549,14 +555,14 @@ export default function OrganizerScoreModal({
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: c.scrim,
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     maxHeight: '88%',
@@ -570,7 +576,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.line,
     marginBottom: 14,
   },
   headerBadgeRow: {
@@ -582,19 +588,19 @@ const s = StyleSheet.create({
   headerEyebrow: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#059669',
+    color: c.accent,
     letterSpacing: 0.8,
   },
   headerTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   closeBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -602,9 +608,9 @@ const s = StyleSheet.create({
     paddingBottom: 12,
   },
   errorBox: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: c.dangerSoft,
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: c.dangerLine,
     borderRadius: 10,
     padding: 10,
     marginBottom: 12,
@@ -612,20 +618,20 @@ const s = StyleSheet.create({
   errorText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#B91C1C',
+    color: c.danger,
   },
   startMatchBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
     borderRadius: 12,
     paddingVertical: 12,
     marginBottom: 14,
   },
   startMatchText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -640,38 +646,38 @@ const s = StyleSheet.create({
   fieldLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#4B5563',
+    color: c.textSoft,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: 6,
   },
   scoreInput: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 20,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     textAlign: 'center',
   },
   textInput: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 13,
     fontWeight: '600',
-    color: '#111827',
+    color: c.text,
   },
   quickBox: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
     borderRadius: 12,
     padding: 12,
     marginBottom: 14,
@@ -685,7 +691,7 @@ const s = StyleSheet.create({
   sectionLabel: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#4B5563',
+    color: c.textSoft,
     letterSpacing: 0.5,
     marginBottom: 6,
   },
@@ -697,18 +703,18 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.line,
   },
   toggleChipActive: {
-    backgroundColor: '#111827',
+    backgroundColor: c.strong,
   },
   toggleChipText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#374151',
+    color: c.textSoft,
   },
   toggleChipTextActive: {
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   twoColQuick: {
     flexDirection: 'row',
@@ -717,7 +723,7 @@ const s = StyleSheet.create({
   quickTeamTitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#111827',
+    color: c.text,
     marginBottom: 6,
   },
   quickBtnRow: {
@@ -726,53 +732,53 @@ const s = StyleSheet.create({
   },
   quickBtn: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: c.lineStrong,
     borderRadius: 8,
     paddingVertical: 9,
     alignItems: 'center',
   },
   quickBtnGreen: {
-    backgroundColor: '#059669',
-    borderColor: '#059669',
+    backgroundColor: c.primaryStrong,
+    borderColor: c.primaryStrong,
   },
   quickBtnDark: {
-    backgroundColor: '#111827',
-    borderColor: '#111827',
+    backgroundColor: c.strong,
+    borderColor: c.text,
   },
   quickBtnRed: {
-    backgroundColor: '#DC2626',
-    borderColor: '#DC2626',
+    backgroundColor: c.dangerSolid,
+    borderColor: c.dangerSolid,
   },
   quickBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   quickBtnLightText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   saveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: c.primary,
     borderRadius: 12,
     paddingVertical: 13,
     marginBottom: 14,
   },
   saveBtnText: {
-    color: '#FFFFFF',
+    color: c.onStrong,
     fontSize: 14,
     fontWeight: '800',
   },
   completeSection: {
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: c.line,
     paddingTop: 14,
   },
   completeHeader: {
@@ -784,7 +790,7 @@ const s = StyleSheet.create({
   completeTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
     letterSpacing: 0.5,
   },
   winnerChipsRow: {
@@ -794,40 +800,40 @@ const s = StyleSheet.create({
   },
   winnerChip: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.subtle,
     borderRadius: 8,
     paddingVertical: 9,
     paddingHorizontal: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.line,
   },
   winnerChipActive: {
-    backgroundColor: '#111827',
-    borderColor: '#111827',
+    backgroundColor: c.strong,
+    borderColor: c.text,
   },
   winnerChipText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#374151',
+    color: c.textSoft,
   },
   winnerChipTextActive: {
-    color: '#FFFFFF',
+    color: c.onStrong,
   },
   completeBtn: {
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#111827',
+    borderColor: c.text,
     paddingVertical: 11,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
   },
   completeBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#111827',
+    color: c.text,
   },
   disabledBtn: {
     opacity: 0.6,
   },
-});
+}));

@@ -1,14 +1,12 @@
 import React from 'react';
 import {
   View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Text,  TouchableOpacity,
 } from 'react-native';
 import { Venue } from '../types/venue.types';
-import { Colors } from '../theme/colors';
 import { FloodlightIcon, LocationPinIcon, ParkingIcon } from './AppIcons';
 import { VenueImage } from './VenueImage';
+import { themedStyles, useColors } from '../theme/theme';
 
 interface VenueCardProps {
   venue: Venue;
@@ -16,6 +14,8 @@ interface VenueCardProps {
 }
 
 export const VenueCard: React.FC<VenueCardProps> = ({ venue, onPress }) => {
+  const styles = useStyles();
+  const colors = useColors();
   const primaryFacility = venue.facilities?.[0];
   const distanceDisplay =
     venue.distanceKm !== undefined ? `${venue.distanceKm} km away` : venue.city;
@@ -45,7 +45,7 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue, onPress }) => {
 
         <View style={styles.locationRow}>
           <View style={styles.locationPin}>
-            <LocationPinIcon size={13} color="#111827" />
+            <LocationPinIcon size={13} color={colors.text} />
           </View>
           <Text style={styles.addressText} numberOfLines={1}>
             {venue.addressLine}, {venue.city} •{' '}
@@ -64,7 +64,7 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue, onPress }) => {
           {venue.facilities?.some((f) => f.hasFloodlights) && (
             <View style={styles.badge}>
               <View style={styles.badgeInner}>
-                <FloodlightIcon size={12} color="#111827" />
+                <FloodlightIcon size={12} color={colors.text} />
                 <Text style={styles.badgeText}>Floodlights</Text>
               </View>
             </View>
@@ -73,7 +73,7 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue, onPress }) => {
           {venue.facilities?.some((f) => f.hasParking) && (
             <View style={styles.badge}>
               <View style={styles.badgeInner}>
-                <ParkingIcon size={12} color="#111827" />
+                <ParkingIcon size={12} color={colors.text} />
                 <Text style={styles.badgeText}>Parking</Text>
               </View>
             </View>
@@ -84,15 +84,15 @@ export const VenueCard: React.FC<VenueCardProps> = ({ venue, onPress }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((c) => ({
   card: {
-    backgroundColor: Colors.card,
+    backgroundColor: c.card,
     borderRadius: 16,
     marginBottom: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: Colors.border,
-    shadowColor: Colors.black,
+    borderColor: c.line,
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
@@ -110,12 +110,12 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 17,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: c.text,
     flex: 1,
     marginRight: 8,
   },
   priceBadge: {
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: c.successTint,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
@@ -123,12 +123,12 @@ const styles = StyleSheet.create({
   priceText: {
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   priceSub: {
     fontSize: 10,
     fontWeight: '500',
-    color: Colors.textSecondary,
+    color: c.textSoft,
   },
   locationRow: {
     flexDirection: 'row',
@@ -142,12 +142,12 @@ const styles = StyleSheet.create({
   },
   addressText: {
     fontSize: 13,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     flex: 1,
   },
   distanceHighlight: {
     fontWeight: '600',
-    color: Colors.primaryDark,
+    color: c.accent,
   },
   facilitiesRow: {
     flexDirection: 'row',
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   badge: {
-    backgroundColor: Colors.surfaceSecondary,
+    backgroundColor: c.subtle,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -167,15 +167,15 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 11,
-    color: Colors.textSecondary,
+    color: c.textSoft,
     fontWeight: '500',
   },
   sportBadge: {
-    backgroundColor: '#EEF2FF',
+    backgroundColor: c.infoSoft,
   },
   sportBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#4338CA',
+    color: c.info,
   },
-});
+}));

@@ -65,7 +65,9 @@ import {
   Volleyball,
   X,
   Zap,
+  Image as ImageGlyph,
 } from 'lucide-react-native';
+import { useColors } from '../theme/theme';
 
 export interface AppIconProps {
   color?: string;
@@ -74,8 +76,13 @@ export interface AppIconProps {
   filled?: boolean;
 }
 
-const DEFAULT_COLOR = '#111827';
 const DEFAULT_STROKE = 1.9;
+
+/** Icons use the text colour unless told otherwise. */
+function useTint(color?: string) {
+  const colors = useColors();
+  return color ?? colors.text;
+}
 
 function makeIcon(
   IconComponent: React.ComponentType<{
@@ -87,17 +94,18 @@ function makeIcon(
   defaultSize = 18,
 ) {
   return function MonochromeIcon({
-    color = DEFAULT_COLOR,
+    color,
     size = defaultSize,
     strokeWidth = DEFAULT_STROKE,
     filled = false,
   }: AppIconProps) {
+    const tint = useTint(color);
     return (
       <IconComponent
-        color={color}
+        color={tint}
         size={size}
         strokeWidth={strokeWidth}
-        fill={filled ? color : 'none'}
+        fill={filled ? tint : 'none'}
       />
     );
   };
@@ -120,6 +128,7 @@ export const MoreDotsIcon = makeIcon(Ellipsis, 18);
 export const SettingsIcon = makeIcon(Settings, 16);
 export const GridIcon = makeIcon(LayoutGrid, 17);
 export const FilterIcon = makeIcon(SlidersHorizontal, 16);
+export const ImageIcon = makeIcon(ImageGlyph, 18);
 export const EditIcon = makeIcon(Pencil, 15);
 export const PlayIcon = makeIcon(Play, 15);
 
@@ -182,15 +191,16 @@ export const FloodlightIcon = makeIcon(Lightbulb, 15);
  * Custom crisp monochrome Alert Triangle outline icon matching 2px Lucide stroke.
  */
 export function AlertIcon({
-  color = DEFAULT_COLOR,
+  color,
   size = 17,
   strokeWidth = DEFAULT_STROKE,
 }: AppIconProps) {
+  const tint = useTint(color);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -200,7 +210,7 @@ export function AlertIcon({
         y1="9"
         x2="12"
         y2="13"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
       />
@@ -209,7 +219,7 @@ export function AlertIcon({
         y1="17"
         x2="12.01"
         y2="17"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth + 0.3}
         strokeLinecap="round"
       />
@@ -221,29 +231,30 @@ export function AlertIcon({
  * Custom crisp monochrome Stadium / Match Ground outline icon.
  */
 export function StadiumIcon({
-  color = DEFAULT_COLOR,
+  color,
   size = 18,
   strokeWidth = DEFAULT_STROKE,
 }: AppIconProps) {
+  const tint = useTint(color);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         d="M3 10c0-2.76 4.03-5 9-5s9 2.24 9 5v6c0 2.76-4.03 5-9 5s-9-2.24-9-5v-6Z"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <Path
         d="M21 10c0 2.21-4.03 4-9 4s-9-1.79-9-4"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Line x1="8" y1="5" x2="8" y2="2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-      <Line x1="16" y1="5" x2="16" y2="2" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-      <Line x1="12" y1="14" x2="12" y2="21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Line x1="8" y1="5" x2="8" y2="2" stroke={tint} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Line x1="16" y1="5" x2="16" y2="2" stroke={tint} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Line x1="12" y1="14" x2="12" y2="21" stroke={tint} strokeWidth={strokeWidth} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -252,10 +263,11 @@ export function StadiumIcon({
  * Custom crisp monochrome Scoreboard outline icon (used in Bottom Nav & Match sections).
  */
 export function ScoreboardIcon({
-  color = DEFAULT_COLOR,
+  color,
   size = 20,
   strokeWidth = DEFAULT_STROKE,
 }: AppIconProps) {
+  const tint = useTint(color);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Rect
@@ -264,15 +276,15 @@ export function ScoreboardIcon({
         width="18"
         height="13"
         rx="2.5"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Line x1="8" y1="3.5" x2="16" y2="3.5" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-      <Line x1="12" y1="9" x2="12" y2="16" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-      <Circle cx="7.5" cy="12.5" r="1.4" fill={color} />
-      <Circle cx="16.5" cy="12.5" r="1.4" fill={color} />
+      <Line x1="8" y1="3.5" x2="16" y2="3.5" stroke={tint} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Line x1="12" y1="9" x2="12" y2="16" stroke={tint} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Circle cx="7.5" cy="12.5" r="1.4" fill={tint} />
+      <Circle cx="16.5" cy="12.5" r="1.4" fill={tint} />
     </Svg>
   );
 }
@@ -281,21 +293,22 @@ export function ScoreboardIcon({
  * Custom crisp monochrome Cricket Bat & Ball / Wickets outline icon.
  */
 export function CricketIcon({
-  color = DEFAULT_COLOR,
+  color,
   size = 18,
   strokeWidth = DEFAULT_STROKE,
 }: AppIconProps) {
+  const tint = useTint(color);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         d="M15.5 3.5 20.5 8.5l-9.2 9.2a2.2 2.2 0 0 1-3.1 0l-1.9-1.9a2.2 2.2 0 0 1 0-3.1l9.2-9.2Z"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Line x1="6.3" y1="17.7" x2="3" y2="21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-      <Circle cx="18.5" cy="18.5" r="2.5" stroke={color} strokeWidth={strokeWidth} />
+      <Line x1="6.3" y1="17.7" x2="3" y2="21" stroke={tint} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Circle cx="18.5" cy="18.5" r="2.5" stroke={tint} strokeWidth={strokeWidth} />
     </Svg>
   );
 }
@@ -304,24 +317,25 @@ export function CricketIcon({
  * Custom crisp monochrome Football / Futsal ball outline icon.
  */
 export function FootballIcon({
-  color = DEFAULT_COLOR,
+  color,
   size = 18,
   strokeWidth = DEFAULT_STROKE,
 }: AppIconProps) {
+  const tint = useTint(color);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Circle cx="12" cy="12" r="9" stroke={color} strokeWidth={strokeWidth} />
+      <Circle cx="12" cy="12" r="9" stroke={tint} strokeWidth={strokeWidth} />
       <Path
         d="M12 7.5 15.6 10l-1.4 4.2H9.8L8.4 10 12 7.5Z"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth - 0.15}
         strokeLinejoin="round"
       />
-      <Line x1="12" y1="3" x2="12" y2="7.5" stroke={color} strokeWidth={strokeWidth - 0.2} />
-      <Line x1="15.6" y1="10" x2="20.4" y2="9" stroke={color} strokeWidth={strokeWidth - 0.2} />
-      <Line x1="8.4" y1="10" x2="3.6" y2="9" stroke={color} strokeWidth={strokeWidth - 0.2} />
-      <Line x1="14.2" y1="14.2" x2="17" y2="19.2" stroke={color} strokeWidth={strokeWidth - 0.2} />
-      <Line x1="9.8" y1="14.2" x2="7" y2="19.2" stroke={color} strokeWidth={strokeWidth - 0.2} />
+      <Line x1="12" y1="3" x2="12" y2="7.5" stroke={tint} strokeWidth={strokeWidth - 0.2} />
+      <Line x1="15.6" y1="10" x2="20.4" y2="9" stroke={tint} strokeWidth={strokeWidth - 0.2} />
+      <Line x1="8.4" y1="10" x2="3.6" y2="9" stroke={tint} strokeWidth={strokeWidth - 0.2} />
+      <Line x1="14.2" y1="14.2" x2="17" y2="19.2" stroke={tint} strokeWidth={strokeWidth - 0.2} />
+      <Line x1="9.8" y1="14.2" x2="7" y2="19.2" stroke={tint} strokeWidth={strokeWidth - 0.2} />
     </Svg>
   );
 }
@@ -330,26 +344,27 @@ export function FootballIcon({
  * Custom crisp monochrome Badminton Shuttlecock outline icon.
  */
 export function BadmintonIcon({
-  color = DEFAULT_COLOR,
+  color,
   size = 18,
   strokeWidth = DEFAULT_STROKE,
 }: AppIconProps) {
+  const tint = useTint(color);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         d="M6.5 17.5a2.5 2.5 0 0 1 0-3.5l1.5-1.5 3.5 3.5-1.5 1.5a2.5 2.5 0 0 1-3.5 0Z"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth}
         strokeLinejoin="round"
       />
       <Path
         d="M8 12.5 15 3.5l5.5 5.5-9 7"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Line x1="12.5" y1="6.8" x2="17.2" y2="11.5" stroke={color} strokeWidth={strokeWidth - 0.2} strokeLinecap="round" />
+      <Line x1="12.5" y1="6.8" x2="17.2" y2="11.5" stroke={tint} strokeWidth={strokeWidth - 0.2} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -358,24 +373,25 @@ export function BadmintonIcon({
  * Custom crisp monochrome Basketball outline icon.
  */
 export function BasketballIcon({
-  color = DEFAULT_COLOR,
+  color,
   size = 18,
   strokeWidth = DEFAULT_STROKE,
 }: AppIconProps) {
+  const tint = useTint(color);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Circle cx="12" cy="12" r="9" stroke={color} strokeWidth={strokeWidth} />
-      <Line x1="3.2" y1="12" x2="20.8" y2="12" stroke={color} strokeWidth={strokeWidth - 0.2} />
-      <Line x1="12" y1="3.2" x2="12" y2="20.8" stroke={color} strokeWidth={strokeWidth - 0.2} />
+      <Circle cx="12" cy="12" r="9" stroke={tint} strokeWidth={strokeWidth} />
+      <Line x1="3.2" y1="12" x2="20.8" y2="12" stroke={tint} strokeWidth={strokeWidth - 0.2} />
+      <Line x1="12" y1="3.2" x2="12" y2="20.8" stroke={tint} strokeWidth={strokeWidth - 0.2} />
       <Path
         d="M5.7 5.7c3 2.8 3 9.8 0 12.6"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth - 0.2}
         strokeLinecap="round"
       />
       <Path
         d="M18.3 5.7c-3 2.8-3 9.8 0 12.6"
-        stroke={color}
+        stroke={tint}
         strokeWidth={strokeWidth - 0.2}
         strokeLinecap="round"
       />
@@ -389,7 +405,7 @@ export function BasketballIcon({
 export function SportIcon({
   sport,
   size = 18,
-  color = DEFAULT_COLOR,
+  color,
   strokeWidth = DEFAULT_STROKE,
 }: {
   sport?: string | null;
@@ -397,21 +413,22 @@ export function SportIcon({
   color?: string;
   strokeWidth?: number;
 }) {
+  const tint = useTint(color);
   const s = String(sport || '').toUpperCase();
   if (s.includes('CRICKET')) {
-    return <CricketIcon size={size} color={color} strokeWidth={strokeWidth} />;
+    return <CricketIcon size={size} color={tint} strokeWidth={strokeWidth} />;
   }
   if (s.includes('FOOTBALL') || s.includes('FUTSAL') || s.includes('SOCCER')) {
-    return <FootballIcon size={size} color={color} strokeWidth={strokeWidth} />;
+    return <FootballIcon size={size} color={tint} strokeWidth={strokeWidth} />;
   }
   if (s.includes('BADMINTON') || s.includes('TENNIS')) {
-    return <BadmintonIcon size={size} color={color} strokeWidth={strokeWidth} />;
+    return <BadmintonIcon size={size} color={tint} strokeWidth={strokeWidth} />;
   }
   if (s.includes('BASKETBALL')) {
-    return <BasketballIcon size={size} color={color} strokeWidth={strokeWidth} />;
+    return <BasketballIcon size={size} color={tint} strokeWidth={strokeWidth} />;
   }
   if (s.includes('VOLLEYBALL')) {
-    return <Volleyball size={size} color={color} strokeWidth={strokeWidth} />;
+    return <Volleyball size={size} color={tint} strokeWidth={strokeWidth} />;
   }
-  return <Trophy size={size} color={color} strokeWidth={strokeWidth} />;
+  return <Trophy size={size} color={tint} strokeWidth={strokeWidth} />;
 }
