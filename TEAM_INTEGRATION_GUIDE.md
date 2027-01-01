@@ -10,7 +10,7 @@ This guide defines the system architecture, integration boundaries, shared contr
 sportlk/
 ├── backend/                ← Shared NestJS + TypeORM + MySQL API (Port 3000)
 ├── sportlk-expo/           ← Shared Expo (React Native SDK 58) Mobile App
-├── web-admin-frontend/     ← Shared Next.js Admin Portal (Port 3001)
+├── web-admin-frontend/     ← Shared Next.js Admin Portal (Port 3002)
 ├── mobile-frontend/        ← Legacy bare React Native (replaced by sportlk-expo)
 └── TEAM_INTEGRATION_GUIDE.md
 ```
