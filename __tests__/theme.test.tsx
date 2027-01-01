@@ -54,6 +54,8 @@ describe.each(['light', 'dark'] as const)('%s theme is readable', (name) => {
     ['text', 'background'], ['text', 'card'], ['text', 'subtle'], ['textSoft', 'card'], ['muted', 'card'], ['faint', 'card'], ['faint', 'background'],
     ['onStrong', 'strong'], ['onLime', 'lime'], ['onStrong', 'dangerSolid'], ['success', 'successSoft'],
     ['danger', 'dangerSoft'], ['danger', 'card'], ['warning', 'warningSoft'], ['info', 'infoSoft'], ['purple', 'purpleSoft'],
+    ['ink', 'page'], ['ink', 'field'], ['onInk', 'ink'], ['inkMuted', 'page'], ['inkMuted', 'field'], ['danger', 'page'],
+    ['onStage', 'stage'], ['onStageMuted', 'stage'],
     ['gold', 'goldSoft'], ['olive', 'oliveSoft'], ['slate', 'slateSoft'],
   ] as const)('%s on %s', (text, surface) => {
     expect(contrast(c[text], c[surface])).toBeGreaterThanOrEqual(4.5);

@@ -22,6 +22,8 @@ import {
   Compass,
   Crown,
   Ellipsis,
+  Eye,
+  EyeOff,
   Flag,
   Flame,
   GitBranch,
@@ -150,6 +152,8 @@ export const CheckIcon = makeIcon(Check, 15);
 export const CheckCircleIcon = makeIcon(CircleCheck, 16);
 export const CrossCircleIcon = makeIcon(CircleX, 16);
 export const ClockIcon = makeIcon(Clock, 16);
+export const EyeIcon = makeIcon(Eye, 20);
+export const EyeOffIcon = makeIcon(EyeOff, 20);
 export const LockIcon = makeIcon(Lock, 15);
 export const CircleDotIcon = makeIcon(CircleDot, 13);
 export const ShieldIcon = makeIcon(Shield, 16);

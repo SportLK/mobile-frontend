@@ -1,172 +1,167 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Dimensions,
-  Easing,
-  Image,
-  Platform,  Text,
-  View,
-} from 'react-native';
-import { ThemedStatusBar, themedStyles } from '../theme/theme';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import * as NativeSplash from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { PhotoShade } from '../components/PhotoShade';
+import { themedStyles, useColors } from '../theme/theme';
 
-const LOGO_IMAGE = require('../../assets/logo.jpeg');
+const PHOTO = require('../../assets/images/splash-athlete.jpg');
+const LOGO = require('../../assets/logo-mono.png');
+
+const LOGO_RATIO = 840 / 558;
+/** `imageWidth` of the native splash in app.json: the logo starts at that size in the middle of the screen. */
+const NATIVE_LOGO_WIDTH = 180;
+const LOGO_CENTRE = 0.775;
+
+/** Long enough to take in the logo and tagline. */
+const MIN_MS = 1500;
+/** With a slow connection the app opens anyway, and signs in when the answer arrives. */
+const MAX_MS = 6000;
 
 interface SplashScreenProps {
+  /** It is known whether someone is signed in. */
+  ready: boolean;
+  /** The splash starts to fade out. */
+  onLeaving: () => void;
   onFinish: () => void;
 }
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
-export default function SplashScreen({ onFinish }: SplashScreenProps) {
+export default function SplashScreen({ ready, onLeaving, onFinish }: SplashScreenProps) {
   const s = useStyles();
-  const [statusMessage, setStatusMessage] = useState('Initializing SportLK…');
+  const colors = useColors();
+  const { width, height } = useWindowDimensions();
+  const [drawn, setDrawn] = useState(false);
+  const [minimumOver, setMinimumOver] = useState(false);
+  const [waitedLongEnough, setWaitedLongEnough] = useState(false);
 
-  // Animation values
-  const logoFadeAnim = useRef(new Animated.Value(0)).current;
-  const logoScaleAnim = useRef(new Animated.Value(0.92)).current;
-  const progressAnim = useRef(new Animated.Value(0)).current;
-  const containerFadeAnim = useRef(new Animated.Value(1)).current;
+  const photo = useRef(new Animated.Value(0)).current;
+  const zoom = useRef(new Animated.Value(0)).current;
+  const rise = useRef(new Animated.Value(0)).current;
+  const tagline = useRef(new Animated.Value(0)).current;
+  const screen = useRef(new Animated.Value(1)).current;
+  const callbacks = useRef({ onLeaving, onFinish });
+  callbacks.current = { onLeaving, onFinish };
+
+  const showDrawn = useCallback(() => setDrawn(true), []);
 
   useEffect(() => {
-    // 1. Fade & gentle scale in logo
-    Animated.parallel([
-      Animated.timing(logoFadeAnim, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.spring(logoScaleAnim, {
-        toValue: 1,
-        friction: 7,
-        tension: 40,
-        useNativeDriver: true,
-      }),
-    ]).start();
-
-    // 2. Animate the loading bar progress
-    Animated.timing(progressAnim, {
-      toValue: 1,
-      duration: 1800,
-      easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-      useNativeDriver: false,
-    }).start();
-
-    // Update status messages along the timeline
-    const t1 = setTimeout(() => {
-      setStatusMessage('Connecting sports arenas & fixtures…');
-    }, 700);
-
-    const t2 = setTimeout(() => {
-      setStatusMessage('Synchronizing real-time leagues…');
-    }, 1300);
-
-    const t3 = setTimeout(() => {
-      setStatusMessage('Ready!');
-    }, 1750);
-
-    // 3. Smooth transition to next screen
-    const finishTimer = setTimeout(() => {
-      Animated.timing(containerFadeAnim, {
-        toValue: 0,
-        duration: 350,
-        useNativeDriver: true,
-      }).start(() => {
-        onFinish();
-      });
-    }, 2000);
-
+    // Never wait for the logo image alone.
+    const fallback = setTimeout(showDrawn, 800);
+    const maximum = setTimeout(() => setWaitedLongEnough(true), MAX_MS);
     return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      clearTimeout(finishTimer);
+      clearTimeout(fallback);
+      clearTimeout(maximum);
     };
-  }, [containerFadeAnim, logoFadeAnim, logoScaleAnim, onFinish, progressAnim]);
+  }, [showDrawn]);
 
-  const progressWidth = progressAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
-  });
+  useEffect(() => {
+    if (!drawn) return;
+    NativeSplash.hideAsync().catch(() => undefined);
+    const easing = Easing.out(Easing.cubic);
+    const entrance = Animated.parallel([
+      Animated.timing(photo, { toValue: 1, duration: 600, easing, useNativeDriver: true }),
+      Animated.timing(zoom, { toValue: 1, duration: 2200, easing, useNativeDriver: true }),
+      Animated.timing(rise, { toValue: 1, duration: 700, easing, useNativeDriver: true }),
+      Animated.timing(tagline, { toValue: 1, duration: 450, delay: 450, easing, useNativeDriver: true }),
+    ]);
+    entrance.start();
+    const minimum = setTimeout(() => setMinimumOver(true), MIN_MS);
+    return () => {
+      entrance.stop();
+      clearTimeout(minimum);
+    };
+  }, [drawn, photo, rise, tagline, zoom]);
+
+  const leaving = waitedLongEnough || (minimumOver && ready);
+  useEffect(() => {
+    if (!leaving) return;
+    callbacks.current.onLeaving();
+    Animated.timing(screen, { toValue: 0, duration: 320, useNativeDriver: true }).start(() => callbacks.current.onFinish());
+  }, [leaving, screen]);
+
+  const logoWidth = Math.min(width * 0.74, height * 0.375, 380);
+  const logoHeight = logoWidth / LOGO_RATIO;
 
   return (
-    <Animated.View style={[s.container, { opacity: containerFadeAnim }]}>
-      <ThemedStatusBar />
+    <Animated.View style={[s.container, { opacity: screen }]} pointerEvents={leaving ? 'none' : 'auto'} testID="splash">
+      <StatusBar style="light" />
 
-      {/* Centered Brand & Logo */}
-      <Animated.View
-        style={[
-          s.content,
-          {
-            opacity: logoFadeAnim,
-            transform: [{ scale: logoScaleAnim }],
-          },
-        ]}
-      >
-        {/* Real SportLK Brand Logo */}
-        <View style={s.logoCard}>
-          <Image
-            source={LOGO_IMAGE}
-            style={s.logoImage}
-            resizeMode="contain"
-          />
-        </View>
+      <Animated.View style={[s.photoFrame, { opacity: photo }]}>
+        <Animated.Image
+          source={PHOTO}
+          style={[s.photo, { transform: [{ scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1.08, 1] }) }] }]}
+          resizeMode="cover"
+          accessible={false}
+        />
+        <PhotoShade color={colors.stage} stops={[[0, 0.55], [0.3, 0.2], [0.6, 0.25], [0.8, 0.8], [1, 1]]} />
       </Animated.View>
 
-      {/* Bottom Loading Bar Section */}
-      <View style={s.loaderWrapper}>
-        <View style={s.track}>
-          <Animated.View style={[s.bar, { width: progressWidth }]} />
-        </View>
-        <Text style={s.statusText}>{statusMessage}</Text>
+      <View style={s.centre} pointerEvents="none">
+        <Animated.Image
+          source={LOGO}
+          onLoadEnd={showDrawn}
+          style={{
+            width: logoWidth,
+            height: logoHeight,
+            transform: [
+              { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [0, height * (LOGO_CENTRE - 0.5)] }) },
+              { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [NATIVE_LOGO_WIDTH / logoWidth, 1] }) },
+            ],
+          }}
+          resizeMode="contain"
+          accessibilityRole="image"
+          accessibilityLabel="SportLK"
+        />
       </View>
+
+      <Animated.View style={[s.footer, { top: height * LOGO_CENTRE + logoHeight / 2 + 12, opacity: tagline }]}>
+        <Animated.Text style={s.tagline} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
+          ONE PLATFORM. EVERY SPORT.
+        </Animated.Text>
+        {minimumOver && !leaving && <ActivityIndicator style={s.waiting} size="small" color={colors.onStage} />}
+      </Animated.View>
     </Animated.View>
   );
 }
 
 const useStyles = themedStyles((c) => ({
   container: {
-    flex: 1,
-    backgroundColor: c.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-  },
-  content: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoImage: {
-    width: Math.min(270, SCREEN_WIDTH * 0.72),
-    height: Math.min(270, SCREEN_WIDTH * 0.72),
-    borderRadius: 28,
-  },
-  loaderWrapper: {
-    position: 'absolute',
-    bottom: Platform.OS === 'ios' ? 64 : 48,
-    alignItems: 'center',
-    width: '100%',
-  },
-  track: {
-    width: Math.min(220, SCREEN_WIDTH * 0.58),
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: c.subtle,
+    ...StyleSheet.absoluteFill,
+    backgroundColor: c.stage,
     overflow: 'hidden',
   },
-  bar: {
-    height: '100%',
-    backgroundColor: c.primaryStrong,
-    borderRadius: 3,
+  // Ends above the bottom edge and fades out there, which leaves the player clear of the logo.
+  photoFrame: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '88%',
+    overflow: 'hidden',
   },
-  statusText: {
+  photo: {
+    width: '100%',
+    height: '100%',
+  },
+  centre: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footer: {
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    alignItems: 'center',
+  },
+  tagline: {
+    color: c.onStage,
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 3,
+    textAlign: 'center',
+  },
+  waiting: {
     marginTop: 12,
-    fontSize: 11,
-    color: c.faint,
-    fontWeight: '600',
-    letterSpacing: 0.2,
   },
 }));

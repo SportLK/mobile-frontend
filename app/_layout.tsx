@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Stack } from 'expo-router';
+import * as NativeSplash from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { ThemeProvider, useColors } from '../src/theme/theme';
@@ -7,12 +8,15 @@ import SplashScreen from '../src/screens/SplashScreen';
 import IntroScreen from '../src/screens/IntroScreen';
 import AuthScreen from '../src/screens/AuthScreen';
 
+// The native splash stays until SplashScreen has drawn the same logo in the same place.
+void NativeSplash.preventAutoHideAsync().catch(() => undefined);
+
 /**
  * Root layout — wraps everything in AuthProvider and manages the
  * seamless 3-stage user journey:
- * 1. SplashScreen (SportLK logo + animated loading bar)
+ * 1. SplashScreen (logo over a sports photo while the saved session is checked)
  * 2. IntroScreen (Full-screen real sports imagery + app highlights + Get Started)
- * 3. AuthScreen (Clean, responsive Login / Register form)
+ * 3. AuthScreen (Login / Register form under a sports photo)
  * 4. MainApp (Authenticated user dashboard)
  */
 export default function RootLayout() {
@@ -28,15 +32,28 @@ export default function RootLayout() {
 }
 
 function AuthGate() {
+  const { restoring } = useAuth();
+  const [splash, setSplash] = useState<'showing' | 'leaving' | 'gone'>('showing');
+
+  // The next screen is mounted under the splash as it fades, so nothing blank shows in between.
+  return (
+    <>
+      {splash !== 'showing' && <AppGate />}
+      {splash !== 'gone' && (
+        <SplashScreen
+          ready={!restoring}
+          onLeaving={() => setSplash('leaving')}
+          onFinish={() => setSplash('gone')}
+        />
+      )}
+    </>
+  );
+}
+
+function AppGate() {
   const { authenticated, setAuthMode } = useAuth();
   const colors = useColors();
-  const [isSplash, setIsSplash] = useState(true);
   const [introStep, setIntroStep] = useState<'intro' | 'auth'>('intro');
-
-  // 1. Initial Splash Screen with Logo and Loading Bar
-  if (isSplash) {
-    return <SplashScreen onFinish={() => setIsSplash(false)} />;
-  }
 
   // 2. Main Authenticated Experience
   if (authenticated) {

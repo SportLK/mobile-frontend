@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Pressable, Text } from 'react-native';
+import { Alert, DeviceEventEmitter, Pressable, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
@@ -96,4 +96,66 @@ test('a session the server refuses returns to the sign-in form', async () => {
   valid = false;
   await act(async () => { await apiRequest('/users/me', {}, 'a').catch(() => undefined); });
   await waitFor(() => expect(screen.getByPlaceholderText('you@example.com')).toBeTruthy());
+});
+
+test('mistakes are shown at the fields and nothing is sent', async () => {
+  const api = fakeApi({ 'POST /auth/login': () => ({ status: 401, body: {} }) });
+  await open();
+  await fireEvent.press(screen.getByTestId('auth-submit'));
+  expect(screen.getByText('Please enter a valid email address.')).toBeTruthy();
+  expect(screen.getByText('Your password must be at least 8 characters long.')).toBeTruthy();
+
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'k@test.lk');
+  expect(screen.queryByText('Please enter a valid email address.')).toBeNull();
+  expect(screen.getByText('Your password must be at least 8 characters long.')).toBeTruthy();
+  expect(api.to('POST /auth/login')).toHaveLength(0);
+});
+
+test('the reason for a refused login stays on the form until something is changed', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  fakeApi({ 'POST /auth/login': () => ({ status: 401, body: { message: 'Invalid email or password' } }) });
+  await open();
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'k@test.lk');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'Password-2');
+  await fireEvent(screen.getByLabelText('Password'), 'submitEditing');
+  await screen.findByText('Invalid email or password');
+  expect(screen.getByText('Login')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'Password-3');
+  expect(screen.queryByText('Invalid email or password')).toBeNull();
+});
+
+test('the password can be shown and hidden', async () => {
+  await open();
+  const hidden = () => screen.getByLabelText('Password').props.secureTextEntry;
+  expect(hidden()).toBe(true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Show password' }));
+  expect(hidden()).toBe(false);
+  await fireEvent.press(screen.getByRole('button', { name: 'Hide password' }));
+  expect(hidden()).toBe(true);
+});
+
+test('creating an account asks for a name and registers', async () => {
+  const api = fakeApi({ 'POST /auth/register': () => ({ body: { accessToken: 'a', refreshToken: 'r', user: kasun } }) });
+  await open();
+  await fireEvent.press(screen.getByText('Create an account'));
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'k@test.lk');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'Password-1');
+  await fireEvent.press(screen.getByTestId('auth-submit'));
+  expect(screen.getByText('Please enter your full name.')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Full name'), 'Kasun');
+  await fireEvent.press(screen.getByTestId('auth-submit'));
+  await screen.findByText(signedIn);
+  expect(api.to('POST /auth/register')[0].body).toEqual({ email: 'k@test.lk', password: 'Password-1', displayName: 'Kasun' });
+});
+
+test('the photo makes room while the keyboard is open', async () => {
+  await open();
+  const photoHeight = () => StyleSheet.flatten(screen.getByTestId('auth-photo').props.style).height;
+  const full = photoHeight();
+  const keyboard = { duration: 250, easing: 'keyboard', endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 344 } };
+  await act(async () => { DeviceEventEmitter.emit('keyboardWillShow', keyboard); });
+  await waitFor(() => expect(photoHeight()).toBe(128));
+  await act(async () => { DeviceEventEmitter.emit('keyboardWillHide', keyboard); });
+  await waitFor(() => expect(photoHeight()).toBe(full));
+  expect(full).toBeGreaterThan(200);
 });

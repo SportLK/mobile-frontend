@@ -47,13 +47,13 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon.png",
-          "imageWidth": 220,
+          "image": "./assets/logo-mono.png",
+          "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#000000",
           "dark": {
-            "image": "./assets/icon.png",
-            "backgroundColor": "#0B1018"
+            "image": "./assets/logo-mono.png",
+            "backgroundColor": "#121212"
           }
         }
       ],

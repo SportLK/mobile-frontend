@@ -23,6 +23,8 @@ type AuthState = {
   roles: Workspace[];
   workspace: Workspace;
   authenticated: boolean;
+  /** True from app start until it is known whether someone is still signed in. */
+  restoring: boolean;
   authBusy: boolean;
   authMode: 'login' | 'register';
   setAuthMode: (mode: 'login' | 'register') => void;
@@ -57,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [roles, setRoles] = useState<Workspace[]>(['player']);
   const [workspace, setWorkspace] = useState<Workspace>('player');
   const [authenticated, setAuthenticated] = useState<boolean>(false);
+  const [restoring, setRestoring] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
@@ -102,6 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         applyProfile(saved, true);
         setAccessToken(tokens.accessToken);
         setAuthenticated(true);
+        setRestoring(false);
       }
       try {
         const profile = await apiRequest<Profile>('/users/me', {}, tokens.accessToken);
@@ -114,7 +118,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (error instanceof ApiError && error.status === 401) return;
       }
     }
-    void restoreSession();
+    void restoreSession().finally(() => {
+      if (active) setRestoring(false);
+    });
     return () => {
       active = false;
     };
@@ -169,6 +175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         roles,
         workspace,
         authenticated,
+        restoring,
         authBusy,
         authMode,
         setAuthMode,

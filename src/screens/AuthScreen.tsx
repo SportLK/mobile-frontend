@@ -1,36 +1,62 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,  Text,
+  ScrollView,
+  ScrollViewInstance,
+  StyleSheet,
+  Text,
   TextInput,
+  TextInputInstance,
+  TextInputProps,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { Alert } from '../utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiRequest, errorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { ChevronLeftIcon, ForwardIcon } from '../components/AppIcons';
-import { ThemedStatusBar, themedStyles, useColors } from '../theme/theme';
+import { ChevronLeftIcon, EyeIcon, EyeOffIcon, InfoIcon } from '../components/AppIcons';
+import { PhotoShade } from '../components/PhotoShade';
+import { themedStyles, useColors } from '../theme/theme';
 
-const LOGO_IMAGE = require('../../assets/logo.jpeg');
+const PHOTO = require('../../assets/images/login-runners.jpg');
+const LOGO = require('../../assets/logo-mono.png');
+
+/** Photo height while typing, which leaves the whole form above the keyboard. */
+const TYPING_PHOTO_HEIGHT = 128;
 
 interface AuthScreenProps {
   onBack?: () => void;
   initialMode?: 'login' | 'register';
 }
 
+type FieldName = 'name' | 'email' | 'password';
+type FieldErrors = Partial<Record<FieldName, string>>;
+
 export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
   const s = useStyles();
   const colors = useColors();
+  const { width, height } = useWindowDimensions();
   const { authMode, setAuthMode, submitAuth, authBusy } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [failure, setFailure] = useState('');
   const [resetBusy, setResetBusy] = useState(false);
+  const nameInput = useRef<TextInputInstance>(null);
+  const emailInput = useRef<TextInputInstance>(null);
+  const passwordInput = useRef<TextInputInstance>(null);
+  const form = useRef<ScrollViewInstance>(null);
 
   // Sync initial mode if provided
   useEffect(() => {
@@ -40,11 +66,30 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
   }, [initialMode]);
 
   const isRegister = authMode === 'register';
+  const { typing, entrance } = useMotion();
+  // The longest heading stays on one line on narrow phones.
+  const titleSize = Math.min(27, (width - 48) / 12.6);
+  const photoHeight = Math.min(Math.max(height * 0.4, 220), 400);
+
+  function change(field: FieldName, value: string) {
+    ({ name: setName, email: setEmail, password: setPassword })[field](value);
+    setErrors((current) => ({ ...current, [field]: undefined }));
+    setFailure('');
+  }
+
+  function switchMode() {
+    setErrors({});
+    setFailure('');
+    setShowPassword(false);
+    setAuthMode(isRegister ? 'login' : 'register');
+    form.current?.scrollTo({ y: 0, animated: false });
+  }
 
   async function handleForgotPassword() {
     const address = email.trim();
     if (!address.includes('@')) {
-      Alert.alert('Enter Your Email', 'Type your email address above, then tap "Forgot password?" again.');
+      setErrors({ email: 'Type your email address here, then tap "Forgot password?" again.' });
+      emailInput.current?.focus();
       return;
     }
     setResetBusy(true);
@@ -62,467 +107,454 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
   }
 
   async function handleSubmit() {
+    if (authBusy) return;
     const trimmedEmail = email.trim();
-    if (!trimmedEmail.includes('@')) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address.');
-      return;
-    }
-    if (password.length < 8) {
-      Alert.alert(
-        'Password Too Short',
-        'Your password must be at least 8 characters long.',
-      );
-      return;
-    }
-    if (isRegister && name.trim().length < 2) {
-      Alert.alert('Name Required', 'Please enter your full name.');
+    const found: FieldErrors = {};
+    if (isRegister && name.trim().length < 2) found.name = 'Please enter your full name.';
+    if (!trimmedEmail.includes('@')) found.email = 'Please enter a valid email address.';
+    if (password.length < 8) found.password = 'Your password must be at least 8 characters long.';
+    setErrors(found);
+    setFailure('');
+    if (found.name || found.email || found.password) {
+      (found.name ? nameInput : found.email ? emailInput : passwordInput).current?.focus();
       return;
     }
 
+    Keyboard.dismiss();
     try {
       await submitAuth(trimmedEmail, password, name.trim());
     } catch (error) {
-      Alert.alert(
-        'Authentication Failed',
-        error instanceof Error
-          ? error.message
-          : 'Could not connect to the backend server. Check your connection.',
-      );
+      const message = error instanceof Error
+        ? error.message
+        : 'Could not connect to the backend server. Check your connection.';
+      setFailure(message);
+      Alert.alert('Authentication Failed', message);
     }
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <ThemedStatusBar />
+    <View style={s.screen}>
+      <StatusBar style="light" />
 
-      <KeyboardAvoidingView
-        style={s.frame}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      {/* Photo with the brand and heading */}
+      <Animated.View
+        testID="auth-photo"
+        style={[s.header, { height: typing.interpolate({ inputRange: [0, 1], outputRange: [photoHeight, TYPING_PHOTO_HEIGHT] }) }]}
       >
+        <Animated.Image source={PHOTO} style={[s.photo, { opacity: entrance }]} resizeMode="cover" accessible={false} />
+        <PhotoShade color={colors.stage} stops={[[0, 0.35], [0.35, 0.1], [0.65, 0.5], [1, 0.9]]} />
+
+        <SafeAreaView style={s.headerContent} edges={['top', 'left', 'right']}>
+          <View style={s.headerRow}>
+            {onBack ? (
+              <Pressable
+                onPress={onBack}
+                style={({ pressed }) => [s.back, pressed && s.pressed]}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+              >
+                <ChevronLeftIcon size={22} color={colors.onStage} />
+              </Pressable>
+            ) : (
+              <View />
+            )}
+            <Image source={LOGO} style={s.logo} resizeMode="contain" accessibilityRole="image" accessibilityLabel="SportLK" />
+          </View>
+
+          <Animated.View style={[s.heading, { opacity: typing.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
+            <Text style={[s.title, { fontSize: titleSize }]} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
+              {isRegister ? 'Join SportLK' : 'Welcome Back to SportLK'}
+            </Text>
+            <Text style={s.subtitle} maxFontSizeMultiplier={1.2}>
+              {isRegister ? 'Create a player profile to get in the game.' : 'Connect. Compete. Achieve.'}
+            </Text>
+          </Animated.View>
+        </SafeAreaView>
+      </Animated.View>
+
+      {/* Form */}
+      <KeyboardAvoidingView style={s.flex} behavior="padding">
         <ScrollView
-          style={s.scrollView}
+          ref={form}
+          style={s.flex}
           contentContainerStyle={s.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Top Bar: Optional Back Button + Brand Pill */}
-          <View style={s.topNav}>
-            {onBack ? (
-              <Pressable
-                onPress={onBack}
-                style={({ pressed }) => [s.backBtn, { flexDirection: 'row', alignItems: 'center', gap: 3 }, pressed && s.btnPressed]}
-                hitSlop={12}
-              >
-                <ChevronLeftIcon size={16} color={colors.text} />
-                <Text style={s.backBtnText}>Back</Text>
-              </Pressable>
-            ) : (
-              <View style={s.backPlaceholder} />
-            )}
-
-
-          </View>
-
-          {/* Compact Brand Header with Official Logo */}
-          <View style={s.brandHeader}>
-            <View style={s.brandMark}>
-              <Image
-                source={LOGO_IMAGE}
-                style={s.brandLogoImg}
-                resizeMode="contain"
-              />
-            </View>
-            <View style={s.brandMeta}>
-              <Text style={s.brandName}>
-                Sport<Text style={s.brandGold}>LK</Text>
-              </Text>
-              <Text style={s.brandTag}>PERFORMANCE · UNITY · EXCELLENCE</Text>
-            </View>
-          </View>
-
-          {/* Mode Switcher Tabs */}
-          <View style={s.modeSwitcher}>
-            <Pressable
-              style={[s.modeTab, !isRegister && s.modeTabActive]}
-              onPress={() => setAuthMode('login')}
-            >
-              <Text style={[s.modeTabText, !isRegister && s.modeTabTextActive]}>
-                Sign In
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={[s.modeTab, isRegister && s.modeTabActive]}
-              onPress={() => setAuthMode('register')}
-            >
-              <Text style={[s.modeTabText, isRegister && s.modeTabTextActive]}>
-                Create Account
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Heading Text */}
-          <View style={s.headingBlock}>
-            <Text style={s.title}>
-              {isRegister ? 'Join the community.' : 'Welcome back.'}
-            </Text>
-            <Text style={s.subtitle}>
-              {isRegister
-                ? 'Create a player profile to join teams, tournaments and communities.'
-                : 'Sign in with your credentials to access your sports hub.'}
-            </Text>
-          </View>
-
-          {/* Input Form */}
-          <View style={s.form}>
+          <Animated.View
+            style={[s.form, {
+              opacity: entrance,
+              transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
+            }]}
+          >
             {isRegister && (
-              <View style={s.fieldGroup}>
-                <Text style={s.label}>FULL NAME</Text>
-                <TextInput
-                  style={s.input}
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="e.g. Kasun Fernando"
-                  placeholderTextColor={colors.faint}
-                  autoCapitalize="words"
-                  autoCorrect={false}
-                />
-              </View>
+              <Field
+                ref={nameInput}
+                label="Full name"
+                error={errors.name}
+                value={name}
+                onChangeText={(value) => change('name', value)}
+                placeholder="e.g. Kasun Fernando"
+                autoCapitalize="words"
+                autoCorrect={false}
+                autoComplete="name"
+                textContentType="name"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => emailInput.current?.focus()}
+              />
             )}
 
-            <View style={s.fieldGroup}>
-              <Text style={s.label}>EMAIL ADDRESS</Text>
-              <TextInput
-                style={s.input}
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
-                placeholderTextColor={colors.faint}
-                keyboardType="email-address"
+            <Field
+              ref={emailInput}
+              label="Email"
+              error={errors.email}
+              value={email}
+              onChangeText={(value) => change('email', value)}
+              placeholder="you@example.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="username"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInput.current?.focus()}
+            />
+
+            <View>
+              <Field
+                ref={passwordInput}
+                label="Password"
+                error={errors.password}
+                value={password}
+                onChangeText={(value) => change('password', value)}
+                placeholder="At least 8 characters"
+                secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 autoCorrect={false}
-              />
-            </View>
-
-            <View style={s.fieldGroup}>
-              <Text style={s.label}>PASSWORD</Text>
-              <TextInput
-                style={s.input}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="At least 8 characters"
-                placeholderTextColor={colors.faint}
-                secureTextEntry
-                autoCapitalize="none"
+                autoComplete={isRegister ? 'new-password' : 'current-password'}
+                textContentType={isRegister ? 'newPassword' : 'password'}
+                returnKeyType="go"
+                onSubmitEditing={handleSubmit}
+                trailing={(
+                  <Pressable
+                    onPress={() => setShowPassword((shown) => !shown)}
+                    style={s.eye}
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOffIcon color={colors.inkMuted} /> : <EyeIcon color={colors.inkMuted} />}
+                  </Pressable>
+                )}
               />
               {!isRegister && (
                 <Pressable
                   onPress={handleForgotPassword}
                   disabled={resetBusy}
-                  hitSlop={8}
+                  hitSlop={6}
                   accessibilityRole="button"
-                  style={s.forgot}
+                  style={({ pressed }) => [s.forgot, pressed && s.pressed]}
                 >
-                  <Text style={s.switchAction}>{resetBusy ? 'Sending link…' : 'Forgot password?'}</Text>
+                  <Text style={s.link}>{resetBusy ? 'Sending link…' : 'Forgot password?'}</Text>
                 </Pressable>
               )}
             </View>
 
-            {/* Submit Button */}
+            {!!failure && (
+              <View style={s.failure} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                <InfoIcon size={18} color={colors.danger} />
+                <Text style={s.failureText}>{failure}</Text>
+              </View>
+            )}
+
             <Pressable
-              style={({ pressed }) => [
-                s.submitBtn,
-                authBusy && s.submitBtnDisabled,
-                pressed && s.submitBtnPressed,
-              ]}
+              style={({ pressed }) => [s.submit, (authBusy || pressed) && s.submitDim]}
               testID="auth-submit"
               accessibilityRole="button"
+              accessibilityState={{ disabled: authBusy, busy: authBusy }}
               disabled={authBusy}
               onPress={handleSubmit}
             >
-              {authBusy ? (
-                <View style={s.busyRow}>
-                  <ActivityIndicator color={colors.onStrong} size="small" />
-                  <Text style={s.submitText}>
-                    {isRegister ? 'Creating Account…' : 'Connecting…'}
-                  </Text>
-                </View>
-              ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={s.submitText}>
-                    {isRegister ? 'Create Account' : 'Sign In'}
-                  </Text>
-                  <ForwardIcon size={15} color={colors.onStrong} />
-                </View>
-              )}
-            </Pressable>
-          </View>
-
-          {/* Toggle Switch Prompt */}
-          <View style={s.switchRow}>
-            <Text style={s.switchText}>
-              {isRegister
-                ? 'Already have an account?'
-                : 'New to SportLK?'}
-            </Text>
-            <Pressable
-              onPress={() => setAuthMode(isRegister ? 'login' : 'register')}
-              hitSlop={8}
-            >
-              <Text style={s.switchAction}>
-                {isRegister ? ' Sign in' : ' Create an account'}
+              {authBusy && <ActivityIndicator color={colors.onInk} size="small" />}
+              <Text style={s.submitText}>
+                {isRegister
+                  ? (authBusy ? 'Creating account…' : 'Create Account')
+                  : (authBusy ? 'Logging in…' : 'Login')}
               </Text>
             </Pressable>
-          </View>
 
-          {/* Terms & Privacy */}
-          <Text style={s.legal}>
-            By continuing, you agree to SportLK's{' '}
-            <Text style={s.legalStrong}>Terms of Service</Text> and{' '}
-            <Text style={s.legalStrong}>Privacy Policy</Text>.
-          </Text>
+            <View style={s.switchRow}>
+              <Text style={s.switchText}>{isRegister ? 'Already have an account?' : 'New to SportLK?'}</Text>
+              <Pressable
+                onPress={switchMode}
+                disabled={authBusy}
+                hitSlop={10}
+                accessibilityRole="button"
+                style={({ pressed }) => pressed && s.pressed}
+              >
+                <Text style={s.link}>{isRegister ? 'Login' : 'Create an account'}</Text>
+              </Pressable>
+            </View>
+
+            <Text style={s.legal}>
+              By continuing, you agree to SportLK's{' '}
+              <Text style={s.legalStrong}>Terms of Service</Text> and{' '}
+              <Text style={s.legalStrong}>Privacy Policy</Text>.
+            </Text>
+            <SafeAreaView edges={['bottom']} />
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
+  );
+}
+
+/** `entrance` runs once as the screen opens; `typing` goes to 1 while the keyboard is up. */
+function useMotion() {
+  const entrance = useRef(new Animated.Value(0)).current;
+  const typing = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const easing = Easing.out(Easing.cubic);
+    const opening = Animated.timing(entrance, { toValue: 1, duration: 450, easing, useNativeDriver: true });
+    opening.start();
+    const move = (toValue: number) => () => {
+      // A height cannot be animated by the native driver.
+      Animated.timing(typing, { toValue, duration: 220, easing, useNativeDriver: false }).start();
+    };
+    const ios = Platform.OS === 'ios';
+    const shown = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', move(1));
+    const hidden = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', move(0));
+    return () => {
+      opening.stop();
+      shown.remove();
+      hidden.remove();
+    };
+  }, [entrance, typing]);
+
+  return { entrance, typing };
+}
+
+interface FieldProps extends TextInputProps {
+  ref: React.Ref<TextInputInstance>;
+  label: string;
+  error?: string;
+  trailing?: React.ReactNode;
+}
+
+function Field({ label, error, trailing, ref, ...input }: FieldProps) {
+  const s = useStyles();
+  const colors = useColors();
+  const [focused, setFocused] = useState(false);
+
+  return (
+    <View style={s.field}>
+      <Text style={s.label}>{label}</Text>
+      <View style={[s.inputBox, focused && s.inputBoxFocused, !!error && s.inputBoxError]}>
+        <TextInput
+          {...input}
+          ref={ref}
+          style={s.input}
+          placeholderTextColor={colors.inkMuted}
+          selectionColor={colors.inkMuted}
+          accessibilityLabel={label}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        />
+        {trailing}
+      </View>
+      {!!error && <Text style={s.error} accessibilityLiveRegion="polite">{error}</Text>}
+    </View>
   );
 }
 
 const useStyles = themedStyles((c) => ({
-  safe: {
+  screen: {
     flex: 1,
-    backgroundColor: c.background,
-    alignItems: 'center',
+    backgroundColor: c.page,
   },
-  frame: {
-    flex: 1,
-    width: '100%',
-    maxWidth: 460,
-  },
-  scrollView: {
+  flex: {
     flex: 1,
   },
-  content: {
-    paddingHorizontal: 22,
-    paddingTop: 12,
-    paddingBottom: 36,
-  },
-  topNav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 18,
-  },
-  backBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: c.subtle,
-  },
-  backBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: c.textSoft,
-  },
-  backPlaceholder: {
-    width: 40,
-  },
-  networkPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: c.successSoft,
-    borderWidth: 1,
-    borderColor: c.successLine,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  networkDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: c.primaryStrong,
-  },
-  networkText: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    color: c.success,
-  },
-  brandHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 20,
-  },
-  brandMark: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: c.card,
-    alignItems: 'center',
-    justifyContent: 'center',
+  header: {
+    backgroundColor: c.stage,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: c.line,
-    shadowColor: c.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
   },
-  brandLogoImg: {
+  photo: {
+    ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
   },
-  brandMeta: {
+  headerContent: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  back: {
+    width: 44,
+    height: 44,
+    marginLeft: -6,
+    borderRadius: 22,
+    backgroundColor: c.photoButton,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  brandName: {
-    color: c.text,
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: -0.6,
+  logo: {
+    width: 99,
+    height: 66,
   },
-  brandGold: {
-    color: c.gold,
-  },
-  brandTag: {
-    color: c.faint,
-    fontSize: 8,
-    letterSpacing: 1.5,
-    marginTop: 2,
-    fontWeight: '800',
-  },
-  modeSwitcher: {
-    flexDirection: 'row',
-    backgroundColor: c.line,
-    borderRadius: 12,
-    padding: 3,
-    marginBottom: 20,
-  },
-  modeTab: {
-    flex: 1,
-    paddingVertical: 9,
-    alignItems: 'center',
-    borderRadius: 10,
-  },
-  modeTabActive: {
-    backgroundColor: c.card,
-    shadowColor: c.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  modeTabText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: c.muted,
-  },
-  modeTabTextActive: {
-    color: c.text,
-    fontWeight: '800',
-  },
-  headingBlock: {
-    marginBottom: 20,
+  heading: {
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    bottom: 24,
   },
   title: {
-    color: c.text,
-    fontSize: 24,
+    color: c.onStage,
     fontWeight: '800',
     letterSpacing: -0.5,
   },
   subtitle: {
-    color: c.muted,
-    fontSize: 13,
-    lineHeight: 18,
+    color: c.onStageMuted,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '500',
     marginTop: 4,
   },
-  form: {
-    gap: 14,
+  content: {
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 20,
   },
-  fieldGroup: {
-    gap: 6,
+  form: {
+    width: '100%',
+    maxWidth: 412,
+    gap: 16,
+  },
+  field: {
+    gap: 7,
   },
   label: {
-    color: c.textSoft,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.6,
+    color: c.ink,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  inputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 52,
+    borderWidth: 1.5,
+    borderColor: c.fieldLine,
+    borderRadius: 14,
+    backgroundColor: c.field,
+    overflow: 'hidden',
+  },
+  inputBoxFocused: {
+    borderColor: c.ink,
+  },
+  inputBoxError: {
+    borderColor: c.danger,
   },
   input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: c.lineStrong,
-    borderRadius: 10,
-    backgroundColor: c.card,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    color: c.text,
+    flex: 1,
+    alignSelf: 'stretch',
+    minWidth: 0,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: c.ink,
+    // The box around it shows the focus.
+    ...Platform.select({ web: { outlineStyle: 'none' } as object }),
+  },
+  eye: {
+    width: 50,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  error: {
+    color: c.danger,
+    fontSize: 13,
+    lineHeight: 18,
   },
   forgot: {
     alignSelf: 'flex-end',
-    paddingVertical: 4,
+    paddingTop: 10,
   },
-  submitBtn: {
-    height: 48,
-    marginTop: 6,
-    borderRadius: 10,
-    backgroundColor: c.primaryStrong,
+  link: {
+    color: c.ink,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  failure: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: c.danger,
+    borderRadius: 14,
+  },
+  failureText: {
+    flex: 1,
+    color: c.danger,
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '500',
+  },
+  submit: {
+    flexDirection: 'row',
+    minHeight: 54,
+    gap: 10,
+    borderRadius: 14,
+    backgroundColor: c.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: c.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 3,
   },
-  submitBtnPressed: {
-    backgroundColor: c.primaryStrong,
-  },
-  submitBtnDisabled: {
-    opacity: 0.65,
+  submitDim: {
+    opacity: 0.75,
   },
   submitText: {
-    color: c.onStrong,
-    fontSize: 14,
-    fontWeight: '800',
-    letterSpacing: 0.2,
-  },
-  busyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    color: c.onInk,
+    fontSize: 16,
+    fontWeight: '700',
   },
   switchRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 20,
-    gap: 5,
+    gap: 6,
   },
   switchText: {
-    color: c.muted,
-    fontSize: 13,
-  },
-  switchAction: {
-    color: c.accent,
-    fontSize: 13,
-    fontWeight: '700',
+    color: c.inkMuted,
+    fontSize: 14,
   },
   legal: {
-    marginTop: 24,
-    color: c.faint,
-    fontSize: 10,
+    color: c.inkMuted,
+    fontSize: 12,
+    lineHeight: 17,
     textAlign: 'center',
-    lineHeight: 15,
   },
   legalStrong: {
-    color: c.textSoft,
+    color: c.ink,
     fontWeight: '600',
   },
-  btnPressed: {
-    opacity: 0.7,
+  pressed: {
+    opacity: 0.6,
   },
 }));

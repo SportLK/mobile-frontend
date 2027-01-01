@@ -56,6 +56,19 @@ const light = {
   goldSoft: '#F4F1E8',
   goldSolid: '#D5B568',
 
+  // Black and white: the splash and sign-in screens
+  page: '#FFFFFF',
+  field: '#F5F5F5',
+  fieldLine: '#D4D4D4',
+  ink: '#000000',
+  onInk: '#FFFFFF',
+  inkMuted: '#666666',
+  // Behind their photos, and what sits on them
+  stage: '#000000',
+  onStage: '#FFFFFF',
+  onStageMuted: '#D4D4D4',
+  photoButton: 'rgba(0, 0, 0, 0.45)',
+
   // Manager and organizer workspaces
   lime: '#C6EA5C',
   onLime: '#0F172A',
@@ -104,6 +117,14 @@ const dark: ThemeColors = {
   purpleSoft: '#2F2552',
   gold: '#D9BC74',
   goldSoft: '#332C1B',
+
+  page: '#121212',
+  field: '#1E1E1E',
+  fieldLine: '#3D3D3D',
+  ink: '#FFFFFF',
+  onInk: '#000000',
+  inkMuted: '#A3A3A3',
+  stage: '#121212',
 
   olive: '#B3DD72',
   oliveSoft: '#27351B',
