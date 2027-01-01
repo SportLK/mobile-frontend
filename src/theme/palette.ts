@@ -67,7 +67,6 @@ const light = {
   stage: '#000000',
   onStage: '#FFFFFF',
   onStageMuted: '#D4D4D4',
-  photoButton: 'rgba(0, 0, 0, 0.45)',
 
   // Manager and organizer workspaces
   lime: '#C6EA5C',

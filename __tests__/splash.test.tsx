@@ -27,15 +27,15 @@ beforeEach(async () => {
 });
 afterEach(() => jest.useRealTimers());
 
-test('a signed-out user sees the splash, then the welcome screen', async () => {
+test('a signed-out user sees the splash, then the login screen', async () => {
   fakeApi({});
   await render(<RootLayout />);
   expect(screen.getByLabelText('SportLK')).toBeTruthy();
   expect(screen.getByText('ONE PLATFORM. EVERY SPORT.', { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.queryByText('Get Started')).toBeNull();
+  expect(screen.queryByText('Welcome Back to SportLK')).toBeNull();
   await wait(3000);
   expect(splash()).toBeNull();
-  expect(screen.getByText('Get Started')).toBeTruthy();
+  expect(screen.getByText('Welcome Back to SportLK')).toBeTruthy();
 });
 
 test('a signed-in user goes from the splash straight to the app', async () => {
@@ -46,10 +46,10 @@ test('a signed-in user goes from the splash straight to the app', async () => {
   await wait(3000);
   expect(splash()).toBeNull();
   expect(screen.getByText('Signed-in app')).toBeTruthy();
-  expect(screen.queryByText('Get Started')).toBeNull();
+  expect(screen.queryByText('Welcome Back to SportLK')).toBeNull();
 });
 
-test('the splash waits for the session check, so the welcome screen never flashes', async () => {
+test('the splash waits for the session check, so the login screen never flashes', async () => {
   await session.start({ accessToken: 'a', refreshToken: 'r' });
   fakeApi({ 'GET /users/me': () => ({ body: kasun }) });
   const answer = global.fetch;
@@ -60,7 +60,7 @@ test('the splash waits for the session check, so the welcome screen never flashe
   await render(<RootLayout />);
   await wait(3500);
   expect(splash()).toBeTruthy();
-  expect(screen.queryByText('Get Started')).toBeNull();
+  expect(screen.queryByText('Welcome Back to SportLK')).toBeNull();
   await wait(1500);
   expect(splash()).toBeNull();
   expect(screen.getByText('Signed-in app')).toBeTruthy();
@@ -73,5 +73,5 @@ test('a server that never answers does not hold the splash', async () => {
   await render(<RootLayout />);
   await wait(7000);
   expect(splash()).toBeNull();
-  expect(screen.getByText('Get Started')).toBeTruthy();
+  expect(screen.getByText('Welcome Back to SportLK')).toBeTruthy();
 });

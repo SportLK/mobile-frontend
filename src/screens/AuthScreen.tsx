@@ -23,7 +23,7 @@ import { Alert } from '../utils/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiRequest, errorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { ChevronLeftIcon, EyeIcon, EyeOffIcon, InfoIcon } from '../components/AppIcons';
+import { EyeIcon, EyeOffIcon, InfoIcon } from '../components/AppIcons';
 import { PhotoShade } from '../components/PhotoShade';
 import { themedStyles, useColors } from '../theme/theme';
 
@@ -33,15 +33,10 @@ const LOGO = require('../../assets/logo-mono.png');
 /** Photo height while typing, which leaves the whole form above the keyboard. */
 const TYPING_PHOTO_HEIGHT = 128;
 
-interface AuthScreenProps {
-  onBack?: () => void;
-  initialMode?: 'login' | 'register';
-}
-
 type FieldName = 'name' | 'email' | 'password';
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
+export default function AuthScreen() {
   const s = useStyles();
   const colors = useColors();
   const { width, height } = useWindowDimensions();
@@ -57,13 +52,6 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
   const emailInput = useRef<TextInputInstance>(null);
   const passwordInput = useRef<TextInputInstance>(null);
   const form = useRef<ScrollViewInstance>(null);
-
-  // Sync initial mode if provided
-  useEffect(() => {
-    if (initialMode && initialMode !== authMode) {
-      setAuthMode(initialMode);
-    }
-  }, [initialMode]);
 
   const isRegister = authMode === 'register';
   const { typing, entrance } = useMotion();
@@ -145,22 +133,7 @@ export default function AuthScreen({ onBack, initialMode }: AuthScreenProps) {
         <PhotoShade color={colors.stage} stops={[[0, 0.35], [0.35, 0.1], [0.65, 0.5], [1, 0.9]]} />
 
         <SafeAreaView style={s.headerContent} edges={['top', 'left', 'right']}>
-          <View style={s.headerRow}>
-            {onBack ? (
-              <Pressable
-                onPress={onBack}
-                style={({ pressed }) => [s.back, pressed && s.pressed]}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Back"
-              >
-                <ChevronLeftIcon size={22} color={colors.onStage} />
-              </Pressable>
-            ) : (
-              <View />
-            )}
-            <Image source={LOGO} style={s.logo} resizeMode="contain" accessibilityRole="image" accessibilityLabel="SportLK" />
-          </View>
+          <Image source={LOGO} style={s.logo} resizeMode="contain" accessibilityRole="image" accessibilityLabel="SportLK" />
 
           <Animated.View style={[s.heading, { opacity: typing.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
             <Text style={[s.title, { fontSize: titleSize }]} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
@@ -396,22 +369,9 @@ const useStyles = themedStyles((c) => ({
     alignSelf: 'center',
     paddingHorizontal: 24,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 10,
-  },
-  back: {
-    width: 44,
-    height: 44,
-    marginLeft: -6,
-    borderRadius: 22,
-    backgroundColor: c.photoButton,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   logo: {
+    alignSelf: 'flex-end',
+    marginTop: 10,
     width: 99,
     height: 66,
   },
