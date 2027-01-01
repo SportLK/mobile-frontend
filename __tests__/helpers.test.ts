@@ -11,6 +11,7 @@ describe('server address', () => {
   });
   test('development follows Metro unless a public backend is configured', () => {
     expect(resolveApiBaseUrl({ ...base, hostUri: '10.0.0.2:8081', configured: 'http://10.9.9.9:3000/api/v1' })).toBe('http://10.0.0.2:3000/api/v1');
+    expect(resolveApiBaseUrl({ ...base, hostUri: '10.0.0.2:8081', configured: 'http://10.9.9.9:3003/api/v1' })).toBe('http://10.0.0.2:3003/api/v1');
     expect(resolveApiBaseUrl({ ...base, hostUri: '10.0.0.2:8081', configured: 'https://x.lk/api/v1' })).toBe('https://x.lk/api/v1');
     expect(resolveApiBaseUrl({ ...base, hostUri: '10.0.0.2:8081', configured: 'http://203.0.113.7/api/v1' })).toBe('http://203.0.113.7/api/v1');
     expect(resolveApiBaseUrl({ ...base, configured: 'http://192.168.1.9:3000/api/v1' })).toBe('http://192.168.1.9:3000/api/v1');

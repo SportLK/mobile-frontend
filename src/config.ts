@@ -17,7 +17,7 @@ function isPrivateAddress(url: string): boolean {
 
 /**
  * A release always uses EXPO_PUBLIC_API_URL. In development the backend is
- * assumed to run next to Metro, unless a public backend is configured.
+ * assumed to run next to Metro, on the configured port, unless a public backend is configured.
  */
 export function resolveApiBaseUrl({ configured, isDev, hostUri, webHostname, platform }: ApiUrlContext): string {
   const explicit = configured?.trim().replace(/\/+$/, '');
@@ -26,8 +26,9 @@ export function resolveApiBaseUrl({ configured, isDev, hostUri, webHostname, pla
     return explicit;
   }
   if (explicit && !isPrivateAddress(explicit)) return explicit;
+  const port = explicit?.match(/:(\d+)(?:\/|$)/)?.[1] ?? '3000';
   const metroHost = hostUri?.split(':')[0];
-  if (metroHost) return `http://${metroHost}:3000/api/v1`;
+  if (metroHost) return `http://${metroHost}:${port}/api/v1`;
   if (explicit) return explicit;
   if (platform === 'web' && webHostname) return `http://${webHostname}:3000/api/v1`;
   return platform === 'android' ? 'http://10.0.2.2:3000/api/v1' : 'http://localhost:3000/api/v1';
