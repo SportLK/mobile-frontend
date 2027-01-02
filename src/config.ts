@@ -27,10 +27,10 @@ export function resolveApiBaseUrl({ configured, isDev, hostUri, webHostname, pla
   }
   if (explicit && !isPrivateAddress(explicit)) return explicit;
   const port = explicit?.match(/:(\d+)(?:\/|$)/)?.[1] ?? '3000';
-  const metroHost = hostUri?.split(':')[0];
+  // A browser has no Metro address, but the page itself comes from that computer.
+  const metroHost = hostUri?.split(':')[0] || (platform === 'web' ? webHostname : undefined);
   if (metroHost) return `http://${metroHost}:${port}/api/v1`;
   if (explicit) return explicit;
-  if (platform === 'web' && webHostname) return `http://${webHostname}:3000/api/v1`;
   return platform === 'android' ? 'http://10.0.2.2:3000/api/v1' : 'http://localhost:3000/api/v1';
 }
 

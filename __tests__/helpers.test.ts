@@ -17,6 +17,12 @@ describe('server address', () => {
     expect(resolveApiBaseUrl({ ...base, configured: 'http://192.168.1.9:3000/api/v1' })).toBe('http://192.168.1.9:3000/api/v1');
     expect(resolveApiBaseUrl(base)).toBe('http://10.0.2.2:3000/api/v1');
   });
+  test('a browser uses the computer that serves the page, not an old network address', () => {
+    const web = { platform: 'web', isDev: true, webHostname: 'localhost' };
+    expect(resolveApiBaseUrl({ ...web, configured: 'http://10.9.9.9:3003/api/v1' })).toBe('http://localhost:3003/api/v1');
+    expect(resolveApiBaseUrl(web)).toBe('http://localhost:3000/api/v1');
+    expect(resolveApiBaseUrl({ ...web, configured: 'https://x.lk/api/v1' })).toBe('https://x.lk/api/v1');
+  });
 });
 
 describe('dates', () => {
